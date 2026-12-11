@@ -72,7 +72,16 @@ func classify(target string) (typ, cleaned string, err error) {
 		return "", "", fmt.Errorf("empty target")
 	}
 
-	if at := strings.LastIndex(s, "@"); at > 0 && !looksLikeRepo(s) {
+	// A mailto: link is an email address with a wrapper: the scheme is no part
+	// of the address, and kept, it would become the local part's prefix and
+	// decompose into a username ("mailto:bob") no platform can hold.
+	if len(s) > len("mailto:") && strings.EqualFold(s[:len("mailto:")], "mailto:") {
+		s = s[len("mailto:"):]
+	}
+	// A URL with userinfo — https://bob@example.com — is not an email: its
+	// "local part" carries the scheme. It is left to the URL rules below, which
+	// strip the userinfo and read the host.
+	if at := strings.LastIndex(s, "@"); at > 0 && !looksLikeRepo(s) && !strings.Contains(s[:at], "://") {
 		if _, err := canonEmail(s); err == nil {
 			return TypeEmail, s, nil
 		}
