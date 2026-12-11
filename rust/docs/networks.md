@@ -20,20 +20,37 @@ These live in the `kernel` crate, so every module speaks them.
 - **`NameTree`**: the parsed name. Tokens with spans, roles and separators are the leaves; phrases
   (`NAME`, `HOST`, `REGISTRABLE`, `CORE_PHRASE`, `SUFFIX`, …) are the nodes; labelled edges
   (`part_of`, `attaches_to`, `modifies`, `compound`) join them.
-- **`Entity`**: the name tree plus what the name points at: class, registry, namespace, owner,
+- **`Entity`**: the name, and its name tree once parsed, plus what the name points at: class, registry, namespace, owner,
   version or ref, links, maintainers, creation time and signals ([coverage.md](coverage.md#new-levels-identity-and-generative)).
 - **`Edit`**: one change to an entity:
-  `{ level: leaf | structure | identity, op, node_or_field, kind, before, after }`. A generative
-  edit has no source and produces a whole new name.
+  `{ level: leaf | structure | identity | generative, op, node_or_field, kind, before, after }`. A
+  generative edit has no source and produces a whole new name.
   For example, `{ structure, insert, CORE_PHRASE, namespace.affix, —, AFFIX_ROLE "cli" }`, or
   `{ leaf, transpose, CORE "requests", edit.transpose, "ue", "eu" }`.
 - **`Variant`**: a tree, the edit script that produced it from its source, the direction, the
   log-prob, and the evidence.
-- **`Context`**: ecosystem and registry, target embedding, co-occurring names, language and script,
-  requested kind, and the name tree's role sequence.
+- **`Pair`**: the unit everything learns from and produces: `{ correct, incorrect, edit script,
+  kind, channel, level, context, probability, teacher }`. The two sides can be names, keystroke
+  sequences, chords, trees or entities. Training data, generated typos, corrections and findings
+  are all pairs; only the known side and the direction differ.
+- **`Pattern`**: a recurring correct → incorrect fragment, at any level (characters, keystrokes,
+  chords, tokens, structure, identity), with its counts per context, rank, teachers and a `status`
+  that follows its kind's status (experimental patterns are masked like experimental kinds). Patterns
+  are mined from aligned pairs, applied as rules to unseen inputs, fed to the networks as
+  features, and cited as evidence.
+- **`Context`**: class, ecosystem and registry, target embedding, co-occurring names, language and
+  script, input surface, requested kind and direction, the name tree's role sequence, pattern
+  matches, and lexicon facts
+  ([context conditioning](#context-conditioning)).
 - **`Kind`**: a row of the **kind catalogue**, which is data: channel, level, operation, roles,
-  intent prior, expert, constraint query, identity field, classes, teachers and status. The
-  editor's kind vocabulary is the set of active rows ([coverage.md](coverage.md#the-kind-catalogue)).
+  intent prior, expert, constraint query, identity field, confirm query, classes, teachers and
+  status ([coverage.md](coverage.md#the-kind-catalogue)). The editor's kind vocabulary is every
+  row that is not `retired`: `experimental` rows are trained at low weight but masked out of a
+  pinned bundle's decoding and policy. Kind ids are append-only and never reused, and each
+  bundle freezes its catalogue snapshot ([kind tokens](#architecture-2-the-editor)).
+- **Confirm query**: for an identity kind, the lexicon-fact predicate the judge stage applies to
+  confirm a proposal (for example "exists only on the public registry, or first seen there
+  recently"), so identity checks are data like the kinds themselves ([decisions](decisions.md) #32).
 
 ## Architecture 1: the encoder
 
@@ -43,7 +60,12 @@ features** (which [lexicon](lexicon.md) roles its span matches), and position. T
 come from the parse, so on the parse pass itself only the `split` roles are known. `Context`
 is a prefix token. Shape: `[B, L] chars (+ tree features) → [B, L, d]`, with a pooled `[B, d]`.
 
-One **trunk per class** (`models/class/<class>/trunk`) is shared by these heads:
+Each class has a **trunk** (`models/class/<class>/trunk`) shared by the heads below. The path
+resolves to its **class family's** shared trunk (packages, containers and infrastructure, source forges, CI,
+extensions, AI supply chain, cloud, identity, web, input and shortcuts), conditioned on a class token in `Context`, plus
+a small per-class low-rank adapter where the class has enough data to earn one
+([decisions](decisions.md) #30). A new class starts on the family model with no adapter. The heads
+are:
 
 | Head | Output | Shape | Used for |
 |---|---|---|---|
@@ -62,8 +84,9 @@ the parsed tree), not four.
 
 An encoder–decoder that generates edit scripts. Its encoder is the class trunk. Its decoder emits a
 sequence of tokens: a **direction** token, a **kind** token, then the edit as either tag tokens
-(structure level) or characters (leaf level). One editor per class sits at
-`models/class/<class>/editor`.
+(structure level) or characters (leaf level). Each class's editor sits at
+`models/class/<class>/editor`, which resolves, like the trunk, to the family editor plus the
+class adapter.
 
 **Two directions, trained from the same pairs:**
 
@@ -109,16 +132,27 @@ slip in the core, published on another registry) come out of one model.
   for common tasks, it lists likely hallucinated packages ("slopsquatting"). It also produces
   brand-adjacent names from a protected brand's vocabulary ([coverage.md](coverage.md#new-channels)).
 
+**Kind tokens.** A kind token's embedding is the sum of a learned per-id embedding and embeddings
+of its row's features (channel, level, op, roles, expert). The decoder scores kinds by a dot
+product with these embeddings, not through a fixed-size output layer. A new row therefore changes
+no tensor shape: its token starts from its features, so it is routed and sampled sensibly at once,
+and its own embedding is learned at the next training run on its pairs. A row with no pairs stays
+`experimental` ([decisions](decisions.md) #31).
+
 ## Lexical experts (L3)
 
 Leaf edits that depend on a keyboard, a language, a script or another channel resource are
-delegated to small **expert editors**. Each channel in the [coverage model](coverage.md#new-channels)
-has one, trained from its teachers and simulators. Each has the same encoder–decoder shape and both directions, and is keyed by its
-resource:
+delegated to small **expert editors**. Each resource-dependent channel in the
+[coverage model](coverage.md#new-channels) has one, trained from its teachers and simulators; the
+other channels (structure slip, machine, recall, encoding, LLM hallucination, adversarial) run on the class editor.
+Each expert has the same encoder–decoder shape and both directions. It is **one shared model per
+channel, conditioned on its resource**: a keyboard or touch expert reads the layout's key geometry
+as input features, and a language or script expert reads a resource embedding. Its weight keys are
+per resource:
 
 | Expert | Weights | Kinds |
 |---|---|---|
-| keyboard | `models/algo/keyboard/<layout>` | slips: substitute, insert, double-replace |
+| keyboard | `models/algo/keyboard/<layout>` | slips: substitute, insert, double-replace; experimental layer miss, dead key, layout confusion and the shortcut chord kinds; over `(key, layer)` pairs, weighted by priors from known typos; see [keyboard.md](keyboard.md) |
 | touch | `models/algo/touch/<layout>` | touch-screen and swipe slips, autocorrect replacements |
 | voice | `models/algo/voice/<lang>` | dictation and mis-hearing (speech-to-text confusions) |
 | ocr | `models/algo/ocr/<script>` | mis-reading (`rn` ↔ `m`, `cl` ↔ `d`) under many fonts |
@@ -131,9 +165,11 @@ resource:
 
 The class editor's kind token **routes** each leaf edit to an expert, as in a mixture of experts:
 `keyboard.substitute` goes to `keyboard/<layout>`, and `phonetic.homophone` goes to
-`phonetic/<lang>`. `(expert, lang | layout | script)` resolves to that model or to the shared
-`_multi` fallback, so coverage degrades gracefully. A new layout is a geometry table, not a new
-model architecture.
+`phonetic/<lang>`. `(expert, lang | layout | script)` resolves to the channel's shared model plus
+that resource's adapter, if one has been trained; with no adapter it is the shared model alone,
+which is the `_multi` fallback, so coverage degrades gracefully. A new layout is a geometry table
+that the shared keyboard expert reads at once; an adapter is trained only where its coverage cells
+show the shared model is weak ([decisions](decisions.md) #30).
 
 The kinds, and which expert or level each uses, are listed per algorithm in
 [algorithms/](algorithms/README.md).
@@ -169,12 +205,17 @@ accidental pairs as negatives and known squats as positives.
 `Context` enters every network as a prefix token on the encoder side. A name is judged in context:
 the same string can be innocent in one project and a squat in another. It carries:
 
+- **class**: the class token that conditions its family's shared trunk and editor;
 - **ecosystem / registry**: npm, PyPI, crates, and the registry's rules;
 - **target embedding**: the protected name a candidate may be imitating;
 - **co-occurring names**: what else is declared alongside it;
 - **language / script**: the writing system and language in play;
+- **input surface**: keyboard layout, device (physical or touch), OS and program, where known; these
+  select keyboard priors and, for shortcuts, the program's keymap ([keyboard.md](keyboard.md));
 - **requested kind and direction**, on the generate path;
 - **structure**: the name tree's role sequence;
+- **patterns**: the pattern-library entries whose correct side matches the name's fragments, with
+  their counts and rank;
 - **facts**: lexicon facts for the matched tokens, such as a suffix's cost and abuse rate, or a
   package's age and download gap ([lexicon.md](lexicon.md)).
 
@@ -190,12 +231,18 @@ shared decoding routine in `nn`, used by every editor.
 
 A **`ModelStore`** serves the weights:
 
-- **embedded defaults** compiled in with `include_bytes!` from `rust/models/`;
+- **embedded defaults** compiled in with `include_bytes!` from `rust/models/`, for the default
+  scenario's models only;
+- **memory-mapped files** for everything else, loaded lazily on a class's or resource's first use;
 - **disk or DB overrides** layered on top, so a promoted bundle replaces a default without a
   rebuild.
 
-Each weight file carries a **`ModelId = (layer, name, lang-or-layout?, class?, version)`** and the
-hash of its training data. A **detection bundle** freezes the trunk, editor, experts, tries
+Each weight file carries a **`ModelId = (layer, name, resource?, class?, version)`**, where the
+resource is a layout, language, script or language pair, and the hash of its training data. A
+shared model and each of its adapters are separate weight files. A **detection bundle** freezes
+the scenario's family models and their adapters, the experts it routes to, the kind catalogue
+snapshot, the ANN index over the protected names' embeddings and the exact-key maps beside it,
+the identity facts its confirm queries read and the hallucination set, the pattern snapshot, tries
 (vocabularies and the protected names) and thresholds for one scenario, so a pinned bundle
 generates and detects deterministically.
 

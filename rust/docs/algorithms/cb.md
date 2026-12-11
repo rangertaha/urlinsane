@@ -28,6 +28,10 @@ same thing for another ecosystem or role". A combo keyword says "the target plus
 want": security, login, payment, wallet, update, help. The target is spelled perfectly and the
 keyword is plausible for the target's users, so nothing looks wrong.
 
+A **brand-adjacent** name invented by the editor's generative mode ([coverage.md](../coverage.md#new-levels-identity-and-generative))
+can look the same. A name one inserted keyword away from a protected name is `cb`; the generative
+kind owns names with no single protected source.
+
 The Go teacher (`internal/plugins/variant/cb`) declares no class restriction, so it runs on every
 class. It crosses the name with a keyword list in four join forms: `name-kw`, `namekw`, `kw-name`,
 `kwname`. It skips a keyword equal to the name and leaves dotted forms to [si](si.md). The list is
@@ -118,7 +122,7 @@ It keeps the top V per class, registry and language (V ≈ 1–2k, the teacher's
 seed): npm `wallet`, `token`, `selfbot`; PyPI `auth`, `setup`; `Domain` `login`, `verify`,
 `account`; Japanese keywords for a Japanese brand. The list is `vocab/namespace.combo`, frozen into
 the bundle. `exhaustive` walks all V keywords in all four joins with network scores.
-The trie is a query over the [lexicon](../lexicon.md) (`KEYWORD where class = <class>, registry = <registry>
+The trie is a query over the [lexicon](../lexicon.md) (`KEYWORD where class = <class> and registry = <registry>
 and language = <lang>`), and its result hash is frozen into the bundle. Each generated variant is also checked
 against the lexicon's existence roles (`PACKAGE`, `DOMAIN` or `USERNAME`) and marked `registered` or
 `unregistered`; a correction to a name that does not exist is discarded.
@@ -133,9 +137,8 @@ What this kind reads from and adds to the [lexicon](../lexicon.md), always throu
 view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `KEYWORD` and `CORE`.
-- **Slot:** Constrained: `KEYWORD where class = <class>`, per registry and language (for example `-login` and `-secure` for `Domain`, `-official` for `Username`), ranked by frequency and abuse.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Slot:** Constrained: `KEYWORD where class = <class>`, per registry and language (for example `-login` and `-secure` for `Domain`, `_official` for `Username`), ranked by frequency and abuse.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Keyword abuse rate from known squats and threat feeds.
 - **Adds back:** New keywords from known squats, as `KEYWORD` entries.
 
@@ -176,7 +179,7 @@ embedding away from the target. The forward check scores the pair in the typo di
 inside the core add the character kind token.
 
 Evidence: target, keyword and its role, join form, position, seed or mined, the tree diff, correction
-and forward log-probs, maintainer or registrant overlap, download gap.
+and forward log-probs, maintainer or registrant overlap, download gap. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`+ -login` on `Domain`, structure level).
 
 ## Evaluation
 

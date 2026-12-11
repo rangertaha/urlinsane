@@ -40,14 +40,15 @@ another, so a verdict is always relative to a context, not a property of the str
    **scoped per registry**, so a PyPI name is only ever corrected to PyPI targets.
 3. **Backstops.** Approximate-nearest-neighbour retrieval over the confusability embedding, plus
    deterministic **exact structural keys** (affix strip, separator skeleton, token bag, numerals to
-   digits, label sequence, one-bit neighbour), adds any target the beam missed. These are lookups;
+   digits, label sequence, one-bit neighbour, confusable skeleton, core under any suffix, the
+   `(org, pkg)` key), adds any target the beam missed. These are lookups;
    they never generate.
 4. **Checks forward.** For each candidate target, the editor in the **typo** direction scores
    `P(dependency | target, kind, context)`. A pair that both directions agree on is strong evidence;
    a pair only one direction likes is weak.
 5. **Combines** those scores with the **intent score** and **metadata signals** into a single **risk
-   score** carrying **structured evidence**: the target, the kind, the tree diff, and the role of the
-   part that changed.
+   score** carrying **structured evidence**: the target, the kind, the tree diff, the role of the
+   part that changed, and the library patterns that match the diff (`pattern match`).
 
 Correction is better at finding the intended name than similarity search alone. A trained
 correction model knows how people actually mistype, so `reqeusts` corrects to `requests` even when
@@ -78,7 +79,8 @@ change** (or a lookalike maintainer). These combine with the model scores rather
 
 A finding is never just a number. `detect` emits **structured evidence**: the matched target, the
 kind, the **tree diff** (the smallest edit script between the two name trees, naming the part that
-changed and its role), both directions' log-probs, the intent evidence and the popularity gap. A
+changed and its role), the matching patterns from the pattern library, both directions'
+log-probs, the intent evidence and the popularity gap. A
 build-failing finding can always say *why*:
 
 ```
@@ -92,7 +94,9 @@ The `explain` service reads this evidence back out.
 ### Never flagged
 
 **Exact matches and allowlisted names are never flagged as string variants.** They are dropped before
-correction, so they never reach a string score at all. The identity checks below still run on them:
+correction, so they never reach a string score at all. "Exact" means the same registry identity
+(the registry's own identity key), never a Unicode, case or zero-width fold: a name that only
+matches a protected name after such a fold is not exact, and the fold is evidence. The identity checks below still run on them:
 dependency confusion and repojacking target exactly the names a project already trusts.
 
 ## Identity-level checks
@@ -107,9 +111,15 @@ Correct-then-match stays the core. The editor proposes an identity change as an 
 **checks over existence and facts**, so the **judge stage confirms** each proposal against the
 lexicon before it scores. An unconfirmed proposal is dropped.
 
+The fact checks do not depend on the editor's beam. The fields are few, so every active identity
+kind's **confirm query** (its row's lexicon-fact predicate) also runs deterministically on every
+entity record, exact and allowlisted names included; the editor's proposals add ranking and
+the lookalike kinds (`identity.maintainer`, `identity.scope`), and a missed proposal can never hide a
+confirmed fact such as a dependency-confusion hit.
+
 | Kind | Proposal | Confirmed by (lexicon fact) |
 |---|---|---|
-| `identity.registry` (dependency confusion) | the name resolves on another registry | the name is internal (private registry or allowlist) and exists **only** on the other, public registry, or appeared there recently |
+| `identity.registry` (dependency confusion) | the name resolves on another registry | the name is internal (private registry or allowlist) and also exists on a public registry the resolver can reach, published by someone else, or appeared there recently |
 | `identity.mirror` | the same name on a different host or mirror | the host is not the expected one for this name |
 | `identity.scope` | a scope added, dropped or swapped | the scoped and unscoped names both exist, with different owners |
 | `identity.owner_rename` (repojacking) | the owner in `owner/name` is not the original | the owner's **rename or deletion history**: the old name was renamed or deleted and later re-registered |
@@ -124,23 +134,31 @@ of the tree diff:
 ```
 acme-utils  (npm)
   identity.registry  internal@registry.acme.local → public@npmjs.org
-  exists only on public · first published 3 days ago · install script
+  also on public, not published by acme · first published 3 days ago · install script
 ```
 
 Where a registry does not expose the fact a check needs (ownership or ref history), the check
 reports `unknown`, not `clean`.
 
+In bundle mode the checks read the bundle's fact snapshot: registry presence comes from the
+existence FSTs, and a history fact not in the snapshot reports `unknown`. A pinned bundle's facts
+are as old as the bundle, so a public publish after it was built is caught by `watch` in the
+daemon, not by the bundle.
+
 ## Hallucination check
 
 LLMs invent package names for common tasks, and attackers register them ("slopsquatting"). The
 editor's **generative mode**, `P(name | description, ecosystem)`, is trained on names harvested
-from many LLMs ([coverage.md](coverage.md#new-channels)). Its frequent outputs are stored per
-ecosystem as a **hallucination set**, a lexicon view like the protected names.
+from many LLMs ([coverage.md](coverage.md#new-channels)). The harvested names, and the editor's
+frequent outputs for the same descriptions, are stored per ecosystem as a **hallucination set**, a
+lexicon view (the `HALLUCINATED` role) like the protected names, with the hallucination-frequency facts
+([lexicon.md](lexicon.md#facts-for-identity-kinds)).
 
 `detect` and `watch` raise a dependency, or a **newly published** package, whose name matches a
 frequent hallucination. The finding is stronger when the package is new and has no history, and
 when it did not exist when the hallucination was harvested. The evidence names the task
-descriptions that produced it and how many models invented it. A match to a long-standing,
+descriptions that produced it and how many models invented it (or that only the editor predicts
+it). A match to a long-standing,
 legitimate package is not a finding.
 
 ## `scan`, `check`, `watch`
@@ -174,8 +192,9 @@ A `--fail-on` gate must be reproducible even though the learning loop keeps chan
 design keeps the two concerns apart.
 
 - **Pinned detection bundles.** Detection can be served from a self-contained, read-only **bundle**
-  (trunk, editor, experts, tries with the protected names, FST lexicon snapshots, thresholds and
-  scenario) with no daemon and no database — ideal for CI and
+  (trunk, editor, experts, the kind catalogue snapshot, tries with the protected names, the protected names' ANN index and
+  exact-key maps for the backstop, FST lexicon snapshots with the facts and hallucination set the
+  checks read, the pattern snapshot, thresholds and scenario) with no daemon and no database — ideal for CI and
   air-gapped use. CI pins a bundle version (`urlinsane scan --backend bundle:v3`); output is
   **deterministic per bundle**. The learning loop builds *candidate* bundles; **`promote` publishes a
   new immutable version**. An old version never changes under a pinned build.
@@ -185,10 +204,17 @@ design keeps the two concerns apart.
 - **The gold-set gate.** Promotion may never regress a frozen, per-scenario **gold set** of known-bad
   positives and popular-legit-but-similar hard negatives (think `react` / `preact`). A candidate that
   regresses the gold set is not promoted.
-- **Shared canonicalisation.** Unicode/homoglyph normalisation, punycode and registry rules are one
-  audited kernel-level module applied before **both** store and detect, so the names the store indexes
+- **Private names stay private.** Names from private manifests and internal registries never
+  enter a training set, a collected `signal`, a shared lexicon view or another scenario's bundle;
+  only the public target and kind of a confirmed finding feed the loop
+  ([orchestration.md](orchestration.md#the-closed-loop-both-directions)). They live in the
+  scenario-scoped lexicon layer ([lexicon.md](lexicon.md#provenance-and-safety)), and only that
+  scenario's own bundle carries them.
+- **Shared canonicalisation.** Per-registry Unicode normalisation (IDNA UTS #46 for domains, PEP 503
+  for PyPI, …), punycode and registry rules are one audited kernel-level module applied before **both** store and detect, so the names the store indexes
   and the names detection looks up **cannot drift apart**. Canonicalisation never rewrites a name into its confusable skeleton: the original
-  characters are kept, and the skeleton is stored as a separate field used for retrieval. Folding a
+  characters are kept, and the skeleton is a separate field used for retrieval, never a substitute
+  for the name. Folding a
   homoglyph squat into its skeleton would make it an exact match of its target, and it would never
   be flagged.
 

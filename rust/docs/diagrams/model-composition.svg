@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 570" role="img"
-     aria-label="One L4 class model, Package: a trunk with parse, confusability, alignment and intent heads; one editor (typo or correct, structure then leaf, open or trie-constrained decoding, plus LM and sequence modes); class vocabulary tries; a protected-name trie; per-registry rules. The lexicon in L1 feeds gazetteer features to the trunk, the vocabulary tries, the protected-name trie and the existence check in JUDGE. The editor's kind token routes leaf edits through a resolver mapping (expert, lang, layout or script) to a specific lexical expert or the shared _multi fallback.">
+     aria-label="One L4 class model, Package: a trunk with parse, confusability, alignment and intent heads; one editor (typo or correct, structure then leaf, open or trie-constrained decoding, plus LM and sequence modes); class vocabulary tries; a protected-name trie; per-registry rules. The lexicon in L1 feeds gazetteer features to the trunk, the vocabulary tries, the protected-name trie and the existence check in JUDGE. The editor's kind token routes leaf edits through a resolver mapping (expert, lang, layout or script) to the channel's shared expert plus a resource adapter, or the shared model alone (_multi).">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -68,7 +68,7 @@
 
   <!-- class model frame -->
   <rect class="band" x="230" y="70" width="620" height="370" rx="8"/>
-  <text class="sec" x="246" y="90">PACKAGE CLASS MODEL (L4) · models/class/Package/</text>
+  <text class="sec" x="246" y="90">PACKAGE CLASS MODEL (L4) · packages family model + Package adapter</text>
 
   <rect class="nn" x="250" y="102" width="270" height="56" rx="6"/>
   <text class="lab labn" x="385" y="124">Trunk (encoder)</text>
@@ -89,11 +89,11 @@
   <text class="lab labn" x="695" y="124">Editor (encoder–decoder)</text>
   <text class="m" x="695" y="142">encoder = the trunk (shared)</text>
   <text class="m" x="695" y="160">direction: typo | correct</text>
-  <text class="m" x="695" y="176">level: structure → leaf</text>
+  <text class="m" x="695" y="176">level: identity → structure → leaf</text>
   <text class="m" x="695" y="192">kind token → routes leaf edits</text>
   <text class="m" x="695" y="208">decoding: open | trie-constrained</text>
   <text class="m" x="695" y="232">LM mode: char LM · affix LM</text>
-  <text class="m" x="695" y="248">sequence mode: history → next edit</text>
+  <text class="m" x="695" y="248">sequence · generative modes</text>
 
   <rect class="data" x="250" y="296" width="270" height="62" rx="6"/>
   <text class="lab labd" x="385" y="316">Class vocab tries (D)</text>
@@ -126,13 +126,13 @@
   <rect class="data" x="880" y="94" width="210" height="134" rx="6"/>
   <text class="lab labd" x="985" y="114">Expert resolver (D)</text>
   <text class="m" x="985" y="132">(expert, lang | layout | script)</text>
-  <text class="m" x="985" y="148">→ specific model or _multi</text>
+  <text class="m" x="985" y="148">→ shared model + adapter, or _multi</text>
   <text class="ml" x="896" y="170">keyboard/azerty     ✓</text>
   <text class="ml" x="896" y="186">phonetic/de         ✓</text>
   <text class="ml" x="896" y="202">phonetic/xx → _multi</text>
   <text class="ml" x="896" y="218">visual/cyrillic     ✓</text>
 
-  <text class="sec" x="880" y="246">L3 LEXICAL EXPERTS</text>
+  <text class="sec" x="880" y="246">L3 LEXICAL EXPERTS (5 of 10)</text>
   <path class="line" d="M870,228 L870,449"/>
   <path class="line" d="M880,228 L870,228"/>
   <path class="arrow" d="M870,269 L878,269"/>
@@ -160,5 +160,5 @@
   <path class="arrow" d="M838,440 L838,488"/>
   <rect class="io" x="230" y="490" width="860" height="56" rx="6"/>
   <text class="lab labi" x="660" y="511">Candidate edits → JUDGE</text>
-  <text class="m" x="660" y="530">reassemble (D) · identity filter (D) · existence check against the lexicon (D) · char-LM rank, intent (NN) · policy (D)</text>
+  <text class="m" x="660" y="530">reassemble (D) · identity filter (D) · existence and fact checks (D) · char-LM rank, intent (NN) · policy (D)</text>
 </svg>

@@ -44,7 +44,7 @@
   <!-- consumers (left) -->
   <rect class="client" x="30" y="86" width="190" height="42" rx="6"/>
   <text class="t" x="42" y="104">urlinsane clients</text>
-  <text class="m" x="42" y="120">scan · check · generate · watch</text>
+  <text class="m" x="42" y="120">scan · check · watch · …</text>
 
   <rect class="client" x="30" y="140" width="190" height="42" rx="6"/>
   <text class="t" x="42" y="158">urlinsane clients</text>
@@ -78,7 +78,7 @@
   <rect class="node" x="608" y="176" width="128" height="34" rx="5"/>
   <text class="s" x="618" y="197">MCP server (rmcp)</text>
   <text class="m" x="468" y="234">urlinsaned serve</text>
-  <text class="s" x="468" y="250">admin over API: db… · collect · run · jobs · train · promote · bundle</text>
+  <text class="s" x="468" y="250">admin verbs over the API (listed below)</text>
 
   <!-- backend -> daemon -->
   <path class="flow" d="M396,163 L450,163"/>
@@ -93,7 +93,7 @@
   <path class="arrow" d="M752,168 L786,168"/>
 
   <!-- admin proxy note -->
-  <text class="s" x="30" y="266">Thin client: admin verbs (db…, collect, run, jobs, train, promote, bundle) proxy to the daemon over the proto API. Output: text · JSON-lines · SARIF.</text>
+  <text class="s" x="30" y="276">Thin client: admin verbs (db…, collect, run, jobs, train, evaluate, promote, bundle, teach) proxy to the daemon over the proto API. Output: text · JSON-lines · SARIF.</text>
 
   <!-- divider -->
   <line x1="30" y1="292" x2="930" y2="292" class="zone"/>
@@ -121,8 +121,8 @@
   <rect class="bundle" x="520" y="356" width="250" height="110" rx="8"/>
   <text class="t" x="534" y="380">Pinned detection bundle</text>
   <text class="lbl-a" x="534" y="398">read-only · immutable · versioned</text>
-  <text class="s" x="534" y="418">trunk · editor · experts · tries</text>
-  <text class="s" x="534" y="434">FST lexicon · thresholds · scenario</text>
+  <text class="s" x="534" y="418">trunk · editor · experts · kinds · tries · ANN</text>
+  <text class="s" x="534" y="434">exact keys · FST + facts · thresholds · scenario</text>
   <text class="s" x="534" y="452">deterministic output per bundle</text>
 
   <path class="arrow" d="M440,407 L518,407"/>

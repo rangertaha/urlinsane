@@ -120,8 +120,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `SUBDOMAIN`, `CORE`, `SUFFIX`.
 - **Slot:** Constrained: `SUBDOMAIN where class = 'Domain'`, ranked by frequency in CT logs.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Whether the registrable name belongs to the target (a takeover check) or to a lookalike.
 - **Adds back:** New labels seen on lookalike hosts, as `SUBDOMAIN` entries.
 
@@ -161,7 +160,7 @@ The correction beam returns `(target, kind, log-prob)`. Two outcomes:
   core. The label raises intent.
 
 Evidence: target, inserted label and its category, the tree diff, the other kinds on the core,
-correction and forward log-probs, and after L5, resolution and CNAME target.
+correction and forward log-probs, and after L5, resolution and CNAME target. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`+ login.` as a subdomain, structure level).
 
 ## Evaluation
 

@@ -14,6 +14,8 @@
 `tld` is the one kind that replaces the public suffix wholesale. Every character-level kind keeps
 the suffix byte for byte; [sld](sld.md) changes only the second label inside the same ccTLD, and
 [tli](tli.md) and [fsd](fsd.md) keep the target intact and push it down a level.
+`identity.expired_domain` ([coverage.md](../coverage.md#new-levels-identity-and-generative)) is the
+opposite case: the string is unchanged and the domain itself is re-registered, so it is not `tld`.
 
 ## What it captures
 
@@ -101,7 +103,7 @@ suffixes. Its probabilities do the ranking the teacher lacks: audience language 
 
 **Vocabulary.** The PSL ICANN section, versioned data refreshed by a collector and frozen into the
 bundle. `exhaustive` walks every suffix with network scores.
-The trie is a query over the [lexicon](../lexicon.md) (`SUFFIX where section = 'icann'`), and its
+The trie is a query over the [lexicon](../lexicon.md) (`SUFFIX where fact.section = 'icann'`), and its
 result hash is frozen into the bundle. Each generated variant is also checked against the lexicon's
 existence roles (`DOMAIN`) and marked `registered` or `unregistered`; a correction to a name that
 does not exist is discarded.
@@ -119,9 +121,8 @@ What this kind reads from and adds to the [lexicon](../lexicon.md), always throu
 view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `SUFFIX` and `CORE`.
-- **Slot:** Constrained: `SUFFIX where section = 'icann'`.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Slot:** Constrained: `SUFFIX where fact.section = 'icann'`.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Registration cost, open or restricted registration, and abuse rate per suffix.
 - **Adds back:** Registered swaps found by lookups, as `DOMAIN` entries; suffix abuse facts updated.
 
@@ -164,7 +165,7 @@ Correction emits both kind tokens with their probabilities, and both go in the e
 
 Evidence: target, both suffixes, the tree diff, suffix facts (cost band, open or restricted, country,
 abuse rate), correction and forward log-probs, and after L5, resolution, registration date,
-registrant match and certificate issuance. In SARIF these go in `properties`.
+registrant match and certificate issuance. In SARIF these go in `properties`. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`.com → .co`, structure level).
 
 ## Evaluation
 
@@ -181,8 +182,9 @@ registrant match and certificate issuance. In SARIF these go in `properties`.
 ## Limits and open questions
 
 - Ownership is what separates a defence from an attack, and before L5 it is only an allowlist.
-- The suffix facts table (prices, abuse rates) is not yet in the [../data.md](../data.md) schema;
-  propose a `suffix` table, refreshed by a collector.
+- The suffix facts (prices, abuse rates) are `lex_fact` rows on the `SUFFIX` entries in `lex`
+  ([lexicon](../lexicon.md#schema)), refreshed by the PSL collector; which sources give prices
+  and abuse rates is still open.
 - A near-suffix that is not a real suffix (`.con`) cannot come out of the trie. It is a leaf edit on
   the suffix; should open decoding be allowed there?
 - When both `tld` and `tli` explain a name, does generate keep one kind? (README open question.)

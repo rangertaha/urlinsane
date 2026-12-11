@@ -8,24 +8,25 @@ named strings to the core; the engine works the same way on each:
 - **Forward** — generate the likely typos of a protected name, to find or pre-register them.
 - **Inverse** — given a name, correct it to what it was probably meant to be,
   `P(kind, intended | observed, context)`, against the protected names, then check forward with
-  `P(variant | target, context)`. This is detection.
+  `P(variant | target, kind, context)`. This is detection.
 - **Temporal** — given a name's history of variants over time, predict the next ones.
 
-A **scenario** layers onto that engine as a **declarative bundle**. It is config, not code. A
-scenario supplies six things and nothing else:
+A **scenario** layers onto that engine as a **declarative definition**. It is config, not code. A
+scenario supplies seven things and nothing else:
 
 | Part | What it declares |
 | --- | --- |
-| **Classes** | which string classes are in play (e.g. `Package`, `Domain`), the protected set, and for a new class its split grammar, roles, lexicon view and seed names ([tokenizer.md](tokenizer.md#what-each-extension-costs)) |
+| **Classes** | which string classes are in play (e.g. `Package`, `Domain`), the protected set, the internal (private) names and registries the identity checks protect, and for a new class its split grammar, roles, lexicon view and seed names ([tokenizer.md](tokenizer.md#what-each-extension-costs)) |
 | **Data sources** | which collectors feed it (registry sync, whois, profile feeds, …) |
 | **Context features** | what the models condition on (ecosystem, target set, co-occurring deps, script) |
-| **Task** | `generate`, `detect` or `predict` |
+| **Task** | the services it runs: `generate`, `detect`, `predict`, `watch` |
 | **Policy** | thresholds, severities, allowlists, `--fail-on` — tunable without retraining |
 | **Gold set** | the frozen positives/hard-negatives that gate promotion |
+| **Capabilities** | which gated modules it may dispatch (for example `Credential`), granted by the kernel ([kernel.md](kernel.md#capability-grants-as-the-security-boundary)) |
 
 Because a scenario is declarative, **adding one is config plus maybe a collector — never an
 engine change.** The kernel, the L2 networks, the L3 lexical experts, the L4 class models and the L5
-services are shared and unchanged across every scenario. `--scenario <name>` selects the bundle
+services are shared and unchanged across every scenario. `--scenario <name>` selects the definition
 at the interface; the engine underneath is identical.
 
 ![Engine and scenarios](diagrams/scenarios.svg)
@@ -40,7 +41,7 @@ lockfiles, and gates CI with `--fail-on`. Its gold set pairs known-bad advisorie
 
 Three further scenarios ride the same core:
 
-- **Domain / brand protection** — `Domain`, `Email`, `Entity`; whois/DNS/zone sources; generate
+- **Domain / brand protection** — `Domain`, `Email`, `Unclassed`; whois/DNS/zone sources; generate
   candidate squats to pre-register or block, and detect lookalike registrations.
 - **Username monitoring** — `Username`, `ProfileName`, `PersonName`; profile feeds; detect and
   `watch` for impersonation of a protected handle.
@@ -54,7 +55,7 @@ Three further scenarios ride the same core:
 
 The plan covers many more classes than the Go version
 ([coverage.md](coverage.md#new-classes)). Each scenario below is **data**: classes, collectors,
-context, task, policy and gold set, as in the table above. None needs an engine change. Each new
+context, task, policy, gold set and capabilities, as in the table above. None needs an engine change. Each new
 class brings its split grammar, roles, lexicon view, existence collector and seed names.
 
 | Scenario | Classes | Kinds that matter most | Sources |
@@ -63,7 +64,12 @@ class brings its split grammar, roles, lexicon view, existence collector and see
 | **Extensions** | VS Code Marketplace, Open VSX, JetBrains, Chrome Web Store, Firefox add-ons | publisher lookalikes (`identity.maintainer`); `identity.mirror` between Marketplace and Open VSX | marketplace indexes and publisher data |
 | **IaC, containers and CI** | Docker Hub, GHCR, Quay, ECR Public images; Helm charts; Terraform modules and providers; Ansible Galaxy; GitHub Actions, GitLab CI components, CircleCI orbs, pre-commit hooks | `identity.ref` (moved tags, `latest`); `identity.mirror`; `identity.owner_rename` for actions | registry and Artifact Hub indexes, tag and ref history |
 | **Cloud buckets and hosting** | S3, GCS and Azure bucket names; cloud-hosted subdomains; CDN hostnames | leaf and structure squats; unclaimed names a config still points at | existence probes, CT logs |
+| **Shortcut safety** | `Shortcut@<program>/<os>`: chords in a program's keymap on an OS and layout | `keyboard.chord_*` mis-chords that trigger a destructive action; correct-chord suggestions ([keyboard.md](keyboard.md#shortcuts-chord-typos-and-suggestions)) | public default keymaps and shortcut lists; a user's own keymap only as private scenario data |
 | **Identity and brand** | usernames per platform, emails, organisation and display names, maintainer handles, brand names, app names and bundle IDs | lookalike handles; brand-adjacent generative names (`paypal-checkout-sdk`) | profile feeds, app stores, CT logs |
+
+In **Shortcut safety**, which actions count as destructive (quit, close, delete, paste-and-run in a
+terminal) and their severities are **policy**, tunable per organisation without retraining
+([decisions](decisions.md) #10); the policy flags near-miss chords of a destructive action.
 
 The supply-chain scenario stays the **flagship**. It takes the package registries first, then the
 container, CI and IaC classes, because those are the names a build pulls in. The others follow in
@@ -87,11 +93,15 @@ The engine's class catalogue — any scenario draws from this set:
 - **`ProfileName`** — display names.
 - **`PersonName`** — human names.
 - **`Id`** — opaque identifiers.
+- **`Shortcut`** — keyboard chords per program and OS (`Shortcut@<program>/<os>`).
 - **`Credential`** — password-mutation patterns (**gated**).
-- **`Entity`** — the fallback for anything unclassed.
+- **`Unclassed`** — the fallback class for anything no other class fits (not the `Entity` record).
 
-Each class owns its own split grammar, roles, lexicon view and reassembly, and its own trunk and
-editor trained on its slice of the variant graph. Canonicalisation, registry rules included, stays
+![One class model: trunk, editor, tries and expert resolver](diagrams/model-composition.svg)
+
+Each class owns its own split grammar, roles, lexicon view and reassembly. Its trunk and editor
+are its class family's shared models, conditioned on the class, plus a per-class adapter where its
+coverage cells show the family model is weak ([decisions](decisions.md) #30). Canonicalisation, registry rules included, stays
 the one audited kernel module. The supply-chain classes come first.
 
 ## Serving and reproducibility

@@ -104,7 +104,7 @@ token first, then the intended name through the protected-name trie.
 
 **Vocabulary.** The PSL ICANN section, shared with tld, frozen into the bundle. `exhaustive` walks
 every suffix with network scores.
-The trie is a query over the [lexicon](../lexicon.md) (`SUFFIX where section = 'icann'`), and its
+The trie is a query over the [lexicon](../lexicon.md) (`SUFFIX where fact.section = 'icann'`), and its
 result hash is frozen into the bundle. Each generated variant is also checked against the lexicon's
 existence roles (`DOMAIN`) and marked `registered` or `unregistered`; a correction to a name that
 does not exist is discarded.
@@ -121,9 +121,8 @@ What this kind reads from and adds to the [lexicon](../lexicon.md), always throu
 view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `SUFFIX` and the target's full `DOMAIN`.
-- **Slot:** Constrained: `SUFFIX where section = 'icann'` for the appended suffix.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Slot:** Constrained: `SUFFIX where fact.section = 'icann'` for the appended suffix.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Cost and abuse rate of the appended suffix.
 - **Adds back:** Registered level-squats as `DOMAIN` entries.
 
@@ -163,7 +162,7 @@ character kind token.
 
 Evidence: target, appended suffix, registrable-at (direct or hosted), the host and how many other
 protected targets it hosts, the tree diff, correction and forward log-probs and, after L5,
-resolution, host registrant and certificate.
+resolution, host registrant and certificate. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`.com → .com.br`, structure level).
 
 ## Evaluation
 

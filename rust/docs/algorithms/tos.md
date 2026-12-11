@@ -9,6 +9,7 @@
 | Rust kind | `structure.token_order` |
 | Intent prior | mixed |
 | Classes | All: `Domain` (registrable label), `Package`, `Repository`, `Username`, `ContainerImage`, `CiAction`, `Email` (local part) |
+| Network | trunk parse heads + class editor, structure level (swap siblings); no expert. Both directions. |
 
 A name's word tokens are written in another order while the separators stay in place:
 `node-fetch` → `fetch-node`, `shop-online` → `online-shop`, `2024example` → `example2024`. Nothing is
@@ -112,8 +113,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `WORD`, `CORE`, `AFFIX_*`, `KEYWORD`: the tokens being reordered.
 - **Slot:** Open, over token order.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Whether the reordered name exists as a real, unrelated package (`fetch-node` vs `node-fetch`).
 - **Adds back:** Confirmed squats as existence entries.
 
@@ -139,7 +139,7 @@ back with the fixed separators) → `class-syntax` (D) → `registry-canonicalis
 
 Detect: `canonicalise` (D) → `split` (D) → `tokenize + tag` (**NN**) → `correct` (**NN**, editor,
 protected-name trie) ∥ `token-bag key` (D: sorted multiset of lowercased tokens) ∥ `encode`
-(**NN**) → `ANN retrieve` (D) → `merge` (D) → `forward-check` (**NN**, typo) → `align` (**NN**) →
+(**NN**) → `ANN retrieve` (**NN**) → `merge` (D) → `forward-check` (**NN**, typo) → `align` (**NN**) →
 `tree-diff` (D) → `equivalence` (D) → `intent` (**NN**) → `metadata` (D) → `apply-policy` (D) →
 `emit` (D).
 
@@ -152,7 +152,7 @@ separators also changed it adds `structure.separator`. The **token-bag key** is 
 
 Evidence: `kind`, both token lists **with their roles**, the permutation, the tree diff, whether
 separators moved, correction and forward log-probs, and registry identities with `canonical_equal`.
-A low-probability ordering of a popular target, published recently, is the intentional shape.
+A low-probability ordering of a popular target, published recently, is the intentional shape. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`A-B → B-A` for two `WORD` tokens, structure level).
 
 ## Evaluation
 

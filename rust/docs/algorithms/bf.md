@@ -104,8 +104,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** All roles: bit errors ignore token boundaries, but the gazetteer still tells which part was hit.
 - **Slot:** Constrained by the one-bit-neighbour mask, built from the class charset rather than a lexicon query.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** For `DOMAIN` targets: rank and traffic, since bitsquats pay off only on very busy names.
 - **Adds back:** Registered bitsquats found in CT logs or zones, as `DOMAIN` entries with an abuse fact.
 
@@ -147,7 +146,7 @@ The finding carries the target, the **byte offset, bit index, and original and f
 the leaf and role it fell in, the A-label and U-label if punycode is involved, and both
 log-probs. `goofle` is a bit flip and an adjacent-key slip ([acs](acs.md)) at once; both kinds
 go in. The **machine** prior says the *edit* came from no human hand, but a bitsquat registration
-is still deliberate, so risk comes from popularity and registration metadata.
+is still deliberate, so risk comes from popularity and registration metadata. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`g → f`, one bit at index 0, character level).
 
 ## Evaluation
 

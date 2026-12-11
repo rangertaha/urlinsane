@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" role="img"
+     aria-label="The keyboard model. Top left: the same physical key produces different characters on each layer (base, Shift, AltGr) and on each layout (US, German QWERTZ, French AZERTY). Top right: from an intended keystroke (key, layer) the expert considers neighbour slips on the same layer, layer misses on the same key, neighbours on another layer, and dead-key slips, with examples. Bottom: weights come from known typos: observed pairs, install errors, consented keystroke data and review answers are aligned to (key, layer) slips with layout inference, counted per layout, smoothed hierarchically from layout to family to geometry to the teacher's uniform prior, and used as a pointer bias, sample weights, a calibration check and evidence.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .title{ font-size:18px; font-weight:700; }
+    .s{ font-size:12px; fill:var(--muted); }
+    .h{ font-size:14px; font-weight:700; }
+    .band{ fill:var(--band); stroke:none; }
+    .key{ fill:var(--surface); stroke:var(--ink); stroke-width:1.3; }
+    .keyh{ fill:var(--surface); stroke:var(--accent); stroke-width:2; }
+    .io{ fill:var(--surface); stroke:var(--muted); stroke-width:1.4; }
+    .nn{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .lab{ font-size:12px; font-weight:700; }
+    .labn{ font-size:12px; font-weight:700; fill:var(--neural); }
+    .labd{ font-size:12px; font-weight:700; fill:var(--data); }
+    .labc{ font-size:12px; font-weight:700; fill:var(--accent); }
+    .k{ font-size:11px; fill:var(--muted); }
+    .kc{ font-size:11px; fill:var(--muted); text-anchor:middle; }
+    .glyph{ font-size:15px; text-anchor:middle; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .tl{ font-size:11px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .layer{ font-size:11px; font-weight:700; fill:var(--muted); text-anchor:end; }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .acc{ stroke:var(--accent); stroke-width:1.6; marker-end:url(#ca); fill:none; }
+    .dash{ stroke:var(--accent); stroke-width:1.5; marker-end:url(#ca); fill:none; stroke-dasharray:5 4; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+    <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="32">urlinsane-rs — keyboard slips through layers, weighted from known typos</text>
+  <text class="s" x="30" y="52">A keystroke is a (key, layer) pair. Slips move in key, in layer, or both. Their weights are learned from real typos, not assumed uniform.</text>
+
+  <!-- ===== Top left: one key across layers and layouts ===== -->
+  <rect class="band" x="20" y="68" width="430" height="270" rx="10"/>
+  <text class="h" x="34" y="92">One physical key, many characters</text>
+  <text class="kc" x="190" y="116">US</text>
+  <text class="kc" x="290" y="116">German</text>
+  <text class="kc" x="390" y="116">French</text>
+
+  <text class="layer" x="130" y="150">Base</text>
+  <rect class="key" x="160" y="128" width="60" height="36" rx="5"/><text class="glyph" x="190" y="152">2</text>
+  <rect class="key" x="260" y="128" width="60" height="36" rx="5"/><text class="glyph" x="290" y="152">2</text>
+  <rect class="keyh" x="360" y="128" width="60" height="36" rx="5"/><text class="glyph" x="390" y="152">é</text>
+
+  <text class="layer" x="130" y="196">Shift</text>
+  <rect class="keyh" x="160" y="174" width="60" height="36" rx="5"/><text class="glyph" x="190" y="198">@</text>
+  <rect class="key" x="260" y="174" width="60" height="36" rx="5"/><text class="glyph" x="290" y="198">"</text>
+  <rect class="key" x="360" y="174" width="60" height="36" rx="5"/><text class="glyph" x="390" y="198">2</text>
+
+  <text class="layer" x="130" y="242">AltGr</text>
+  <rect class="key" x="160" y="220" width="60" height="36" rx="5"/><text class="glyph" x="190" y="244">—</text>
+  <rect class="key" x="260" y="220" width="60" height="36" rx="5"/><text class="glyph" x="290" y="244">²</text>
+  <rect class="key" x="360" y="220" width="60" height="36" rx="5"/><text class="glyph" x="390" y="244">~</text>
+  <text class="kc" x="390" y="270">dead key</text>
+
+  <text class="k" x="34" y="296">Go's 203 layouts record 8 modifier states per key plus dead keys.</text>
+  <text class="k" x="34" y="314">Missed Shift on French: 7zip → èzip · on US, npm: string_decoder → string-decoder</text>
+  <text class="k" x="34" y="330">Missed AltGr on German: name@example.com → nameqexample.com</text>
+
+  <!-- ===== Top right: slip space ===== -->
+  <rect class="band" x="470" y="68" width="610" height="270" rx="10"/>
+  <text class="h" x="484" y="92">The slip space from an intended (key, layer)</text>
+
+  <rect class="keyh" x="700" y="170" width="110" height="52" rx="8"/>
+  <text class="labc" x="755" y="192" text-anchor="middle">intended</text>
+  <text class="tl" x="755" y="210" text-anchor="middle">(k, l)  US "_"</text>
+
+  <rect class="io" x="484" y="106" width="190" height="52" rx="8"/>
+  <text class="lab" x="496" y="127">neighbour, same layer</text>
+  <text class="tl" x="496" y="146">(k', l)  _ → +  ·  w → e</text>
+  <path class="acc" d="M700,184 L676,140"/>
+
+  <rect class="io" x="484" y="232" width="190" height="52" rx="8"/>
+  <text class="lab" x="496" y="253">layer miss, same key</text>
+  <text class="tl" x="496" y="272">(k, l')  _ → -  ·  @ → 2</text>
+  <path class="acc" d="M700,208 L676,252"/>
+
+  <rect class="io" x="876" y="106" width="190" height="52" rx="8"/>
+  <text class="lab" x="888" y="127">neighbour, other layer</text>
+  <text class="tl" x="888" y="146">(k', l')  @ → #  ·  @ → 3</text>
+  <path class="acc" d="M810,184 L874,140"/>
+
+  <rect class="io" x="876" y="232" width="190" height="52" rx="8"/>
+  <text class="lab" x="888" y="253">dead key, held key, layout</text>
+  <text class="tl" x="888" y="272">é → ´e  ·  HEllo  ·  a → q</text>
+  <path class="acc" d="M810,208 L874,252"/>
+
+  <text class="k" x="484" y="310">The expert's pointer head scores every (key, layer) within the strike radius in one step, both</text>
+  <text class="k" x="484" y="326">directions; the class charset masks outputs; at most 2 slips per name by default.</text>
+
+  <!-- ===== Bottom: weighting from known typos ===== -->
+  <text class="h" x="30" y="374">Weights from known typos</text>
+
+  <rect class="io" x="30" y="390" width="200" height="150" rx="8"/>
+  <text class="lab" x="44" y="412">1 · Known typos</text>
+  <text class="k" x="44" y="432">mined typo → fix pairs</text>
+  <text class="k" x="44" y="448">install errors, "did you mean"</text>
+  <text class="k" x="44" y="464">consented keystroke data</text>
+  <text class="k" x="44" y="480">review-queue answers</text>
+  <text class="k" x="44" y="502">held out: Birkbeck</text>
+  <text class="k" x="44" y="518">kept apart: real attacks</text>
+
+  <rect class="nn" x="260" y="390" width="200" height="150" rx="8"/>
+  <text class="labn" x="274" y="412">2 · Align to keystrokes</text>
+  <text class="k" x="274" y="432">alignment head → edit ops</text>
+  <text class="k" x="274" y="448">→ (k, l) → (k', l') on a layout</text>
+  <text class="k" x="274" y="470">layout unknown? mixture:</text>
+  <text class="tl" x="274" y="488">P(layout | pair) ∝</text>
+  <text class="tl" x="274" y="504">  P(layout | lang, locale)</text>
+  <text class="tl" x="274" y="520">  × P(pair | layout)</text>
+
+  <rect class="data" x="490" y="390" width="270" height="150" rx="8"/>
+  <text class="labd" x="504" y="412">3 · Count and smooth</text>
+  <text class="k" x="504" y="432">confusion tables per layout: key × layer,</text>
+  <text class="k" x="504" y="448">layer-miss rates, inserts, doubles, dead keys</text>
+  <text class="tl" x="504" y="472">layout counts</text>
+  <text class="tl" x="504" y="488">  ← family (all QWERTY, AZERTY…)</text>
+  <text class="tl" x="504" y="504">  ← geometry (distance, finger, row)</text>
+  <text class="tl" x="504" y="520">  ← teacher's uniform neighbours</text>
+
+  <rect class="nn" x="790" y="390" width="280" height="150" rx="8"/>
+  <text class="labn" x="804" y="412">4 · Use the keyboard_prior</text>
+  <text class="k" x="804" y="432">log-prior bias on the pointer head</text>
+  <text class="k" x="804" y="450">sample weights for teacher pairs</text>
+  <text class="k" x="804" y="468">calibration: KL vs held-out counts</text>
+  <text class="k" x="804" y="486">evidence: "the most common layer slip</text>
+  <text class="k" x="804" y="502">on US layouts"</text>
+  <text class="k" x="804" y="524">versioned per layout and family</text>
+
+  <path class="arrow" d="M230,465 L258,465"/>
+  <path class="arrow" d="M460,465 L488,465"/>
+  <path class="arrow" d="M760,465 L788,465"/>
+
+  <path class="dash" d="M930,540 L930,590 L130,590 L130,542"/>
+  <text class="k" x="360" y="608">new observed typos and review answers refresh the counts each loop; coverage cells show the backing per layout</text>
+
+  <text class="s" x="30" y="660">New experimental kinds: keyboard.layer_miss · keyboard.dead_key · keyboard.layout_confusion. Touch keyboards' pages use the separate touch expert.</text>
+</svg>

@@ -81,6 +81,9 @@ The same keyboard expert as [acs](acs.md), at `models/algo/keyboard/<layout>`; `
 insert ops. Key table `[K, f_geo] → [K, d_g]`; encoder `[B, L] → [B, L, d]` with key geometry,
 leaf role and tree path ([tokenizer](../tokenizer.md)); `Context`, direction and kind as prefix
 tokens; op head `[B, L, 5]` (`insert_before`, `insert_after` here); key-pointer head `[B, L, K]`.
+The expert scores `(key, layer)` pairs across all modifier layers, so the stray key may come from
+another layer, and each insertion is weighted by keyboard priors learned from known typos
+([keyboard.md](../keyboard.md#weighting-slips-from-known-typos)).
 
 **Typo direction.** `P(variant | name, keyboard.insert, context)`. The op head picks the anchor
 and side, and the key-pointer head predicts **which neighbouring key was also struck**.
@@ -103,8 +106,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `CORE` and `WORD` spans; the protected `CORE` entries.
 - **Slot:** Open; the layout table supplies the neighbours.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Rank and download gap of the matched target.
 - **Adds back:** Confirmed squats as existence entries with an abuse fact.
 
@@ -142,7 +144,7 @@ generated variants carry a registered / unregistered flag from it. The forward c
 `P(candidate | target, keyboard.insert, context)`. The finding carries the target, the tree
 diff, the **anchor key, inserted key, side and layout** (`p` after `o` on `kbdus`, 1.0 key
 units, right hand), and both log-probs. If the inserted character equals a neighbour, correction
-also emits `edit.repeat` ([cr](cr.md)); both go into the evidence, and both are accidental.
+also emits `edit.repeat` ([cr](cr.md)); both go into the evidence, and both are accidental. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`o → op` on `kbdus`, keystroke level).
 
 ## Evaluation
 
@@ -158,7 +160,8 @@ also emits `edit.repeat` ([cr](cr.md)); both go into the evidence, and both are 
 - Insertions at a token boundary are rarer in typing but the most readable. Weight by which?
 - The keyboard expert and the class editor can both generate the same insertion. The merge keeps
   the higher log-prob, but they are not yet calibrated against each other.
-- Two-key strikes on touch screens look like insertions over a much wider radius.
+- Two-key strikes on touch screens look like insertions over a much wider radius. They belong to
+  the `touch/<layout>` expert ([coverage.md](../coverage.md#new-channels)), not `keyboard/<layout>`.
 
 ## See also
 

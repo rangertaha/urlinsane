@@ -26,10 +26,15 @@ A name moved between the namespacing conventions registries and forges use:
 Examples: `@acme/billing` → `acme-billing`, `billing`; `vercel/next.js` → `@vercel/next.js`;
 `babel-core` → `@babel/core`.
 
-It is the shape of **dependency confusion**. An internal `@acme/billing` is served from a private
+It is the string-level shape of **dependency confusion**. An internal `@acme/billing` is served from a private
 registry; an attacker publishes `acme-billing` or `billing` on the public one, and a misconfigured
 client or a developer typing from memory resolves the public name. Every character of the target
 survives; only the convention changed, which a reader does not check.
+
+`nsc` changes the string. When the string stays the same and only the entity changes (the same
+`@acme/billing` resolved from a public registry, or its scope re-owned), the kind is
+`identity.registry` or `identity.scope` ([coverage.md](../coverage.md#new-levels-identity-and-generative)),
+confirmed by the lexicon's registry-presence and ownership facts.
 
 The Go teacher (`internal/plugins/variant/nsc`) binds to `Package` and `Repository`, hard-codes the
 first three conventions above (not the container one), and splits a flat name on its **first**
@@ -132,10 +137,9 @@ scope is claimed.
 What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
 view ([scoped by class](../lexicon.md#scoped-by-class)):
 
-- **Gazetteer roles read:** `SCOPE` and `REGISTRY`, and `CORE`.
+- **Gazetteer roles read:** `SCOPE` and `CORE`; the `REGISTRY` token comes from `split`, not the lexicon.
 - **Slot:** Constrained: the registry's namespace conventions, and `SCOPE where registry = <registry>`.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Whether the scope is claimed (an org that owns it) and whether the unscoped name exists.
 - **Adds back:** Unclaimed scopes that impersonate known orgs, as `SCOPE` entries with an abuse fact.
 
@@ -173,7 +177,7 @@ against protected keys. The forward check scores the pair in the typo direction.
 The finding is strongest when the target is internal or scoped and the candidate lives where a
 stranger can publish. Evidence: target, both conventions, the `(org, pkg)` key, the tree diff, the
 registry each side resolves to, scope ownership, publisher overlap, the co-occurring scoped
-dependencies, and the correction and forward log-probs.
+dependencies, and the correction and forward log-probs. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`@scope/pkg → scope-pkg` on npm, structure level).
 
 ## Evaluation
 
@@ -191,8 +195,10 @@ dependencies, and the correction and forward log-probs.
 
 - Internal names are mostly invisible to us. Without private-registry config the strongest context
   is missing; should `scan` read `.npmrc`, `pip.conf` and similar by default?
-- Cross-registry confusion (`github:acme/tool` versus `npm:tool`) has the same shape across classes;
-  is that nsc, or a separate cross-class kind?
+- Cross-registry confusion with the same name (`pypi:tool` versus `npm:tool`) is
+  `identity.registry` or `identity.mirror`, not nsc. With a changed convention as well
+  (`github:acme/tool` versus `npm:tool`) it is both kinds in one edit script; how to weight the two is
+  open.
 - Convention tables change (registries add namespaces). They are data, but who owns the update?
 
 ## See also

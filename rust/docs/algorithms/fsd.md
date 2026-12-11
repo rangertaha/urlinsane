@@ -24,6 +24,9 @@ The distinction from [tld](tld.md) is **cost and trace**, not shape. A tld swap 
 money and a WHOIS record. A delegated subdomain costs nothing, takes a minute, often comes with an
 automatic TLS certificate, and leaves no registration at all.
 
+`fsd` builds a new host name. `identity.mirror` ([coverage.md](../coverage.md#new-levels-identity-and-generative))
+keeps the name and changes where it is served from (an image or package on another host).
+
 Two forms catch different readers: the core alone (`paypal.duckdns.org`) for someone skimming the
 leftmost label, and the whole name (`paypal.com.duckdns.org`) for someone checking that the address
 contains `paypal.com`.
@@ -108,7 +111,7 @@ wildcards and exceptions dropped, frozen into the bundle. Not every entry lets a
 label (`githubusercontent.com`); provider facts mark which do, and the network learns to rank the
 rest low. `exhaustive` walks every provider in both
 forms (≈6k) with network scores.
-The trie is a query over the [lexicon](../lexicon.md) (`SUFFIX where section = 'private'`), and its
+The trie is a query over the [lexicon](../lexicon.md) (`SUFFIX where fact.section = 'private'`), and its
 result hash is frozen into the bundle. Each generated variant is also checked against the lexicon's
 existence roles (`DOMAIN`) and marked `registered` or `unregistered`; a correction to a name that
 does not exist is discarded.
@@ -126,9 +129,8 @@ What this kind reads from and adds to the [lexicon](../lexicon.md), always throu
 view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `SUFFIX` (private section) and `CORE`.
-- **Slot:** Constrained: `SUFFIX where section = 'private'` (delegating providers such as `github.io` or `duckdns.org`).
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Slot:** Constrained: `SUFFIX where fact.section = 'private'` (delegating providers such as `github.io` or `duckdns.org`).
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Whether the provider hands out names for free and without verification, and its abuse rate.
 - **Adds back:** Taken provider subdomains as `DOMAIN` entries with an abuse fact; new providers as `SUFFIX` entries.
 
@@ -167,7 +169,7 @@ rules and checks whether the labels left of the provider equal a protected core 
 Evidence: target, provider, form, provider facts (free, TLS, namespace shape, abuse rate), the tree
 diff, correction and forward log-probs, and after L5 the label's owner and first-seen time.
 Remediation is an abuse report to the provider, not a registrar complaint, so the provider goes in
-the evidence prominently.
+the evidence prominently. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (a brand grafted under `github.io`, structure level).
 
 ## Evaluation
 

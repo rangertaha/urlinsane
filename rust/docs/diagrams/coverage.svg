@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 660" role="img"
-     aria-label="The coverage model of urlinsane-rs. A variant is described on five axes: class, channel, level, resource and intent; the Go teacher occupies a small corner of each. A channel by level grid shows fifteen channels against the leaf, structure, identity and generative levels: the Go teacher covers seven cells, keyboard, spelling, sound, visual and machine at leaf level and keyboard and adversarial at structure level, while the Rust target fills many more, including identity edits and the generative LLM-hallucination channel. Beside it, a class strip compares Go's five classes with eight Rust class areas, a teachers strip shows the Go teacher as one of seven teachers, and a callout shows one coverage matrix cell, keyed by class, kind and resource, recording pairs, recall and whether Go covers it; empty or weak cells drive collection.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 706" role="img"
+     aria-label="The coverage model of urlinsane-rs. A variant is described on five axes: class, channel, level, resource and intent; the Go teacher occupies a small corner of each. A channel by level grid shows seventeen channels against the leaf, structure, identity and generative levels: the Go teacher covers eight channels, keyboard, spelling, sound, numeral, visual and machine at leaf level and numeral, structure slip and adversarial at structure level, while the Rust target fills many more, including identity edits and the generative LLM-hallucination channel. Beside it, a class strip compares Go's five classes with ten Rust class areas, a teachers strip shows the Go teacher as one of seven teachers, and a callout shows one coverage matrix cell, keyed by class, kind and resource, recording pairs, recall and whether Go covers it; empty or weak cells drive collection.">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -62,12 +62,12 @@
   <text class="lab" x="42" y="88">1  Class</text>
   <text class="k" x="42" y="105">what is named</text>
   <text class="gb" x="42" y="126">Go</text><text class="k" x="70" y="126">5 classes</text>
-  <text class="nb" x="42" y="144">Rust</text><text class="k" x="70" y="144">8 areas, dozens of classes</text>
+  <text class="nb" x="42" y="144">Rust</text><text class="k" x="70" y="144">10 areas, dozens of classes</text>
   <rect class="io" x="240" y="68" width="200" height="88" rx="8"/>
   <text class="lab" x="252" y="88">2  Channel</text>
   <text class="k" x="252" y="105">how the variant comes about</text>
-  <text class="gb" x="252" y="126">Go</text><text class="k" x="280" y="126">6 channels</text>
-  <text class="nb" x="252" y="144">Rust</text><text class="k" x="280" y="144">15: experts + simulators</text>
+  <text class="gb" x="252" y="126">Go</text><text class="k" x="280" y="126">8 channels</text>
+  <text class="nb" x="252" y="144">Rust</text><text class="k" x="280" y="144">17: experts + simulators</text>
   <rect class="io" x="450" y="68" width="200" height="88" rx="8"/>
   <text class="lab" x="462" y="88">3  Level</text>
   <text class="k" x="462" y="105">what changes</text>
@@ -76,7 +76,7 @@
   <rect class="io" x="660" y="68" width="200" height="88" rx="8"/>
   <text class="lab" x="672" y="88">4  Resource</text>
   <text class="k" x="672" y="105">what the channel depends on</text>
-  <text class="gb" x="672" y="126">Go</text><text class="k" x="700" y="126">~30 layouts, list languages</text>
+  <text class="gb" x="672" y="126">Go</text><text class="k" x="700" y="126">203 layouts, list languages</text>
   <text class="nb" x="672" y="144">Rust</text><text class="k" x="700" y="144">~200 layouts, scripts, speech</text>
   <rect class="io" x="870" y="68" width="200" height="88" rx="8"/>
   <text class="lab" x="882" y="88">5  Intent</text>
@@ -91,7 +91,7 @@
   <text class="ch" x="532.0" y="216">generative</text>
   <text class="rowl" x="30" y="242">keyboard (physical)</text>
   <rect class="gocell" x="205" y="228" width="88" height="20" rx="3"/><text class="gl" x="249.0" y="242">Go</text>
-  <rect class="gocell" x="299" y="228" width="88" height="20" rx="3"/><text class="gl" x="343.0" y="242">Go</text>
+  <rect class="ecell" x="299" y="228" width="88" height="20" rx="3"/>
   <rect class="ecell" x="393" y="228" width="88" height="20" rx="3"/>
   <rect class="ecell" x="487" y="228" width="88" height="20" rx="3"/>
   <text class="rown" x="30" y="266">touch</text>
@@ -114,60 +114,70 @@
   <rect class="ecell" x="299" y="324" width="88" height="20" rx="3"/>
   <rect class="ecell" x="393" y="324" width="88" height="20" rx="3"/>
   <rect class="ecell" x="487" y="324" width="88" height="20" rx="3"/>
-  <text class="rown" x="30" y="362">voice, dictation</text>
-  <rect class="rcell" x="205" y="348" width="88" height="20" rx="3"/><text class="rl" x="249.0" y="362">Rust</text>
-  <rect class="rcell" x="299" y="348" width="88" height="20" rx="3"/><text class="rl" x="343.0" y="362">Rust</text>
+  <text class="rowl" x="30" y="362">numeral</text>
+  <rect class="gocell" x="205" y="348" width="88" height="20" rx="3"/><text class="gl" x="249.0" y="362">Go</text>
+  <rect class="gocell" x="299" y="348" width="88" height="20" rx="3"/><text class="gl" x="343.0" y="362">Go</text>
   <rect class="ecell" x="393" y="348" width="88" height="20" rx="3"/>
   <rect class="ecell" x="487" y="348" width="88" height="20" rx="3"/>
-  <text class="rown" x="30" y="386">reading, OCR</text>
-  <rect class="rcell" x="205" y="372" width="88" height="20" rx="3"/><text class="rl" x="249.0" y="386">Rust</text>
-  <rect class="ecell" x="299" y="372" width="88" height="20" rx="3"/>
+  <text class="rowl" x="30" y="386">structure slip</text>
+  <rect class="ecell" x="205" y="372" width="88" height="20" rx="3"/>
+  <rect class="gocell" x="299" y="372" width="88" height="20" rx="3"/><text class="gl" x="343.0" y="386">Go</text>
   <rect class="ecell" x="393" y="372" width="88" height="20" rx="3"/>
   <rect class="ecell" x="487" y="372" width="88" height="20" rx="3"/>
-  <text class="rowl" x="30" y="410">visual (homoglyph)</text>
-  <rect class="gocell" x="205" y="396" width="88" height="20" rx="3"/><text class="gl" x="249.0" y="410">Go</text>
-  <rect class="ecell" x="299" y="396" width="88" height="20" rx="3"/>
+  <text class="rown" x="30" y="410">voice, dictation</text>
+  <rect class="rcell" x="205" y="396" width="88" height="20" rx="3"/><text class="rl" x="249.0" y="410">Rust</text>
+  <rect class="rcell" x="299" y="396" width="88" height="20" rx="3"/><text class="rl" x="343.0" y="410">Rust</text>
   <rect class="ecell" x="393" y="396" width="88" height="20" rx="3"/>
   <rect class="ecell" x="487" y="396" width="88" height="20" rx="3"/>
-  <text class="rown" x="30" y="434">transliteration</text>
+  <text class="rown" x="30" y="434">reading, OCR</text>
   <rect class="rcell" x="205" y="420" width="88" height="20" rx="3"/><text class="rl" x="249.0" y="434">Rust</text>
   <rect class="ecell" x="299" y="420" width="88" height="20" rx="3"/>
   <rect class="ecell" x="393" y="420" width="88" height="20" rx="3"/>
   <rect class="ecell" x="487" y="420" width="88" height="20" rx="3"/>
-  <text class="rown" x="30" y="458">semantic</text>
-  <rect class="rcell" x="205" y="444" width="88" height="20" rx="3"/><text class="rl" x="249.0" y="458">Rust</text>
-  <rect class="rcell" x="299" y="444" width="88" height="20" rx="3"/><text class="rl" x="343.0" y="458">Rust</text>
+  <text class="rowl" x="30" y="458">visual (homoglyph)</text>
+  <rect class="gocell" x="205" y="444" width="88" height="20" rx="3"/><text class="gl" x="249.0" y="458">Go</text>
+  <rect class="ecell" x="299" y="444" width="88" height="20" rx="3"/>
   <rect class="ecell" x="393" y="444" width="88" height="20" rx="3"/>
   <rect class="ecell" x="487" y="444" width="88" height="20" rx="3"/>
-  <text class="rown" x="30" y="482">recall (memory)</text>
-  <rect class="ecell" x="205" y="468" width="88" height="20" rx="3"/>
-  <rect class="rcell" x="299" y="468" width="88" height="20" rx="3"/><text class="rl" x="343.0" y="482">Rust</text>
-  <rect class="rcell" x="393" y="468" width="88" height="20" rx="3"/><text class="rl" x="437.0" y="482">Rust</text>
+  <text class="rown" x="30" y="482">transliteration</text>
+  <rect class="rcell" x="205" y="468" width="88" height="20" rx="3"/><text class="rl" x="249.0" y="482">Rust</text>
+  <rect class="ecell" x="299" y="468" width="88" height="20" rx="3"/>
+  <rect class="ecell" x="393" y="468" width="88" height="20" rx="3"/>
   <rect class="ecell" x="487" y="468" width="88" height="20" rx="3"/>
-  <text class="rown" x="30" y="506">encoding, Unicode</text>
+  <text class="rown" x="30" y="506">semantic</text>
   <rect class="rcell" x="205" y="492" width="88" height="20" rx="3"/><text class="rl" x="249.0" y="506">Rust</text>
-  <rect class="ecell" x="299" y="492" width="88" height="20" rx="3"/>
+  <rect class="rcell" x="299" y="492" width="88" height="20" rx="3"/><text class="rl" x="343.0" y="506">Rust</text>
   <rect class="ecell" x="393" y="492" width="88" height="20" rx="3"/>
   <rect class="ecell" x="487" y="492" width="88" height="20" rx="3"/>
-  <text class="rowl" x="30" y="530">machine (bit flip)</text>
-  <rect class="gocell" x="205" y="516" width="88" height="20" rx="3"/><text class="gl" x="249.0" y="530">Go</text>
-  <rect class="ecell" x="299" y="516" width="88" height="20" rx="3"/>
-  <rect class="ecell" x="393" y="516" width="88" height="20" rx="3"/>
+  <text class="rown" x="30" y="530">recall (memory)</text>
+  <rect class="ecell" x="205" y="516" width="88" height="20" rx="3"/>
+  <rect class="rcell" x="299" y="516" width="88" height="20" rx="3"/><text class="rl" x="343.0" y="530">Rust</text>
+  <rect class="rcell" x="393" y="516" width="88" height="20" rx="3"/><text class="rl" x="437.0" y="530">Rust</text>
   <rect class="ecell" x="487" y="516" width="88" height="20" rx="3"/>
-  <text class="rown" x="30" y="554">LLM hallucination</text>
-  <rect class="ecell" x="205" y="540" width="88" height="20" rx="3"/>
+  <text class="rown" x="30" y="554">encoding, Unicode</text>
+  <rect class="rcell" x="205" y="540" width="88" height="20" rx="3"/><text class="rl" x="249.0" y="554">Rust</text>
   <rect class="ecell" x="299" y="540" width="88" height="20" rx="3"/>
   <rect class="ecell" x="393" y="540" width="88" height="20" rx="3"/>
-  <rect class="rcell" x="487" y="540" width="88" height="20" rx="3"/><text class="rl" x="531.0" y="554">Rust</text>
-  <text class="rowl" x="30" y="578">adversarial</text>
-  <rect class="rcell" x="205" y="564" width="88" height="20" rx="3"/><text class="rl" x="249.0" y="578">Rust</text>
-  <rect class="gocell" x="299" y="564" width="88" height="20" rx="3"/><text class="gl" x="343.0" y="578">Go</text>
-  <rect class="rcell" x="393" y="564" width="88" height="20" rx="3"/><text class="rl" x="437.0" y="578">Rust</text>
-  <rect class="rcell" x="487" y="564" width="88" height="20" rx="3"/><text class="rl" x="531.0" y="578">Rust</text>
-  <rect class="gocell" x="30" y="602" width="26" height="14" rx="3"/><text class="k" x="62" y="613">Go teacher covers it</text>
-  <rect class="rcell" x="190" y="602" width="26" height="14" rx="3"/><text class="k" x="222" y="613">Rust target only</text>
-  <rect class="ecell" x="330" y="602" width="26" height="14" rx="3"/><text class="k" x="362" y="613">not planned</text>
-  <text class="k" x="30" y="634">Bold blue rows are channels Go does not have. Go cells also stay Rust cells: the networks learn them and go beyond the lists.</text>
+  <rect class="ecell" x="487" y="540" width="88" height="20" rx="3"/>
+  <text class="rowl" x="30" y="578">machine (bit flip)</text>
+  <rect class="gocell" x="205" y="564" width="88" height="20" rx="3"/><text class="gl" x="249.0" y="578">Go</text>
+  <rect class="ecell" x="299" y="564" width="88" height="20" rx="3"/>
+  <rect class="ecell" x="393" y="564" width="88" height="20" rx="3"/>
+  <rect class="ecell" x="487" y="564" width="88" height="20" rx="3"/>
+  <text class="rown" x="30" y="602">LLM hallucination</text>
+  <rect class="ecell" x="205" y="588" width="88" height="20" rx="3"/>
+  <rect class="ecell" x="299" y="588" width="88" height="20" rx="3"/>
+  <rect class="ecell" x="393" y="588" width="88" height="20" rx="3"/>
+  <rect class="rcell" x="487" y="588" width="88" height="20" rx="3"/><text class="rl" x="531.0" y="602">Rust</text>
+  <text class="rowl" x="30" y="626">adversarial</text>
+  <rect class="rcell" x="205" y="612" width="88" height="20" rx="3"/><text class="rl" x="249.0" y="626">Rust</text>
+  <rect class="gocell" x="299" y="612" width="88" height="20" rx="3"/><text class="gl" x="343.0" y="626">Go</text>
+  <rect class="rcell" x="393" y="612" width="88" height="20" rx="3"/><text class="rl" x="437.0" y="626">Rust</text>
+  <rect class="rcell" x="487" y="612" width="88" height="20" rx="3"/><text class="rl" x="531.0" y="626">Rust</text>
+  <rect class="gocell" x="30" y="650" width="26" height="14" rx="3"/><text class="k" x="62" y="661">Go teacher covers it</text>
+  <rect class="rcell" x="190" y="650" width="26" height="14" rx="3"/><text class="k" x="222" y="661">Rust target only</text>
+  <rect class="ecell" x="330" y="650" width="26" height="14" rx="3"/><text class="k" x="362" y="661">not planned</text>
+  <text class="k" x="30" y="682">Bold blue rows are channels Go does not have. Go cells also stay Rust cells: the networks learn them and go beyond the lists.</text>
   <text class="h" x="600" y="190">Classes (axis 1)</text>
   <rect class="dfill" x="600" y="202" width="470" height="30" rx="6"/>
   <text class="lab" x="612" y="222" style="fill:var(--surface)">Go: domain · email · package · repository · username</text>
@@ -177,43 +187,48 @@
   <rect class="nnchip" x="720.0" y="242" width="110.0" height="28" rx="5"/>
   <text class="c" x="775.0" y="260">containers, infra</text>
   <rect class="nnchip" x="840.0" y="242" width="110.0" height="28" rx="5"/>
-  <text class="c" x="895.0" y="260">CI, automation</text>
+  <text class="c" x="895.0" y="260">source forges</text>
+  <circle cx="944.0" cy="248" r="3.5" fill="var(--data)"/>
   <rect class="nnchip" x="960.0" y="242" width="110.0" height="28" rx="5"/>
-  <text class="c" x="1015.0" y="260">extensions</text>
+  <text class="c" x="1015.0" y="260">CI, automation</text>
   <rect class="nnchip" x="600.0" y="278" width="110.0" height="28" rx="5"/>
-  <text class="c" x="655.0" y="296">AI supply chain</text>
+  <text class="c" x="655.0" y="296">extensions</text>
   <rect class="nnchip" x="720.0" y="278" width="110.0" height="28" rx="5"/>
-  <text class="c" x="775.0" y="296">cloud, hosting</text>
+  <text class="c" x="775.0" y="296">AI supply chain</text>
   <rect class="nnchip" x="840.0" y="278" width="110.0" height="28" rx="5"/>
-  <text class="c" x="895.0" y="296">identity</text>
-  <circle cx="944.0" cy="284" r="3.5" fill="var(--data)"/>
+  <text class="c" x="895.0" y="296">cloud, hosting</text>
   <rect class="nnchip" x="960.0" y="278" width="110.0" height="28" rx="5"/>
-  <text class="c" x="1015.0" y="296">web</text>
+  <text class="c" x="1015.0" y="296">identity</text>
   <circle cx="1064.0" cy="284" r="3.5" fill="var(--data)"/>
-  <text class="k" x="600" y="332">Rust: 8 areas (npm to Hugging Face, VS Code, S3, GitHub Actions …). Dot: Go has a class.</text>
-  <text class="h" x="600" y="364">Teachers: Go is one of seven</text>
-  <rect class="dfill" x="600.0" y="376" width="110.0" height="28" rx="5"/>
-  <text class="c" x="655.0" y="394" style="fill:var(--surface);font-weight:700">Go teacher</text>
-  <rect class="chip" x="720.0" y="376" width="110.0" height="28" rx="5"/>
-  <text class="c" x="775.0" y="394">other open tools</text>
-  <rect class="dchip" x="840.0" y="376" width="110.0" height="28" rx="5"/>
-  <text class="c" x="895.0" y="394">channel simulators</text>
-  <rect class="chip" x="960.0" y="376" width="110.0" height="28" rx="5"/>
-  <text class="c" x="1015.0" y="394">observed typos</text>
-  <rect class="chip" x="600.0" y="412" width="110.0" height="28" rx="5"/>
-  <text class="c" x="655.0" y="430">real attacks</text>
-  <rect class="nnchip" x="720.0" y="412" width="110.0" height="28" rx="5"/>
-  <text class="c" x="775.0" y="430">LLM harvesting</text>
-  <rect class="hchip" x="840.0" y="412" width="110.0" height="28" rx="5"/>
-  <text class="c" x="895.0" y="430">people, agents</text>
-  <text class="k" x="600" y="460">Every pair records its teacher; training weights teachers separately.</text>
-  <rect class="ctx" x="600" y="474" width="470" height="150" rx="8"/>
-  <text class="labc" x="614" y="496">One coverage matrix cell</text>
-  <text class="tl" x="614" y="518">cell = (class, kind, resource)</text>
-  <text class="tl" x="614" y="536">     e.g. (Package@pypi, voice.mishearing, en)</text>
-  <text class="tl" x="614" y="556">  → teacher · observed · attack · gold pairs</text>
-  <text class="tl" x="614" y="574">  → typo hit-rate@N · correction top-1 · detect recall</text>
-  <text class="tl" x="614" y="592">  → go_covered: no · last evaluated</text>
-  <text class="k" x="614" y="614">Empty or weak cells schedule a simulator, a collector or review items.</text>
-  <path class="acc" d="M600,549 C580,549 585,454 577,454"/>
+  <rect class="nnchip" x="600.0" y="314" width="110.0" height="28" rx="5"/>
+  <text class="c" x="655.0" y="332">web</text>
+  <circle cx="704.0" cy="320" r="3.5" fill="var(--data)"/>
+  <rect class="nnchip" x="720.0" y="314" width="110.0" height="28" rx="5"/>
+  <text class="c" x="775.0" y="332">input, shortcuts</text>
+  <text class="k" x="600" y="368">Rust: 10 areas (npm to Hugging Face, VS Code, S3, shortcuts …). Dot: Go has a class.</text>
+  <text class="h" x="600" y="400">Teachers: Go is one of seven</text>
+  <rect class="dfill" x="600.0" y="412" width="110.0" height="28" rx="5"/>
+  <text class="c" x="655.0" y="430" style="fill:var(--surface);font-weight:700">Go teacher</text>
+  <rect class="chip" x="720.0" y="412" width="110.0" height="28" rx="5"/>
+  <text class="c" x="775.0" y="430">other open tools</text>
+  <rect class="dchip" x="840.0" y="412" width="110.0" height="28" rx="5"/>
+  <text class="c" x="895.0" y="430">channel simulators</text>
+  <rect class="chip" x="960.0" y="412" width="110.0" height="28" rx="5"/>
+  <text class="c" x="1015.0" y="430">observed typos</text>
+  <rect class="chip" x="600.0" y="448" width="110.0" height="28" rx="5"/>
+  <text class="c" x="655.0" y="466">real attacks</text>
+  <rect class="nnchip" x="720.0" y="448" width="110.0" height="28" rx="5"/>
+  <text class="c" x="775.0" y="466">LLM harvesting</text>
+  <rect class="hchip" x="840.0" y="448" width="110.0" height="28" rx="5"/>
+  <text class="c" x="895.0" y="466">people, agents</text>
+  <text class="k" x="600" y="496">Every pair records its teacher; training weights teachers separately.</text>
+  <rect class="ctx" x="600" y="510" width="470" height="150" rx="8"/>
+  <text class="labc" x="614" y="532">One coverage matrix cell</text>
+  <text class="tl" x="614" y="554">cell = (class, kind, resource)</text>
+  <text class="tl" x="614" y="572">     e.g. (Package@pypi, voice.mishearing, en)</text>
+  <text class="tl" x="614" y="592">  → teacher · observed · attack · gold pairs</text>
+  <text class="tl" x="614" y="610">  → typo hit-rate@N · correction top-1 · detect recall</text>
+  <text class="tl" x="614" y="628">  → go_covered: no · last evaluated</text>
+  <text class="k" x="614" y="650">Empty or weak cells schedule a simulator, a collector or review items.</text>
+  <path class="acc" d="M600,585 C585,585 590,406 579,406"/>
 </svg>

@@ -7,8 +7,10 @@
 - **Rust kind:** `misspelling.word`.
 - **Intent prior:** accidental.
 - **Classes:** every class whose names contain natural-language words: `Domain`, `Package`,
-  `Repository`, `ContainerImage`, `Username`, `Email`, `Entity`. Weak on classes made of opaque
+  `Repository`, `ContainerImage`, `Username`, `Email`, and brand and organisation names (class `Unclassed`). Weak on classes made of opaque
   identifiers (hashes, version strings), where there is no word to misspell.
+- **Network:** lexical expert `misspelling/<lang>`, leaf level, both directions, `_multi`
+  fallback.
 
 This is the strongest observed-data kind in the system. Most kinds learn from the teacher and are
 checked against reality; `cm` learns from reality first, and its observed pairs are correction data
@@ -132,8 +134,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `WORD` per language, to find the misspelled word inside a name; `CORE`.
 - **Slot:** Open; the `misspelling/<lang>` expert generates.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Word frequency per language.
 - **Adds back:** Observed misspelling pairs feed training, not the lexicon; confirmed squats become existence entries.
 
@@ -160,12 +161,11 @@ Generate path: **D** canonicalise → **D** split → **NN** tokenize and tag �
 (tag tree; selects the `WORD` / `CORE` leaves to edit) → **D** resolve `(misspelling, lang)` →
 **NN** `misspelling/<lang>`, `<typo>` `<misspelling.word>`, N samples per selected leaf → **D**
 reassemble → **D** drop identities and exact targets → **D** merge → **D** dedupe → **D** existence
-check ([lexicon](../lexicon.md): registered or unregistered) → emit.
+check ([lexicon](../lexicon.md): registered or unregistered) → **NN** intent head → **D** emit.
 
 Detect path: **D** canonicalise → **D** split → **NN** tokenize and tag → **NN**
-`misspelling/<lang>`, `<correct>`, beam constrained to the protected-name trie → **D** backstop (ANN
-retrieval) → **NN** forward check, `<typo>` score of the observed span given each target → **NN**
-intent head with metadata → **D** score / merge → **D** apply-policy → **D** emit.
+`misspelling/<lang>`, `<correct>`, beam constrained to the protected-name trie → **NN** backstop (ANN
+retrieval) → **NN** forward check, `<typo>` score of the observed span given each target → **D** tree diff → **NN** intent head with metadata → **D** score / merge → **D** apply-policy → **D** emit.
 
 ## Detection
 
@@ -178,7 +178,7 @@ a pair both directions rate highly is a spelling real people produce.
 Evidence: target, aligned word span and its token role (`WORD` or `CORE`), kind with its correction
 log-prob, forward log-prob, the resolved model id (to show whether `_multi` was used), and the
 language. Because the prior is accidental, a lone `cm` match scores lower than an intentional kind
-at the same distance; metadata signals (new package, install scripts) lift it.
+at the same distance; metadata signals (new package, install scripts) lift it. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`mm → m` in `accommodation`, character level).
 
 ## Evaluation
 
@@ -201,7 +201,9 @@ at the same distance; metadata signals (new package, install scripts) lift it.
 - Wikipedia revision mining labels some vandalism and style edits as corrections; a filter is
   needed.
 - Some lists mix transliteration into misspelling (`semyon` / `semen` in ru). Keep it here or route
-  it to a transliteration kind?
+  it to the transliteration channel (`translit/<from>-<to>`, [coverage.md](../coverage.md#new-channels))?
+- Autocorrect that swaps a name for a real word (`lodash` → `lavish`) is the touch channel's
+  `touch/<layout>` expert, not `cm`: the writer did not misspell, the device replaced.
 - Developer misspellings (`recieve` in identifiers) may differ from the public's; is `ecosystem`
   conditioning enough or does `Package` need its own fine-tune?
 

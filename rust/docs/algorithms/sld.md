@@ -29,7 +29,9 @@ The Go teacher (`internal/plugins/variant/sld`) indexes the two-label PSL entrie
 label and swaps in every sibling. Its list is the compiled-in PSL with both sections, so siblings
 include private two-label entries (`barsy.uk`, `0am.jp`); the Rust trie is ICANN only, and those
 teacher rows are relabelled `domain.delegated` ([fsd](fsd.md)) or dropped. Names with a one-label suffix produce nothing; inventing a
-second level for `example.com` is [tli](tli.md)'s job.
+second level for `example.com` is [tli](tli.md)'s job. A domain that keeps its exact string but is
+re-registered after expiry is `identity.expired_domain`
+([coverage.md](../coverage.md#new-levels-identity-and-generative)), not `sld`.
 
 ## Walkthrough
 
@@ -102,7 +104,7 @@ then the intended name through the protected-name trie.
 
 **Vocabulary.** The two-label ICANN entries grouped by ccTLD, rebuilt per PSL version and frozen into
 the bundle. Sibling sets are small, so `exhaustive` is cheap.
-The trie is a query over the [lexicon](../lexicon.md) (`SLD where tld = <cc>`), and its result hash
+The trie is a query over the [lexicon](../lexicon.md) (`SLD` entries `->part_of->` the ccTLD `<cc>`, the relation that puts `co.uk` under `uk`), and its result hash
 is frozen into the bundle. Each generated variant is also checked against the lexicon's existence
 roles (`DOMAIN`) and marked `registered` or `unregistered`; a correction to a name that does not
 exist is discarded.
@@ -120,8 +122,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `SLD`, `SUFFIX` and `CORE`.
 - **Slot:** Constrained: `SLD` entries under the same ccTLD (`co`, `org`, `ac`, `gov`, `net` under `uk`).
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Whether each `SLD` is open to registration (`gov` and `ac` usually are not).
 - **Adds back:** Registered swaps as `DOMAIN` entries.
 
@@ -158,7 +159,7 @@ label isolates this kind. A candidate under the bare ccTLD (`bbc.uk` for `bbc.co
 Evidence: target, both second-level labels and their categories, eligibility, the tree diff,
 correction and forward log-probs and, after L5, registrant match and resolution. A match into a
 restricted category raises a separate flag: it should not be registrable, so it suggests a lookalike
-hosted elsewhere or a compromise.
+hosted elsewhere or a compromise. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`co.uk → org.uk`, structure level).
 
 ## Evaluation
 

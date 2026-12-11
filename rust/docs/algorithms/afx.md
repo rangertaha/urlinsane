@@ -28,6 +28,10 @@ It fools people because real names are built exactly this way (`node-fetch`, `lo
 `@types/*`, a brand's `-support` handle). A bracketed name reads as an official companion of the
 target, and nothing in the core is misspelled.
 
+A **brand-adjacent** name from the editor's generative mode ([coverage.md](../coverage.md#new-levels-identity-and-generative))
+can look the same. A name one inserted affix away from a protected name is `afx`; the generative
+kind owns names with no single protected source.
+
 The Go teacher (`internal/plugins/variant/afx`) binds to `Package`, `Repository` and `Username` and
 uses one hard-coded list for all of them: 10 prefixes (`py`, `py-`, `python-`, `node-`, `js-`,
 `go-`, `lib`, `lib-`, `the-`, `get-`) and 18 suffixes (`2`, `3`, `js`, `-js`, `py`, `-py`,
@@ -136,8 +140,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `AFFIX_ECO`, `AFFIX_ROLE` and `CORE`.
 - **Slot:** Constrained: `AFFIX_* where class = <class> and registry = <registry>`, ranked by frequency.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Affix frequency per registry; the target's rank and download gap.
 - **Adds back:** New affixes found by the affix LM in registry names and known squats, as `AFFIX_*` entries (taught entries go through promote).
 
@@ -163,7 +166,7 @@ maintainer-owned names, dedupe (**D**) → intent head (**NN**) → emit (**D**)
 
 Detect: canonicalise (**D**) → split (**D**) → parse heads (**NN**) → editor correction beam over the
 protected-name trie (**NN**) → backstop: ANN retrieval on the confusability head (**NN**) and affix
-strip (**D**) → editor typo-direction forward check (**NN**) → tree diff via the alignment head,
+strip (**D**) → editor typo-direction forward check (**NN**) → alignment head (**NN**) → tree diff,
 metadata join (**D**) → intent head (**NN**) → merge, score, apply-policy, emit (**D**).
 
 ## Detection
@@ -175,7 +178,7 @@ target, so the strip catches cases ANN ranks low. The forward check scores the p
 direction. A core that is also edited (`lodahs-js`) gets two kind tokens.
 
 Evidence: target, affix and its role, position, separator, seed or mined, the tree diff, correction
-and forward log-probs, maintainer overlap and download gap. In SARIF these go in `properties`.
+and forward log-probs, maintainer overlap and download gap. In SARIF these go in `properties`. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`+ -js` on npm, structure level).
 
 ## Evaluation
 

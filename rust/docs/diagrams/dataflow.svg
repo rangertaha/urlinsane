@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 610" role="img"
-     aria-label="End-to-end data flow of a detect request for python-dateuti1-cli. A client or MCP agent sends the request across the Backend boundary to the kernel, which compiles it into the PARSE, EDIT, JUDGE pipeline. PARSE canonicalises, splits and parses the name into a name tree. EDIT runs the correction beam over the protected-name trie in parallel with the ANN and exact-key backstop, giving python-dateutil. JUDGE merges targets, checks forward, scores intent, diffs the trees, checks existence and policy, and emits a finding. The L1 store, including the lexicon, feeds gazetteer features, tries, embeddings and Context, and receives the finding, name trees and a signal.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" role="img"
+     aria-label="End-to-end data flow of a detect request for python-dateuti1-cli. A client or MCP agent sends the request across the Backend boundary to the kernel, which compiles it into the PARSE, EDIT, JUDGE pipeline. PARSE canonicalises and splits the name, builds its entity record, drops exact and allowlisted names from the string branch, and parses the rest into a name tree. A parallel identity branch runs on every name, exact and allowlisted included: identity edits and the fact check by confirm queries, and the hallucination-set lookup, joining at policy. EDIT runs the correction beam over the protected-name trie in parallel with the ANN and exact-key backstop, giving python-dateutil. JUDGE merges targets, checks forward, scores intent, diffs the trees and matches library patterns, checks existence and metadata, applies policy, and emits a finding. The L1 store, including the lexicon, feeds gazetteer features, tries, embeddings and Context, and receives the finding, name trees and a signal.">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -64,29 +64,37 @@
   <path class="arrow" d="M980,150 L980,170"/>
 
   <!-- PARSE -->
-  <rect class="band" x="30" y="172" width="340" height="282" rx="8"/>
+  <rect class="band" x="30" y="172" width="340" height="422" rx="8"/>
   <text class="sec" x="46" y="192">PARSE</text>
-  <rect class="data" x="46" y="202" width="308" height="44" rx="6"/>
-  <text class="lab labd" x="200" y="220">canonicalise (D)</text>
-  <text class="m" x="200" y="237">Unicode · punycode · registry rules · skeleton</text>
-  <path class="arrow" d="M200,246 L200,256"/>
-  <rect class="data" x="46" y="258" width="308" height="44" rx="6"/>
-  <text class="lab labd" x="200" y="276">split (D)</text>
-  <text class="m" x="200" y="293">pypi: · scope · labels · public suffix</text>
-  <path class="arrow" d="M200,302 L200,312"/>
-  <rect class="nn" x="46" y="314" width="308" height="44" rx="6"/>
-  <text class="lab labn" x="200" y="332">tokenize · tag · parse (NN)</text>
-  <text class="m" x="200" y="349">class trunk parse heads + gazetteer features</text>
-  <path class="arrow" d="M200,358 L200,368"/>
-  <rect class="io" x="46" y="370" width="308" height="70" rx="6"/>
-  <text class="lab labi" x="200" y="388">name tree</text>
-  <text class="mono" x="200" y="407" text-anchor="middle">AFFIX_ECO(python) · CORE(date util)</text>
-  <text class="mono" x="200" y="425" text-anchor="middle">[dateuti1] · AFFIX_ROLE(cli)</text>
+  <rect class="data" x="46" y="202" width="308" height="38" rx="6"/>
+  <text class="lab labd" x="200" y="218">canonicalise (D)</text>
+  <text class="m" x="200" y="233">Unicode · punycode · registry rules · skeleton</text>
+  <path class="arrow" d="M200,240 L200,246"/>
+  <rect class="data" x="46" y="248" width="308" height="38" rx="6"/>
+  <text class="lab labd" x="200" y="264">split (D)</text>
+  <text class="m" x="200" y="279">pypi: · scope · labels · public suffix</text>
+  <path class="arrow" d="M200,286 L200,292"/>
+  <rect class="data" x="46" y="294" width="308" height="38" rx="6"/>
+  <text class="lab labd" x="200" y="310">build entity (D)</text>
+  <text class="m" x="200" y="325">registry · namespace · owner · ref · links · maintainers</text>
+  <path class="arrow" d="M200,332 L200,338"/>
+  <rect class="data" x="46" y="340" width="308" height="38" rx="6"/>
+  <text class="lab labd" x="200" y="356">drop exact and allowlisted (D)</text>
+  <text class="m" x="200" y="371">same registry identity, never a fold: leave the string branch</text>
+  <path class="arrow" d="M200,378 L200,384"/>
+  <rect class="nn" x="46" y="386" width="308" height="38" rx="6"/>
+  <text class="lab labn" x="200" y="402">tokenize · tag · parse (NN)</text>
+  <text class="m" x="200" y="417">class trunk parse heads + gazetteer features</text>
+  <path class="arrow" d="M200,424 L200,430"/>
+  <rect class="io" x="46" y="432" width="308" height="62" rx="6"/>
+  <text class="lab labi" x="200" y="450">name tree</text>
+  <text class="mono" x="200" y="468" text-anchor="middle">AFFIX_ECO(python) · CORE(date util)</text>
+  <text class="mono" x="200" y="486" text-anchor="middle">[dateuti1] · AFFIX_ROLE(cli)</text>
 
-  <path class="arrow" d="M370,313 L398,313"/>
+  <path class="arrow" d="M370,463 L385,463 L385,313 L398,313"/>
 
   <!-- EDIT -->
-  <rect class="band" x="400" y="172" width="360" height="282" rx="8"/>
+  <rect class="band" x="400" y="172" width="360" height="422" rx="8"/>
   <text class="sec" x="416" y="192">EDIT (correct direction)</text>
   <rect class="nn" x="416" y="202" width="328" height="110" rx="6"/>
   <text class="lab labn" x="580" y="222">correct (NN): class editor</text>
@@ -105,7 +113,7 @@
   <path class="arrow" d="M760,313 L788,313"/>
 
   <!-- JUDGE -->
-  <rect class="band" x="790" y="172" width="380" height="282" rx="8"/>
+  <rect class="band" x="790" y="172" width="380" height="422" rx="8"/>
   <text class="sec" x="806" y="192">JUDGE</text>
 
   <rect class="data" x="806" y="200" width="348" height="34" rx="6"/>
@@ -118,43 +126,67 @@
   <text class="labl labn" x="818" y="301">intent (NN)</text>
   <text class="ml" x="1000" y="301">0.93 intentional</text>
   <rect class="data" x="806" y="320" width="348" height="34" rx="6"/>
-  <text class="labl labd" x="818" y="341">tree diff (D)</text>
+  <text class="labl labd" x="818" y="341">tree diff + pattern match (D)</text>
   <text class="ml" x="1000" y="341">+AFFIX_ROLE · l → 1</text>
   <rect class="data" x="806" y="360" width="348" height="34" rx="6"/>
-  <text class="labl labd" x="818" y="381">existence + policy (D)</text>
+  <text class="labl labd" x="818" y="381">existence + metadata (D)</text>
   <text class="ml" x="1000" y="381">registered · 41k× gap</text>
-  <rect class="data" x="806" y="400" width="348" height="40" rx="6"/>
-  <text class="labl labd" x="818" y="424">emit (D)</text>
-  <text class="ml" x="1000" y="424">finding → SARIF · JSON</text>
+  <rect class="data" x="806" y="400" width="348" height="34" rx="6"/>
+  <text class="labl labd" x="818" y="421">apply-policy (D)</text>
+  <text class="ml" x="1000" y="421">thresholds · allowlists</text>
+  <rect class="data" x="806" y="440" width="348" height="34" rx="6"/>
+  <text class="labl labd" x="818" y="461">emit (D)</text>
+  <text class="ml" x="1000" y="461">finding → SARIF · JSON</text>
+
+  <!-- identity branch: every name, exact and allowlisted included -->
+  <path class="line" d="M38,504 L1162,504" style="stroke-dasharray:2 4"/>
+  <path class="line" d="M46,313 L38,313 L38,569"/>
+  <path class="arrow" d="M38,531 L414,531"/>
+  <path class="arrow" d="M38,569 L414,569"/>
+  <text class="sec" x="50" y="522">IDENTITY BRANCH ∥ string branch</text>
+  <text class="ml" x="50" y="554">every name, exact and allowlisted included</text>
+  <rect class="nn" x="416" y="516" width="328" height="30" rx="6"/>
+  <text class="labl labn" x="428" y="536">identity edits (NN)</text>
+  <text class="ml" x="580" y="536">editor: registry · owner · ref · link</text>
+  <rect class="data" x="416" y="554" width="328" height="30" rx="6"/>
+  <text class="labl labd" x="428" y="574">hallucination-set lookup (D)</text>
+  <text class="ml" x="618" y="574">HALLUCINATED view</text>
+  <path class="arrow" d="M744,531 L804,531"/>
+  <rect class="data" x="806" y="516" width="348" height="30" rx="6"/>
+  <text class="labl labd" x="818" y="536">fact check (D)</text>
+  <text class="ml" x="918" y="536">every confirm query · missing fact → unknown</text>
+  <path class="line" d="M1154,531 L1162,531"/>
+  <path class="line" d="M744,569 L1162,569 L1162,417"/>
+  <path class="arrow" d="M1162,417 L1156,417"/>
 
   <!-- store -->
-  <rect class="band" x="30" y="490" width="1140" height="104" rx="8"/>
-  <text class="sec" x="46" y="582">L1 STORE (SurrealDB) — feeds the plan, receives its results</text>
-  <rect class="io" x="46" y="500" width="250" height="56" rx="6"/>
-  <text class="lab labi" x="171" y="520">Lexicon</text>
-  <text class="m" x="171" y="538">tags per role · existence · facts</text>
-  <rect class="data" x="312" y="500" width="250" height="56" rx="6"/>
-  <text class="lab labd" x="437" y="520">Tries</text>
-  <text class="m" x="437" y="538">lexicon queries · protected names</text>
-  <rect class="io" x="578" y="500" width="180" height="56" rx="6"/>
-  <text class="lab labi" x="668" y="520">Embeddings</text>
-  <text class="m" x="668" y="538">vector index (ANN)</text>
-  <rect class="ctx" x="774" y="500" width="180" height="56" rx="6"/>
-  <text class="lab labc" x="864" y="520">Context</text>
-  <text class="m" x="864" y="538">registry · targets · deps</text>
-  <rect class="io" x="970" y="500" width="184" height="56" rx="6"/>
-  <text class="lab labi" x="1062" y="520">Written back</text>
-  <text class="m" x="1062" y="538">finding · name trees · signal</text>
+  <rect class="band" x="30" y="630" width="1140" height="104" rx="8"/>
+  <text class="sec" x="46" y="722">L1 STORE (SurrealDB) — feeds the plan, receives its results</text>
+  <rect class="io" x="46" y="640" width="250" height="56" rx="6"/>
+  <text class="lab labi" x="171" y="660">Lexicon</text>
+  <text class="m" x="171" y="678">tags per role · existence · facts</text>
+  <rect class="data" x="312" y="640" width="250" height="56" rx="6"/>
+  <text class="lab labd" x="437" y="660">Tries</text>
+  <text class="m" x="437" y="678">lexicon queries · protected names</text>
+  <rect class="io" x="578" y="640" width="180" height="56" rx="6"/>
+  <text class="lab labi" x="668" y="660">Embeddings</text>
+  <text class="m" x="668" y="678">vector index (ANN)</text>
+  <rect class="ctx" x="774" y="640" width="180" height="56" rx="6"/>
+  <text class="lab labc" x="864" y="660">Context</text>
+  <text class="m" x="864" y="678">registry · targets · deps</text>
+  <rect class="io" x="970" y="640" width="184" height="56" rx="6"/>
+  <text class="lab labi" x="1062" y="660">Written back</text>
+  <text class="m" x="1062" y="678">finding · name trees · signal</text>
 
-  <path class="arrow" d="M296,528 L310,528"/>
-  <path class="arrow" d="M171,500 L171,456"/>
-  <text class="ml" x="178" y="478">gazetteer features</text>
-  <path class="arrow" d="M437,500 L437,456"/>
-  <text class="ml" x="444" y="478">tries</text>
-  <path class="arrow" d="M668,500 L668,456"/>
-  <text class="ml" x="675" y="478">ANN index</text>
-  <path class="arrow" d="M864,500 L864,456"/>
-  <text class="ml" x="871" y="478">Context · existence (lexicon)</text>
-  <path class="carrow" d="M1062,454 L1062,498"/>
-  <text class="ml" x="1069" y="478">finding · signal</text>
+  <path class="arrow" d="M296,668 L310,668"/>
+  <path class="arrow" d="M171,640 L171,596"/>
+  <text class="ml" x="178" y="618">gazetteer features</text>
+  <path class="arrow" d="M437,640 L437,596"/>
+  <text class="ml" x="444" y="618">tries</text>
+  <path class="arrow" d="M668,640 L668,596"/>
+  <text class="ml" x="675" y="618">ANN index</text>
+  <path class="arrow" d="M864,640 L864,596"/>
+  <text class="ml" x="871" y="618">Context · existence (lexicon)</text>
+  <path class="carrow" d="M1062,594 L1062,638"/>
+  <text class="ml" x="1069" y="618">finding · signal</text>
 </svg>

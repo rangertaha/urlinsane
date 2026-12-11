@@ -13,11 +13,17 @@ The daemon is the stateful half. It **hosts** the store, the models, the collect
 closed learning loop, and it **serves** detection to everyone else:
 
 - Serves the `proto` API — **gRPC or HTTP+JSON** — and the **MCP** server (via `rmcp` 3.x,
-  targeting the MCP spec dated 2026-07-28; stdio transport, with streamable HTTP as a feature).
+  targeting the MCP spec dated 2026-07-28; stdio transport through the `urlinsane mcp` bridge,
+  with streamable HTTP as a feature).
 - Runs the **scheduler** and the job queue that drive collection and the
   collect → ingest → train → evaluate → promote lifecycle.
 - Owns the store: SurrealDB, embedded by default or a remote server so many workers and agents
   share one store.
+
+Every client of the proto API and MCP authenticates: a local socket by its owner, or a token over
+the network. Each identity maps to **capability grants** (`use`, `teach`, `train`, `promote`, and
+gated modules such as `Credential`), checked by the kernel's capability boundary. Admin verbs need
+the matching grant.
 
 Start it with `urlinsaned serve`. Administration happens **over the API**, not by reaching into
 the box:
@@ -26,6 +32,7 @@ the box:
 - `collect` — run a collector now.
 - `run` / `jobs` — trigger and inspect lifecycle jobs.
 - `train` — build a training set (a query over the store) and train a candidate.
+- `evaluate` — run a candidate against held-out data, the gold set and the benchmarks.
 - `promote` — publish a candidate as a new immutable bundle version, subject to the gold-set gate.
 - `bundle` — assemble a self-contained detection bundle.
 
@@ -36,10 +43,31 @@ The client is **thin**. It parses inputs, calls a backend, and formats results:
 - `scan <path>` — parse manifests/lockfiles and detect over the full tree. CI-friendly: exit
   codes plus `--fail-on <severity>`.
 - `check <registry:name>` — one name against the protected set.
-- `generate` — likely variants of a name.
+- `generate` — likely variants of a name; `generate --from <description>` lists likely
+  hallucinated names for a task.
+- `correct` — likely intended names for an observed name, each with its kind.
+- `explain` — the evidence behind a finding, as a tree diff; `explain --trace <run>` shows which
+  operators produced it.
+- `similar` — near-duplicate names from the vector index.
+- `keystrokes <name> [--layout <layout>]` — the likely intended keystroke sequence, the ranked
+  typos with their incorrect keystrokes and the pattern behind each, and per-position typo risk;
+  for an observed typo, the likely correct keystrokes
+  ([keyboard.md](keyboard.md#keystroke-sequences-and-incorrectcorrect-patterns)).
+- `shortcuts <action|chord> [--os <os>] [--layout <layout>] [--program <program>]` — for an
+  action, the correct chord and its ranked risky neighbour chords with the action each triggers and
+  a destructive-action flag; for a chord, the likely intended chord. `shortcuts --collisions
+  --program <program> [--os <os>] [--layout <layout>] [--keymap <file>]` reports the chords of a
+  whole keymap that are easy to mistype into a destructive one, as the MCP `shortcuts` tool does; a
+  `--keymap` file is the user's own keymap, private scenario data
+  ([keyboard.md](keyboard.md#shortcuts-chord-typos-and-suggestions)).
+- `patterns [--level <level>] [--scope …]` — browse the pattern library of ranked correct → incorrect
+  fragments ([Overview](overview.md#the-organising-idea-correct--incorrect-permutations)).
 - `predict` — next variants from a name's history (temporal).
-- `parse` — print a name's tree; `teach parse` submits a correction (proxied to the daemon).
+- `parse` — print a name's tree; `teach parse` submits a correction, and `teach example`,
+  `teach propose` and `teach feedback` mirror the MCP teach tools (all proxied to the daemon).
 - `analyze` — saved queries (quality, coverage, trends).
+- `mcp` — the stdio MCP bridge an agent launches; it forwards to the daemon's local socket
+  ([mcp.md](mcp.md)).
 - `watch` — follow new-publish feeds.
 - `exec <component>`, `bench`, `replay <run>` — run one operator or network alone, benchmark a
   component or task, or re-run a recorded run; `--profile` on any verb prints the plan with time
@@ -52,12 +80,12 @@ The client is **thin**. It parses inputs, calls a backend, and formats results:
 
 Two flags steer every verb:
 
-- `--scenario <name>` picks the scenario bundle (classes, sources, context, task, policy, gold
+- `--scenario <name>` picks the scenario definition (classes, sources, context, task, policy, gold
   set).
 - `--backend daemon://… | bundle:<path>` picks **where** detection runs.
 
 Output is **text, JSON-lines, or SARIF**. Admin and teach verbs (`db…`, `collect`, `run`, `jobs`, `train`,
-`promote`, `bundle`, `teach`) are **proxied to the daemon** over the proto API — the client never trains
+`evaluate`, `promote`, `bundle`, `teach`) are **proxied to the daemon** over the proto API — the client never trains
 or collects itself.
 
 ## The `Backend` trait
@@ -83,8 +111,9 @@ A `--fail-on` gate must be reproducible, but the learning loop keeps changing th
 bundle resolves the tension:
 
 - A **detection bundle** is a pinned, **read-only, immutable, versioned** package of the **trunk,
-  editor, experts, tries (vocabularies and protected names), FST lexicon snapshots, thresholds and
-  scenario**. Output is deterministic for a given bundle.
+  editor, experts, the kind catalogue snapshot, tries (vocabularies and protected names), the protected names' ANN index and
+  exact-key maps, FST lexicon snapshots (with the identity facts and the hallucination set the
+  checks read), the pattern snapshot, thresholds and scenario**. Output is deterministic for a given bundle.
 - CI pins a version: `urlinsane scan --backend bundle:v3 --fail-on high`. The same bundle gives
   the same findings on every run — ideal for **CI and air-gapped** use.
 - The loop builds *candidate* bundles; `promote` publishes a new immutable version (never mutating

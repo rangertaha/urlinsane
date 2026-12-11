@@ -6,10 +6,11 @@
 - **Mode:** Open.
 - **Rust kind:** `phonetic.homophone`.
 - **Intent prior:** accidental-leaning.
-- **Classes:** all word-bearing classes; strongest for `Domain` and `Entity` (names that are spoken,
-  advertised on radio and podcasts, or dictated), useful for `Package` and `Repository` names built
+- **Classes:** all word-bearing classes; strongest for `Domain` and for brand and organisation names (class `Unclassed`): names that are spoken,
+  advertised on radio and podcasts, or dictated. Useful for `Package` and `Repository` names built
   from dictionary words.
-
+- **Network:** lexical expert `phonetic/<lang>` (a G2P / P2G pair), leaf level, both directions,
+  `_multi` fallback.
 ## What it captures
 
 A word in the name replaced by another spelling of the same sound: `meet` → `meat`, `peak` →
@@ -127,8 +128,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `WORD` per language, to find the word being swapped; `CORE`.
 - **Slot:** Open; `phonetic/<lang>` generates. A homophone must decode to an existing `WORD` in the language.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Word frequency per language.
 - **Adds back:** New homophone pairs confirmed by agents, as `WORD` entries with a homophone relation.
 
@@ -154,12 +154,11 @@ Generate path: **D** canonicalise → **D** split → **NN** tokenize and tag �
 (selects `WORD` / `CORE` leaves) → **D** resolve `(phonetic, lang)` → on each selected leaf: **NN**
 G2P → **NN** P2G sample, `<typo>` `<phonetic.homophone>` → **NN** G2P round trip, **D** keep exact
 phoneme matches; in parallel, **NN** class editor, symbol-word substitution → **D** reassemble →
-**D** merge → **D** dedupe → **D** existence check ([lexicon](../lexicon.md): registered or
-unregistered) → emit.
+**D** merge → **D** dedupe, registry-identity filter → **D** existence check ([lexicon](../lexicon.md): registered or unregistered) → **NN** intent head → **D** emit.
 
 Detect path: **D** canonicalise → **D** split → **NN** tokenize and tag → **NN** G2P on each word
-token → **NN** P2G, `<correct>`, beam over the protected-name trie → **D** backstop (ANN retrieval)
-→ **NN** forward check, `<typo>` → **NN** intent head → **D** score / merge → **D** apply-policy →
+token → **NN** P2G, `<correct>`, beam over the protected-name trie → **NN** backstop (ANN retrieval)
+→ **NN** forward check, `<typo>` → **D** tree diff → **NN** intent head → **D** score / merge → **D** apply-policy →
 **D** emit.
 
 ## Detection
@@ -171,7 +170,7 @@ retrieval over the confusability embedding, which is trained with phonetic edges
 reason. The forward check scores `P(observed | target, phonetic.homophone)`.
 
 Evidence: target, replaced word pair and the token's role, the shared IPA string, correction and
-forward log-probs, language, resolved model id.
+forward log-probs, language, resolved model id. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`cruise → crews`, token level).
 
 ## Evaluation
 
@@ -193,6 +192,9 @@ forward log-probs, language, resolved model id.
   (`peakdesign` split as `pea-kdesign`) propagate.
 - Accent and dialect: `cot` / `caught` are homophones for some English speakers and not others. A
   dialect tag in `Context` is possible but has no data yet.
+- Mis-hearing through speech-to-text (`pie torch` → `pytorch`) is the voice channel's
+  `voice/<lang>` expert ([coverage.md](../coverage.md#new-channels)). `hs` owns whole-word swaps within
+  a homophone group; a voice kind owns what a dictation engine writes. Correction emits both.
 - Do symbol words belong here or in the token-structure family ([sep](sep.md))?
 - Japanese and Chinese homophony is between characters with the same reading; does char-level P2G
   handle logographic output, or is a reading-to-character table needed?

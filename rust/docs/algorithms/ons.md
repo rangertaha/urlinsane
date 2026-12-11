@@ -6,9 +6,11 @@
 - **Mode:** Constrained (the numeral slot decodes through the language's ordinal-word / digit trie).
 - **Rust kind:** `numeral.ordinal`.
 - **Intent prior:** intentional-leaning.
-- **Classes:** `Domain` first (banks, churches, schools, "first-" brands), then `Entity`, `Package`,
+- **Classes:** `Domain` first (banks, churches, schools, "first-" brands), then brand and organisation names (class `Unclassed`), `Package`,
   `Repository`, `Username`. Only names with an ordinal `NUMWORD` or `NUM` token produce anything.
-
+- **Network:** the class editor picks the `NUM` / `NUMWORD` leaf at the structure level; the
+  `numeral/<lang>` expert rewrites it at the leaf level through the language's ordinal trie. Both
+  directions, `_multi` fallback.
 ## What it captures
 
 An ordinal number written as a word, as a digit with the language's ordinal suffix, or as a bare
@@ -111,10 +113,9 @@ always comes from the language's own tables.
 What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
 view ([scoped by class](../lexicon.md#scoped-by-class)):
 
-- **Gazetteer roles read:** `NUM` and `NUMWORD` spans.
-- **Slot:** Constrained: the ordinal `NUMWORD` entries for `<lang>` (from `numeral.lst` and `ordinal.lst`), plus digit-with-suffix forms.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Gazetteer roles read:** `NUMWORD` spans; `NUM` spans come from the tokenizer's patterns, not the lexicon.
+- **Slot:** Constrained: `NUMWORD where fact.numeral_type = 'ordinal' and language = <lang>`, plus digit-with-suffix forms. The loader sets `numeral_type = 'ordinal'` on the third column of `numeral.lst` (`1 one first`) and on every word of `ordinal.lst`.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Word frequency per language.
 - **Adds back:** New ordinal forms per language, as `NUMWORD` entries.
 
@@ -138,14 +139,13 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 Generate path: **D** canonicalise → **D** split → **NN** tokenize and tag → **NN** structure permute
 (same-role substitution of an ordinal leaf) → **NN** `numeral/<lang>`, `<typo>` `<numeral.ordinal>`,
-trie-constrained decode → **D** reassemble → **D** merge → **D** dedupe → **D** existence check
-([lexicon](../lexicon.md): registered or unregistered) → emit.
+trie-constrained decode → **D** reassemble → **D** merge → **D** dedupe, registry-identity filter → **D** existence check
+([lexicon](../lexicon.md): registered or unregistered) → **NN** intent head → **D** emit.
 
 Detect path: **D** canonicalise → **D** split → **NN** tokenize and tag → **NN** `numeral/<lang>`,
 `<correct>`, through the ordinal trie → **NN** class editor, `<correct>`, beam over the
 protected-name trie → **D** backstop: numerals-to-digits key (ordinal words and suffixed forms both
-normalised to the bare digit) plus ANN retrieval → **NN** forward check, `<typo>` → **NN** intent
-head → **D** score / merge → **D** apply-policy → **D** emit.
+normalised to the bare digit) ∥ **NN** ANN retrieval → **NN** forward check, `<typo>` → **D** tree diff → **NN** intent head → **D** score / merge → **D** apply-policy → **D** emit.
 
 ## Detection
 
@@ -156,7 +156,7 @@ token per changed leaf.
 
 Evidence: target, each swapped leaf with its role and form pair (`first → 1st`, language `en`),
 correction and forward log-probs, which path found it (beam or key), intent score, resolved model
-id.
+id. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`first → 1st`, token level).
 
 ## Evaluation
 

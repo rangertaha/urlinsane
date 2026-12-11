@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 510" role="img"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 530" role="img"
      aria-label="The detect service, correct then match. A dependency name is parsed into a name tree; the editor's correction beam over the protected-name trie runs in parallel with the backstop of ANN retrieval and exact structural keys; candidate targets are merged; each target gets a typo-direction forward check, an intent score and metadata; the tree diff, risk score and policy produce a finding whose evidence block lists the edits: insert AFFIX_ROLE cli, edit CORE l to 1, with correction and forward log-probs, intent and download gap.">
   <style>
     :root{
@@ -139,4 +139,6 @@
   <text class="ml" x="20" y="436">· A pair both directions agree on is strong evidence.</text>
   <text class="ml" x="20" y="454">· Intent is the main lever against false positives.</text>
   <text class="ml" x="20" y="472">· explain reads the evidence back out.</text>
+  <text class="ml" x="20" y="490">· Exact and allowlisted names skip this string branch; identity confirm</text>
+  <text class="ml" x="20" y="508">  queries and the hallucination check run on every dependency (not drawn).</text>
 </svg>

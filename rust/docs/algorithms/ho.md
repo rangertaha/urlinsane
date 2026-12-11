@@ -9,6 +9,7 @@
 | Rust kind | `structure.hyphen_omit` |
 | Intent prior | accidental-leaning |
 | Classes | `Domain` (within a label), `Package` (npm, PyPI, crates.io, Go module paths), `Repository`, `Username`, `ContainerImage`, `CiAction` |
+| Network | trunk parse heads (gap head) + class editor, structure level (drop a `-` edge); no expert. Both directions. |
 
 A `-` is dropped and the tokens on either side are joined. The teacher drops one hyphen at a time
 and then all of them.
@@ -108,8 +109,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `WORD` and `CORE`.
 - **Slot:** Open, over gaps.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Registry canonicalisation, so a merge that is the same package is dropped.
 - **Adds back:** Confirmed squats as existence entries.
 
@@ -134,7 +134,7 @@ Generate: `canonicalise` (D) → `split` (D) → `tokenize + tag` (**NN**) → `
 [lexicon](../lexicon.md) lookup, registered or not) → `intent` (**NN**) → `emit` (D).
 
 Detect: `canonicalise` (D) → `split` (D) → `tokenize + tag` (**NN**) → `correct` (**NN**, editor,
-protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retrieve` (D) → `merge` (D) →
+protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retrieve` (**NN**) → `merge` (D) →
 `forward-check` (**NN**, typo) → `align` (**NN**) → `tree-diff` (D) → `equivalence` (D) → `intent`
 (**NN**) → `metadata` (D) → `apply-policy` (D) → `emit` (D).
 
@@ -150,7 +150,7 @@ Evidence: `kind`, the dropped gaps and how many of the target's hyphens they are
 naming the parts each dropped hyphen sat between, correction and forward log-probs, registry
 identities and `canonical_equal`, and `registry_blocks_new` where npm's or PyPI's rule applies. Metadata
 (package age, install scripts, download gap) carries most of the weight: the edit is
-accidental-shaped, so the intent head relies on context to flag a crafted registration.
+accidental-shaped, so the intent head relies on context to flag a crafted registration. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (a `-` dropped between two words, structure level).
 
 ## Evaluation
 

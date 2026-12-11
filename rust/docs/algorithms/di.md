@@ -9,6 +9,7 @@
 | Rust kind | `structure.dot_insert` |
 | Intent prior | mixed |
 | Classes | `Domain`, `Email` (local part), `Package` (where the registry allows `.`), `Repository` (repo name only), `Username` (where the platform allows `.`) |
+| Network | trunk parse heads (gap head) + class editor, structure level (split a label); no expert. Both directions. |
 
 A `.` appears in a gap that had no separator. In most classes that is one extra character. In a
 `Domain` it is a structural change: it splits a label in two and moves the registrable boundary.
@@ -111,8 +112,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `SUBDOMAIN`, `SUFFIX` and `WORD`, to tell a new label from a split word.
 - **Slot:** Open, over gaps; validity comes from the PSL roles.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Whether the result's registrable part is owned by someone else (via `DOMAIN` existence).
 - **Adds back:** Confirmed squats as existence entries.
 
@@ -141,7 +141,7 @@ editor leaf level / experts) → `reassemble` (D) → `class-syntax` (D: LDH 1�
 [lexicon](../lexicon.md) lookup, registered or not) → `intent` (**NN**) → `emit` (D).
 
 Detect: `canonicalise` (D) → `split` (D) → `tokenize + tag` (**NN**) → `correct` (**NN**, editor,
-protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retrieve` (D) → `merge` (D) →
+protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retrieve` (**NN**) → `merge` (D) →
 `forward-check` (**NN**, editor, typo) → `align` (**NN**) → `tree-diff` (D) → `equivalence` (D) →
 `intent` (**NN**) → `metadata` (D) → `apply-policy` (D) → `emit` (D).
 
@@ -155,7 +155,7 @@ combined edits. The forward check scores the split in the typo direction.
 Evidence: `kind`, the gap diff (`gap 3: none → "."`), the tree diff, correction and forward
 log-probs, registry identities, `canonical_equal`, and for `Domain` `registrable_changed` and
 `attacker_ownable`. A `Domain` variant whose registrable domain is unchanged is never a finding, and
-an `Email` variant on a dot-folding provider is the same mailbox.
+an `Email` variant on a dot-folding provider is the same mailbox. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (a `.` inserted at a word boundary, structure level).
 
 ## Evaluation
 

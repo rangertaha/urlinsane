@@ -24,7 +24,9 @@ The primary application is **package name-drift**. When a package is flagged or 
 authors (or its attackers) tend to resurface under a predictable next name. `predict` forecasts where a
 flagged or taken-down package name is **most likely to drift to next**, so a defender can **pre-register
 or pre-block** those names before they are used — closing the squat ahead of the attacker rather than
-chasing it afterwards. This runs in the default build and needs no special capability.
+chasing it afterwards. This runs in the default build and needs no special capability. Its training histories come from
+the real-attack teacher: advisories and takedowns that link one actor's successive package names
+([coverage.md](coverage.md#more-teachers)), so it is only as good as that linkage.
 
 ## Credential application (gated, scoped)
 
@@ -39,7 +41,9 @@ with **hard guardrails**. Every one of the following constraints holds:
 - The `predict` service **requires the operator to supply a password they already hold**.
 - It **refuses without an explicit authorisation acknowledgement**.
 - It **never targets a named individual**.
-- The supplied password is **never written** to the store, the lexicon or a `signal` record.
+- The supplied password is **never written** to the store, the lexicon, a `signal` record, a `run`
+  record, a trace or a capture: runs of the credential module record only timings and counts, and
+  `capture` is refused for it ([performance.md](performance.md#reviewing-inputs-and-outputs)).
 - It is **for blocking/reset on operator-controlled accounts** only.
 
 ### A kernel capability
@@ -52,8 +56,9 @@ boundary rather than by convention:
 - **dispatched only when the active scenario holds that capability**, and
 - **absent from the default supply-chain build**.
 
-Because dispatch is by capability, a supply-chain deployment never even links the credential module,
-let alone runs it.
+Because the crate is absent from the default build, a supply-chain deployment never even links the
+credential module; and where it is built in, dispatch by capability keeps it from running without
+the grant.
 
 ## See also
 

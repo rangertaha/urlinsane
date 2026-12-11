@@ -78,15 +78,26 @@ layout (`kbdus`, `kbdfr`, `kbdgr`, ...). The class editor's kind token `keyboard
 routes the leaf edit to it. Layout is **data, not code**: every key is a geometry vector, so a
 new layout is a geometry table.
 
-- **Key table.** Each of the `K` keys: centre `x`, `y`, width, row, column, finger, hand,
-  modifier state. A small MLP embeds it: `[K, f_geo] → [K, d_g]`.
+- **Key table.** One row per `(key, layer)` output, `K` rows: centre `x`, `y`, width, row,
+  column, finger, hand, layer, and whether it is a dead key. A small MLP embeds it:
+  `[K, f_geo] → [K, d_g]`.
 - **Encoder.** Each character with the geometry of the key that types it, its leaf role and tree
   path ([tokenizer](../tokenizer.md)): `[B, L] → [B, L, d]`. `Context`, direction and kind are
   prefix tokens. A slip inside `CORE` is weighted differently from one in an affix.
 - **Op head** `[B, L, 5]` over `{keep, substitute, insert_before, insert_after,
   double_replace}`. `acs` reads `substitute`; [aci](aci.md) and [rar](rar.md) read the others.
+  Layer misses and dead-key slips need no extra op: they are substitutions or insertions over
+  `(key, layer)` rows, labelled with their own experimental kind tokens `keyboard.layer_miss` and
+  `keyboard.dead_key` ([keyboard.md](../keyboard.md#kinds)). Dropped, doubled and swapped
+  characters are [co](co.md), [cr](cr.md) and [cs](cs.md), on the class editor.
 - **Key-pointer head** `[B, L, K]`, attending to the key table. The output vocabulary is the key
   table, so no output layer depends on the layout.
+
+**Layers and weights.** Because the table spans every modifier layer (base, Shift, Caps, AltGr,
+dead keys), the expert scores `(key, layer)` pairs, so a missed Shift (`_` → `-`) or a neighbour on
+another layer is one decode step. Slips are weighted by keyboard priors learned from known typos,
+applied as a log-prior on the key-pointer head
+([keyboard.md](../keyboard.md#weighting-slips-from-known-typos)).
 
 **Typo direction.** `P(variant | name, keyboard.substitute, context)`: the key-pointer head
 predicts **which neighbouring key was struck**. **Correction direction.** `P(kind, intended | observed, context)`: the decoder emits the kind
@@ -95,9 +106,11 @@ first, then the key-pointer head predicts **which key was intended** given the s
 **Decoding.** Open, masked by the class charset (lowercase for npm, LDH for `Domain`). On detect
 the correction beam is also constrained to the protected-name trie.
 
-**Context and resolution.** `language` / `script` give a layout prior (`de` → `kbdgr`); an
-explicit layout wins. `(keyboard, layout)` resolves to that expert, layouts with identical
-adjacency share weights by alias, and anything else falls back to `keyboard/_multi`.
+**Context and resolution.** `language` / `script` give a layout prior (`de` → `kbdgr`); a
+layout in the `Context`'s input surface (declared by the scenario or the caller) wins.
+`(keyboard, layout)` resolves to that expert, layouts with identical key tables on every layer
+share weights by alias (identical letter adjacency is not enough: US and UK differ on Shift),
+and anything else falls back to `keyboard/_multi`.
 
 ## Lexicon
 
@@ -106,8 +119,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `CORE` and `WORD` spans, so a slip is located in the part it hits; the protected `CORE` entries.
 - **Slot:** Open. The key geometry comes from the layout table, not the lexicon.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Rank and download gap of the matched target.
 - **Adds back:** Confirmed squats add `DOMAIN`/`PACKAGE` entries with an abuse fact; nothing is added to the vocabulary roles.
 
@@ -144,7 +156,7 @@ keyboard.substitute, context)` under each plausible layout and keeps the best. T
 carries the target, the tree diff (leaf, role, position, intended and typed char), the **key
 pair and layout** (`x`→`z` on `kbdus`, 1.0 key units, same row, left ring finger), and both
 log-probs. The accidental prior and a `CORE` edit at distance 1 keep intent low unless metadata
-(new package, download gap, install scripts) raises it.
+(new package, download gap, install scripts) raises it. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`u → i` on `kbdus`, keystroke level).
 
 ## Evaluation
 
@@ -159,6 +171,8 @@ log-probs. The accidental prior and a `CORE` edit at distance 1 keep intent low 
 - `o`→`0` is both a slip (adjacent on US QWERTY) and a homoglyph ([hr](hr.md)). Correction
   emits both kind tokens with probabilities; the intent head settles the reading.
 - Layout attribution is weak for slips adjacent on most layouts. Report "any QWERTY"?
+- Touch-screen slips follow touch targets, not key adjacency, and are generated by the
+  `touch/<layout>` expert ([coverage.md](../coverage.md#new-channels)); this kind stays physical.
 
 ## See also
 

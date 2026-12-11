@@ -9,6 +9,7 @@
 | Rust kind | `structure.dot_hyphen` |
 | Intent prior | intentional-leaning |
 | Classes | `Domain` (whole host), `Package` (npm, Go module paths; a no-op on PyPI, invalid on crates.io), `Repository`, `Username` (where `.` is allowed) |
+| Network | trunk parse heads (gap head) + class editor, structure level (relabel an edge separator); no expert. Both directions. |
 
 A `.` becomes a `-`, or a `-` becomes a `.`. The teacher does it one position at a time and then all
 positions at once, in both directions.
@@ -107,8 +108,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `SUBDOMAIN`, `SUFFIX`, `WORD`.
 - **Slot:** Open, over gaps.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Existence of the resulting registrable name.
 - **Adds back:** Confirmed squats as existence entries.
 
@@ -134,7 +134,7 @@ Generate: `canonicalise` (D) → `split` (D) → `tokenize + tag` (**NN**) → `
 registered or not) → `intent` (**NN**) → `emit` (D).
 
 Detect: `canonicalise` (D) → `split` (D) → `tokenize + tag` (**NN**) → `correct` (**NN**, editor,
-protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retrieve` (D) → `merge` (D) →
+protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retrieve` (**NN**) → `merge` (D) →
 `forward-check` (**NN**, typo) → `align` (**NN**) → `tree-diff` (D) → `equivalence` (D) → `intent`
 (**NN**) → `metadata` (D) → `apply-policy` (D) → `emit` (D).
 
@@ -148,7 +148,7 @@ separator-only variants, with ANN retrieval for combined edits.
 Evidence: `kind`, the direction, the gap diff, the tree diff (the edge, the roles either side, any
 label merge or split), correction and forward log-probs, registry identities and `canonical_equal`,
 and for `Domain` the registrable domains, `registrable_changed`, `attacker_ownable` and the boundary
-class of the swapped gap. A PyPI candidate equal to its target under PEP 503 is never a finding.
+class of the swapped gap. A PyPI candidate equal to its target under PEP 503 is never a finding. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`.` → `-` between two labels, structure level).
 
 ## Evaluation
 

@@ -79,6 +79,9 @@ The same keyboard expert as [acs](acs.md), at `models/algo/keyboard/<layout>`; `
 `double_replace` op. Key table `[K, f_geo] → [K, d_g]`; encoder `[B, L] → [B, L, d]` with key
 geometry, leaf role and tree path ([tokenizer](../tokenizer.md)); `Context`, direction and kind
 as prefix tokens; op head `[B, L, 5]`; key-pointer head `[B, L, K]`, one key for both positions.
+The expert scores `(key, layer)` pairs across all modifier layers, and the doubled slip is weighted
+by keyboard priors learned from known typos
+([keyboard.md](../keyboard.md#weighting-slips-from-known-typos)).
 
 A deterministic mask, computed from the input, sets the `double_replace` logit to `-inf` wherever
 *i, i+1* is not a doubled letter. It is part of the input, not a separate operator, and it works
@@ -103,8 +106,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `CORE` and `WORD` spans, where doubled letters occur; the protected `CORE` entries.
 - **Slot:** Open; the layout table supplies the neighbours.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Rank and download gap of the matched target.
 - **Adds back:** Confirmed squats as existence entries with an abuse fact.
 
@@ -142,7 +144,7 @@ and generated variants carry a registered / unregistered flag from it. The forwa
 `P(candidate | target, keyboard.double_replace, context)`. The finding carries the target, the
 tree diff (positions *i*, *i+1*, intended and typed key), the **key pair and layout**, and both
 log-probs. Without this kind the pair would read as two substitutions at distance 2, which looks
-more deliberate than it is. Naming it keeps the accidental prior attached.
+more deliberate than it is. Naming it keeps the accidental prior attached. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`oo → pp` on `kbdus`, keystroke level).
 
 ## Evaluation
 

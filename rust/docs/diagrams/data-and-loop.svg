@@ -44,8 +44,8 @@
 
   <!-- L0 Teacher -->
   <rect class="data" x="30" y="78" width="210" height="46" rx="6"/>
-  <text class="t" x="42" y="98">L0 Teacher (Go)</text>
-  <text class="s" x="42" y="114">exporter → JSON-lines corpus</text>
+  <text class="t" x="42" y="98">L0 Teachers</text>
+  <text class="s" x="42" y="114">Go · simulators · attacks · LLM · …</text>
 
   <!-- L0b Observed -->
   <rect class="data" x="30" y="136" width="210" height="46" rx="6"/>
@@ -55,7 +55,7 @@
   <!-- registry sync -->
   <rect class="data" x="30" y="194" width="210" height="46" rx="6"/>
   <text class="t" x="42" y="214">Registry sync</text>
-  <text class="s" x="42" y="230">popular names + metadata</text>
+  <text class="s" x="42" y="230">name index + metadata</text>
 
   <!-- online lookups -->
   <rect class="data" x="30" y="252" width="210" height="46" rx="6"/>
@@ -86,17 +86,17 @@
   <!-- build training set -->
   <rect class="data" x="540" y="150" width="180" height="46" rx="6"/>
   <text class="t" x="552" y="170">Build training set</text>
-  <text class="s" x="552" y="186">a query over L1</text>
+  <text class="s" x="552" y="186">L1 query · mine patterns</text>
 
   <!-- train -->
   <rect class="neural" x="780" y="150" width="150" height="46" rx="6"/>
   <text class="t" x="792" y="170">Train (burn)</text>
-  <text class="s" x="792" y="186">candidate model</text>
+  <text class="s" x="792" y="186">model + embeddings</text>
 
   <!-- evaluate -->
   <rect class="neural" x="780" y="290" width="150" height="46" rx="6"/>
   <text class="t" x="792" y="310">Evaluate</text>
-  <text class="s" x="792" y="326">gold-set gate</text>
+  <text class="s" x="792" y="326">gold set · shadow</text>
 
   <!-- promote -->
   <rect class="data" x="540" y="290" width="180" height="46" rx="6"/>
@@ -105,8 +105,8 @@
 
   <!-- recompute embeddings -->
   <rect class="data" x="540" y="372" width="180" height="46" rx="6"/>
-  <text class="t" x="552" y="392">Recompute embeddings</text>
-  <text class="s" x="552" y="408">HNSW / cosine index</text>
+  <text class="t" x="552" y="392">Swap live index</text>
+  <text class="s" x="552" y="408">candidate HNSW goes live</text>
 
   <!-- forward loop edges -->
   <path class="flow" d="M470,200 C500,215 512,180 538,173"/>
@@ -118,7 +118,7 @@
   <path class="flow" d="M780,313 L722,313"/>
   <text class="lbl-data" x="730" y="305">promote</text>
   <path class="flow" d="M630,336 L630,370"/>
-  <text class="lbl-data" x="638" y="358">recompute</text>
+  <text class="lbl-data" x="638" y="358">swap</text>
   <!-- promoted model + fresh embeddings return to store -->
   <path class="flow" d="M540,395 C500,395 480,290 472,262"/>
   <text class="lbl-data" x="476" y="330">write back</text>
@@ -138,7 +138,7 @@
   <!-- context refresh: promotion / embeddings refresh the serving context -->
   <path class="feedback" d="M630,418 C520,470 400,330 318,268"/>
   <text class="lbl-fb" x="400" y="452">context refresh</text>
-  <text class="s" x="400" y="467">popularity · target set · embeddings</text>
+  <text class="s" x="400" y="467">popularity · targets</text>
 
   <!-- legend -->
   <g>

@@ -6,9 +6,10 @@
 - **Mode:** Open.
 - **Rust kind:** `phonetic.cross_language`.
 - **Intent prior:** accidental-leaning.
-- **Classes:** `Domain` and `Entity` first (international brands, spoken names), then `Package`,
+- **Classes:** `Domain` and brand and organisation names (class `Unclassed`) first: international brands and spoken names. Then `Package`,
   `Repository`, `Username`.
-
+- **Network:** two `phonetic/<lang>` experts chained (G2P in language A, P2G in language B),
+  leaf level, both directions, `_multi` fallback.
 ## What it captures
 
 A name coined in one language, respelled the way a speaker of another language would write what they
@@ -119,8 +120,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `WORD` in both languages; `CORE`.
 - **Slot:** Open; the chained `phonetic/<lang>` experts generate, and the output should be plausible in language B.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Speaker population per language, for ranking which B to try.
 - **Adds back:** Confirmed cross-language spellings as `WORD` entries tagged with their language.
 
@@ -147,13 +147,12 @@ Generate path: **D** canonicalise → **D** split → **NN** tokenize and tag �
 (selects `WORD` / `CORE` leaves) → **D** resolve A and the B set → **D** resolve `(phonetic, A)` and
 each `(phonetic, B)` → on each selected leaf: **NN** G2P in A → **NN** phoneme substitution (A, B) →
 **NN** P2G in B, `<typo>`, fanned out per B → **NN** G2P round trip in B, **D** keep phoneme matches
-→ **D** reassemble → **D** merge → **D** dedupe → **D** existence check ([lexicon](../lexicon.md):
-registered or unregistered) → emit.
+→ **D** reassemble → **D** merge → **D** dedupe, registry-identity filter → **D** existence check ([lexicon](../lexicon.md):
+registered or unregistered) → **NN** intent head → **D** emit.
 
 Detect path: **D** canonicalise → **D** split → **NN** tokenize and tag → **D** candidate B set →
 **NN** G2P in each B → **NN** reverse substitution → **NN** P2G in A, `<correct>`, beam over the
-protected-name trie → **D** backstop (ANN retrieval) → **NN** forward check A → B, `<typo>` → **NN**
-intent head → **D** score / merge → **D** apply-policy → **D** emit.
+protected-name trie → **NN** backstop (ANN retrieval) → **NN** forward check A → B, `<typo>` → **D** tree diff → **NN** intent head → **D** score / merge → **D** apply-policy → **D** emit.
 
 ## Detection
 
@@ -164,7 +163,7 @@ second language. The backstop is ANN retrieval over the confusability embedding,
 phonetic edges. The forward check scores the observed spelling as a B respelling of the target.
 
 Evidence: target, A, the B that explains it, both IPA strings, the phoneme substitutions used, the
-token's role, correction and forward log-probs, both resolved model ids.
+token's role, correction and forward log-probs, both resolved model ids. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`ou → oe`, Dutch respelling of French, character level).
 
 ## Evaluation
 
@@ -184,8 +183,10 @@ token's role, correction and forward log-probs, both resolved model ids.
   statistics, ccTLD, or speaker population as the prior?
 - WikiPron covers 15 languages in the existing derivation; P2G in a low-resource B falls back to
   `_multi`, where spelling conventions are weakest exactly where they matter.
-- Transliteration into another script (`youtube` → `ютуб`) overlaps [hr](hr.md) and a future
-  transliteration kind. Where is the line?
+- Transliteration into another script (`youtube` → `ютуб`) belongs to the transliteration
+  channel (`translit/<from>-<to>`, [coverage.md](../coverage.md#new-channels)); `xhs` keeps the
+  script. A spoken name typed by a B-speaker through dictation is the voice channel
+  (`voice/<lang>`), not `xhs`.
 - Licence of WikiPron (CC BY-SA) for embedded weights, as in [hs](hs.md).
 
 ## See also

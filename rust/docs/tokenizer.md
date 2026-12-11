@@ -4,7 +4,7 @@ Every variant acts on a **part** of a name. A slip lands inside a word, an affix
 name, a combo adds a keyword, a TLD swap replaces the suffix. To generate variants well and to explain
 a detection, the engine has to know what the parts of a name are and what role each part plays.
 
-Two learned steps do that, in one network per class:
+Three learned steps do that, in one network per class:
 
 - The **tokenizer** splits a name into tokens, including words run together without separators:
   `pythondateutil` → `python` · `date` · `util`.
@@ -19,7 +19,7 @@ Two learned steps do that, in one network per class:
 ## Where it sits
 
 ```
-canonicalise (D) → split (D) → tokenize · tag · parse (NN) → editor: structure, then leaf edits (NN) → …
+canonicalise (D) → split (D) → tokenize · tag · parse (NN) → editor: identity, structure, then leaf edits (NN) → …
 ```
 
 - **`split` (deterministic)** handles syntax that rules define exactly: registry qualifier
@@ -36,7 +36,9 @@ The output is a **parsed name**: a token sequence with spans, separators and rol
 ## The network
 
 It is the **parse heads** of the class trunk (`models/class/<class>/trunk`), the shared encoder
-described in [networks.md](networks.md#architecture-1-the-encoder). No new architecture is needed.
+described in [networks.md](networks.md#architecture-1-the-encoder). The path resolves to the class
+family's shared trunk plus the class adapter, if one is trained ([decisions](decisions.md) #30). No
+new architecture is needed.
 
 - **Input.** The part's characters with its separators removed, plus the observed separator at each
   gap and the `split` roles: `[B, L]` chars → `[B, L, d]`. `Context` (class, registry, language,
@@ -106,9 +108,10 @@ Once a name is a tree, each kind is an edit at a level of it:
 | Split or merge label nodes | [di](algorithms/di.md), [do](algorithms/do.md) |
 | Reorder siblings under one phrase | [tos](algorithms/tos.md) |
 | Insert a leaf that `attaches_to` or `modifies` the core | [afx](algorithms/afx.md), [cb](algorithms/cb.md) |
+| Insert a `SUBDOMAIN` leaf under `HOST` | [si](algorithms/si.md) |
 | Move the `NAMESPACE` subtree | [nsc](algorithms/nsc.md) |
 | Replace the `SUFFIX` or `SLD` subtree | [tld](algorithms/tld.md), [sld](algorithms/sld.md) |
-| Graft the whole tree under another `REGISTRABLE` | [si](algorithms/si.md), [tli](algorithms/tli.md), [fsd](algorithms/fsd.md) |
+| Graft the whole tree under another `REGISTRABLE` | [tli](algorithms/tli.md), [fsd](algorithms/fsd.md) |
 | Replace a numeral leaf | [cns](algorithms/cns.md), [ons](algorithms/ons.md) |
 
 The generating networks take the tree as input: each character carries its leaf role and its path
@@ -117,10 +120,13 @@ direction, the network undoes the edit.
 
 ### Tag permutations: generating at the structure level
 
-Variants are generated at two levels, the way NLP augmentation swaps words of the same part of
-speech or reorders phrases:
+Variants are generated at three levels, identity first, then structure, then leaves, the way NLP
+augmentation swaps words of the same part of speech or reorders phrases:
 
-1. **Structure level.** The tag sequence and tree are permuted first. The operations are:
+1. **Identity level.** The editor first changes an entity field (registry, owner, scope, ref,
+   link, maintainer) and keeps the string ([networks.md](networks.md#architecture-2-the-editor)).
+   The tag tree is unchanged.
+2. **Structure level.** The tag sequence and tree are permuted next. The operations are:
    - **swap** two siblings (`AFFIX_ECO CORE` → `CORE AFFIX_ECO`: `python-dateutil` → `dateutil-python`);
    - **substitute** a token with another of the **same role** (`AFFIX_ROLE` `cli` → `tool`,
      `KEYWORD` `login` → `signin`, `SUFFIX` `com` → `net`, `SCOPE` `@acme` → none);
@@ -129,7 +135,7 @@ speech or reorders phrases:
    - **re-attach** a subtree (move `SCOPE`, graft under another `REGISTRABLE`).
 
    The result is a **structure template**, for example `AFFIX_ECO(py) · CORE(dateutil) · AFFIX_ROLE(?)`.
-2. **Lexical level.** The kinds fill and edit the leaves of the template: fill an open slot from the
+3. **Leaf level.** The kinds fill and edit the leaves of the template: fill an open slot from the
    role's vocabulary, or apply a slip, misspelling, homophone or homoglyph to a leaf.
 
 Variants that combine several kinds come out naturally. `python-dateuti1-cli` is a structure
@@ -148,11 +154,13 @@ structures are real, in both directions:
 
 It trains on the tag trees of the teacher corpus (each teacher pair parsed on both sides gives a
 structure pair), on observed pairs, and on the structures of real registry names and known squats.
-Same-role substitution draws from the role vocabularies: `affix_lm` for `AFFIX_*` and `KEYWORD`,
+Same-role substitution draws from the role vocabularies in the [lexicon](lexicon.md): the
+`AFFIX_*` and `KEYWORD` entries (learned by the editor's affix-LM mode) for affixes and keywords,
 the PSL for `SUFFIX`, the numeral tables for `NUMWORD`.
 
-In the DAG, the structure edits run after `tokenize · tag · parse (NN)` and before the leaf edits,
-and fan out one branch per sampled template:
+In the DAG, the structure edits run after `tokenize · tag · parse (NN)` (and after any identity
+edits, [networks.md](networks.md#architecture-2-the-editor)) and before the leaf edits, and fan out
+one branch per sampled template:
 
 ```
 tokenize · tag · parse (NN) → structure edits (NN, editor) → [per template] leaf edits (NN, editor + experts) → reassemble (D)
@@ -198,6 +206,8 @@ One generic tag set, with some roles used only by some classes.
 | `PERSON_GIVEN` | Given name | `john` |
 | `PERSON_FAMILY` | Family name | `smith` |
 | `INITIAL` | An initial | `j` in `jsmith` |
+| `MODIFIER` | A modifier of a shortcut chord (from `split`) | `Ctrl`, `Shift` in `Ctrl+Shift+P` |
+| `KEY` | The non-modifier key of a chord (from `split`) | `P` in `Ctrl+Shift+P` |
 | `OTHER` | Anything else | |
 
 Roles are a closed list per release, versioned with the model. Adding a role is a model change that
@@ -215,7 +225,9 @@ The labels are mostly free, so no large hand-labelled set is needed.
 - **Roles, by weak supervision.** Each role in the [lexicon](lexicon.md) labels the tokens it
   contains, and the same matches are gazetteer features at inference:
   - The protected set marks `CORE`.
-  - The affix and combo vocabularies, learned by `affix_lm`, mark `AFFIX_*` and `KEYWORD`.
+  - The affix and combo vocabularies mark `AFFIX_*` and `KEYWORD`. They start from the teacher's
+    affix and combo lists; the editor's affix-LM mode, which needs token sequences, extends them
+    only after a first parse model exists, so the bootstrap is not circular.
   - Dictionaries mark `WORD`, and name lists (`datasets/entities/names.lst`) mark `PERSON_*`.
   - Patterns mark `NUM`, `YEAR` and `VERSION`, and `split` gives the syntactic roles.
 
@@ -243,7 +255,7 @@ The labels are mostly free, so no large hand-labelled set is needed.
 - **Correction.** Stripping tokens tagged `AFFIX_*` or `KEYWORD` gives the affix-strip backstop key.
   The protected-name trie is keyed by core tokens as well as full names.
 - **Detection evidence.** A finding names the part that changed: "`CORE` token `dateutil` → `dateuti1`
-  (`numeral`/`visual`)", or "added `AFFIX_ROLE` `-cli` to `CORE` `babel`".
+  (`visual.homoglyph`)", or "added `AFFIX_ROLE` `-cli` to `CORE` `babel`".
 - **The intent head.** The changed role is a strong feature. An edit inside `CORE` at distance 1
   leans accidental; an added `KEYWORD` or `AFFIX_ECO` leans intentional.
 - **Context and analysis.** The role sequence is part of `Context`, and `analyze` can query names by
@@ -256,7 +268,7 @@ and many need no retraining. Five kinds of data drive it, all versioned in L1 an
 
 | Data | What it declares | Where | Takes effect |
 |---|---|---|---|
-| **Split grammar** | the exact syntax of a class or registry: `npm:@scope/name`, Maven `group:artifact`, image `registry/ns/name:tag`, CI `owner/action@ref`, Go module paths, domain labels with the PSL | `grammar` table, one entry per class or registry | immediately: `split` is deterministic |
+| **Split grammar** | the exact syntax of a class or registry: `npm:@scope/name`, Maven `group:artifact`, image `registry/ns/name:tag`, CI `owner/action@ref`, Go module paths, domain labels with the PSL, a shortcut chord `Ctrl+Shift+P` | `grammar` table, one entry per class or registry | immediately: `split` is deterministic |
 | **Lexicon entries** | known tokens per role, scoped by class ([lexicon.md](lexicon.md)) | `lex` | immediately, as gazetteer features; the next fine-tune also learns from them |
 | **Role catalogue** | the roles, their parent phrase, which classes use them, and legal positions and attachments (for example, `SUFFIX` is last, `AFFIX_ECO` `attaches_to` `CORE`) | `role` table | constraints immediately; a **new** role needs a role-head fine-tune |
 | **Labelling rules** | weak-label functions: a lexicon role, a pattern or a split slot implies a role, with a priority | `label_rule` table | at the next fine-tune |
@@ -272,12 +284,15 @@ and many need no retraining. Five kinds of data drive it, all versioned in L1 an
 - **A new language** for unseparated names (`sicheresbanking`): add `WORD@<lang>` and `NUMWORD@<lang>`
   entries. Boundary self-supervision runs on that language's separated names at the next fine-tune.
 - **A new role** (for example `REGION` for `paypal-uk`, or `TICKER`): add it to the role catalogue
-  with its constraints and labelling rules. The role head's output grows by one, and only the
-  parse heads are fine-tuned, with the trunk frozen. The editor learns structure edits over the new
+  with its constraints and labelling rules. The role head's output and the trunk's role-embedding
+  table each grow by one row; only that row and the parse heads are fine-tuned, with the rest of
+  the trunk frozen. Until the other heads, the editor and the experts are retrained, they read the
+  new role as its parent role (or `OTHER`). The editor learns structure edits over the new
   role at its next training run.
-- **A new class**: a scenario bundle declares the class, its split grammar, its roles, its lexicon
-  view and seed names ([scenarios.md](scenarios.md)). Its trunk starts from the nearest existing
-  class (or a shared multi-class trunk) and is fine-tuned.
+- **A new class**: a scenario definition declares the class, its split grammar, its roles, its
+  lexicon view and seed names ([scenarios.md](scenarios.md)). It starts on its family model with no
+  adapter; an adapter is trained only when its coverage cells show the family model is weak
+  ([decisions](decisions.md) #30).
 
 ### Human input
 
@@ -307,12 +322,16 @@ step in between. There are four ways in.
    The queue is ordered by impact: protected names and findings that failed a build come first.
 4. **Triage findings.** When someone marks a finding a false positive, they can say the parse was
    the cause ("`fetch` here is a `WORD`, not the `CORE` of `node-fetch`"). The correction is linked
-   to the finding, and becomes both a `parse_example` and detection feedback.
+   to the finding, and becomes both a `parse_example` and detection feedback. When the name is
+   scenario data (a private manifest or registry name), the `parse_example` stays in that
+   scenario's layer and never enters a training set ([decisions](decisions.md) #35).
 
 **How human input becomes model behaviour:**
 
-- **Lexicon proposals** take effect once a reviewer with rights for that class approves them.
-  Gazetteer features change at once in the daemon, and no retraining is needed; they reach a
+- **Lexicon and split-grammar proposals** take effect once a reviewer with rights for that class
+  approves them.
+  Gazetteer features and split rules change at once in the daemon, once a re-parse of the gold set
+  shows no changed parse (a change that alters one waits for gold-set sign-off), and no retraining is needed; they reach a
   detection bundle only through `promote`. **Labelling-rule and role proposals**, once approved,
   take effect at the next fine-tune.
 - **Parse corrections** accumulate. The next scheduled fine-tune of the parse heads uses them with
@@ -324,6 +343,8 @@ step in between. There are four ways in.
 **Trust and audit:**
 
 - Every human or agent input records who made it, when, and from which session.
+- Review items and findings can carry names from private manifests. They stay in the scenario's
+  store and are shown only to reviewers of that scenario, over the CLI or MCP `review_queue`.
 - Inputs from a single source are capped in weight, and disagreement between annotators goes to
   adjudication.
 - Agent-taught data stays quarantined until a person approves it. This is the same boundary as in
@@ -332,8 +353,9 @@ step in between. There are four ways in.
 ### The rules that keep it safe
 
 - **Constraints are data, and are enforced in decoding.** The role catalogue's legal positions and
-  attachments become the transition table and allowed arcs in the parse decoder, so a bad parse is
-  impossible rather than merely unlikely.
+  attachments become the transition table and allowed arcs in the parse decoder, so an illegal
+  parse is impossible rather than merely unlikely. A legal but wrong parse is still possible; the
+  gold set and the review queue catch those.
 - **Model changes go through `promote`.** Lexicon entries, grammars and rules are versioned, and a
   change that alters the parse of any **gold-set** name is reported. Fine-tuned heads are gated like
   every other model.
@@ -352,8 +374,8 @@ step in between. There are four ways in.
 
 - **Granularity of the tag set.** For example, whether to split `AFFIX_ROLE` further, or to add
   brand-specific roles for `Email` and `ContainerImage`.
-- **Scripts without spaces** (CJK, Thai) need their own boundary data; `_multi` covers them poorly at
-  first.
+- **Scripts without spaces** (CJK, Thai) need their own boundary data; the class family's shared trunk
+  covers them poorly at first.
 - **Weak-label noise.** Popular dictionary words are also core names (`requests`, `fetch`). Role
   priors must come from context, not the vocabulary alone.
 - **Ambiguity.** A parse can be genuinely ambiguous (`expertsexchange`). The tagger returns its top

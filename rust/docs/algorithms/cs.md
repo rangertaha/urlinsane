@@ -97,8 +97,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `CORE` and `WORD` spans.
 - **Slot:** Open.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Rank and download gap of the matched target.
 - **Adds back:** Confirmed squats as existence entries.
 
@@ -138,7 +137,7 @@ generated variants carry a registered / unregistered flag from it. The forward c
 `P(candidate | target, edit.transpose, context)`. The finding carries the target, the tree diff
 (leaf, role, positions, the two characters), and both log-probs. A swap that also forms a real
 word or a known affix is flagged, because a crafted swap tends to give a readable result and an
-accidental one usually does not.
+accidental one usually does not. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`ue → eu`, character level).
 
 ## Evaluation
 

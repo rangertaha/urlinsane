@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 770" role="img"
-     aria-label="The two architectures of urlinsane-rs. Left, the encoder: a class trunk over a name tree's characters with four heads, parse (gap, role, arc), confusability embedding, alignment and intent. Right, the editor: an encoder-decoder whose decoder emits a direction token (typo or correct), a kind token, then structure tags, leaf characters or identity edits to entity-record fields, decoded open or through a trie; the same editor also runs in generative mode from a description to a name (LLM hallucination), as a language model, and as a sequence model over edit histories. Bottom, the lexical experts that the kind token routes leaf edits to: keyboard, touch, misspelling, phonetic, voice, OCR, visual, transliteration, semantic and numeral, with a shared _multi fallback.">
+     aria-label="The two architectures of urlinsane-rs. Left, the encoder: a class trunk over a name tree's characters with four heads, parse (gap, role, arc), confusability embedding, alignment and intent. Right, the editor: an encoder-decoder whose decoder emits a direction token (typo or correct), a kind token, then structure tags, leaf characters or identity edits to entity-record fields, decoded open or through a trie; the same editor also runs in generative mode from a description to a name (LLM hallucination), as a language model, and as a sequence model over edit histories. Bottom, the lexical experts that the kind token routes leaf edits to: keyboard, touch, misspelling, phonetic, voice, OCR, visual, transliteration, semantic and numeral, each one shared model per channel with per-resource adapters; the shared model alone is the _multi fallback.">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -57,7 +57,7 @@
 
   <rect class="nn" x="30" y="172" width="530" height="58" rx="6"/>
   <text class="lab labn" x="295" y="194">Class trunk — bidirectional char transformer</text>
-  <text class="m" x="295" y="214">[B, L] → [B, L, d], pooled [B, d] · one per class: models/class/&lt;class&gt;/trunk</text>
+  <text class="m" x="295" y="214">[B, L] → [B, L, d], pooled [B, d] · family trunk + class adapter: models/class/&lt;class&gt;/trunk</text>
 
   <path class="arrow" d="M92,230 L92,262"/>
   <path class="arrow" d="M227,230 L227,262"/>
@@ -94,7 +94,7 @@
   <text class="m" x="497" y="337">variant, target, ctx)</text>
   <text class="m" x="497" y="377">→ risk score</text>
 
-  <text class="ml" x="30" y="414">One trunk, four heads: one encoder pass per class, one representation of a name.</text>
+  <text class="ml" x="30" y="414">One trunk, four heads: two encoder passes per class (parse, then over the tree), one representation.</text>
 
   <!-- Context -->
   <rect class="ctx" x="30" y="440" width="530" height="92" rx="6"/>
@@ -207,7 +207,7 @@
   <text class="m" x="638" y="700">words ↔ digits (trie)</text>
   <rect class="nnd" x="734" y="660" width="160" height="54" rx="6"/>
   <text class="lab labn" x="814" y="681">_multi fallback</text>
-  <text class="m" x="814" y="700">shared multilingual model</text>
+  <text class="m" x="814" y="700">shared model, no adapter</text>
 
   <text class="ml" x="30" y="742">Old names: confusability encoder, edit-op tagger, tokenizer, intent head = trunk + a head · char / class seq2seq, structure model = editor at leaf / structure level</text>
   <text class="ml" x="30" y="758">char LM, affix LM = editor in LM mode · LLM hallucination = editor in generative mode · sequence model = editor with a history source</text>

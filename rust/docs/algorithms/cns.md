@@ -6,9 +6,11 @@
 - **Mode:** Constrained (the numeral slot decodes through the language's numeral-word / digit trie).
 - **Rust kind:** `numeral.cardinal`.
 - **Intent prior:** intentional-leaning.
-- **Classes:** `Domain` first, then `Package`, `Repository`, `Username`, `Entity`, `ContainerImage`.
+- **Classes:** `Domain` first, then `Package`, `Repository`, `Username`, brand and organisation names (class `Unclassed`), `ContainerImage`.
   Only names with a `NUM` or `NUMWORD` token produce anything.
-
+- **Network:** the class editor picks the `NUM` / `NUMWORD` leaf at the structure level; the
+  `numeral/<lang>` expert rewrites it at the leaf level through the language's numeral trie. Both
+  directions, `_multi` fallback.
 ## What it captures
 
 A cardinal number written as digits instead of a word, or the reverse: `file2` → `filetwo`,
@@ -122,10 +124,9 @@ emitted.
 What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
 view ([scoped by class](../lexicon.md#scoped-by-class)):
 
-- **Gazetteer roles read:** `NUM` and `NUMWORD` spans.
-- **Slot:** Constrained: `NUMWORD where kind = 'cardinal' and language = <lang>`, plus digits.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Gazetteer roles read:** `NUMWORD` spans; `NUM` spans come from the tokenizer's patterns, not the lexicon.
+- **Slot:** Constrained: `NUMWORD where fact.numeral_type = 'cardinal' and language = <lang>`, plus digits. The loader sets `numeral_type = 'cardinal'` on the second column of `numeral.lst` (`1 one first`).
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Word frequency per language.
 - **Adds back:** New numeral spellings per language, as `NUMWORD` entries.
 
@@ -145,13 +146,12 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 Generate path: **D** canonicalise → **D** split → **NN** tokenize and tag → **NN** structure permute
 (same-role substitution of a `NUM` / `NUMWORD` leaf) → **NN** `numeral/<lang>`, `<typo>`
-`<numeral.cardinal>`, trie-constrained decode of the leaf → **D** reassemble → **D** merge → **D**
-dedupe → **D** existence check ([lexicon](../lexicon.md): registered or unregistered) → emit.
+`<numeral.cardinal>`, trie-constrained decode of the leaf → **D** reassemble → **D** merge → **D** dedupe, registry-identity filter → **D** existence check ([lexicon](../lexicon.md): registered or unregistered) → **NN** intent head → **D** emit.
 
 Detect path: **D** canonicalise → **D** split → **NN** tokenize and tag → **NN** `numeral/<lang>`,
 `<correct>`, on each numeral leaf through the numeral trie → **NN** class editor, `<correct>`, beam
-over the protected-name trie → **D** backstop: numerals-to-digits key plus ANN retrieval → **NN**
-forward check, `<typo>` → **NN** intent head → **D** score / merge → **D** apply-policy → **D**
+over the protected-name trie → **D** numerals-to-digits key ∥ **NN** ANN retrieval (backstop) → **NN**
+forward check, `<typo>` → **D** tree diff → **NN** intent head → **D** score / merge → **D** apply-policy → **D**
 emit.
 
 ## Detection
@@ -166,7 +166,7 @@ the trie column matched.
 
 Evidence: target, each swapped leaf with its role and table entry (`7 ↔ seven`, language `en`),
 direction, correction and forward log-probs, which path found it (beam or key), intent score,
-resolved model id.
+resolved model id. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`seven → 7`, token level).
 
 ## Evaluation
 

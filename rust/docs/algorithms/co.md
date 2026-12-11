@@ -104,8 +104,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `CORE`, `WORD` and `AFFIX_*` spans, so an omission is located by role.
 - **Slot:** Open.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Rank and download gap of the matched target.
 - **Adds back:** Confirmed squats as existence entries.
 
@@ -142,7 +141,7 @@ generated variants carry a registered / unregistered flag from it. The forward c
 (leaf, role, position, dropped character), and both log-probs. If the dropped character was one
 of a doubled pair, the evidence says so: that is the most accidental-looking case. An omission
 in a long, rarely typed name rates lower than one in a short, often typed name; the intent head
-learns that from popularity in `Context`.
+learns that from popularity in `Context`. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`ss → s`, character level).
 
 ## Evaluation
 

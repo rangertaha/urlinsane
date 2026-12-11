@@ -7,8 +7,9 @@
 - **Rust kind:** `misspelling.vowel`.
 - **Intent prior:** accidental.
 - **Classes:** all word-bearing classes: `Domain`, `Package`, `Repository`, `ContainerImage`,
-  `Username`, `Email`, `Entity`.
-
+  `Username`, `Email`, and brand and organisation names (class `Unclassed`).
+- **Network:** lexical expert `misspelling/<lang>`, leaf level, masked to the language's vowels,
+  both directions, `_multi` fallback.
 ## What it captures
 
 One vowel written as another: `google` → `gaogle`, `example` → `ixample`, `definite` → `definate`,
@@ -118,8 +119,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `WORD` per language and the language's vowel inventory; `CORE`.
 - **Slot:** Open, masked to the language's vowels.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Word frequency per language.
 - **Adds back:** Confirmed squats as existence entries.
 
@@ -141,13 +141,12 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 Generate path: **D** canonicalise → **D** split → **NN** tokenize and tag
 ([tokenizer](../tokenizer.md)) → **NN** structure permute (selects `WORD` / `CORE` leaves) → **D**
 resolve `(misspelling, lang)` → **D** build vowel mask → **NN** `misspelling/<lang>`, `<typo>`
-`<misspelling.vowel>`, masked decode on each selected leaf → **D** reassemble → **D** merge → **D**
-dedupe → **D** existence check ([lexicon](../lexicon.md): registered or unregistered) → emit.
+`<misspelling.vowel>`, masked decode on each selected leaf → **D** reassemble → **D** merge → **D** dedupe, registry-identity filter → **D** existence check ([lexicon](../lexicon.md): registered or unregistered) → **NN** intent head → **D** emit.
 
 Detect path: **D** canonicalise → **D** split → **NN** tokenize and tag → **NN**
 `misspelling/<lang>`, `<correct>`, beam over the protected-name trie → **D** vowel-only diff check
-on each hit → **D** backstop (ANN retrieval) → **NN** forward check, `<typo>` `<misspelling.vowel>`
-→ **NN** intent head with metadata → **D** score / merge → **D** apply-policy → **D** emit.
+on each hit → **NN** backstop (ANN retrieval) → **NN** forward check, `<typo>` `<misspelling.vowel>`
+→ **D** tree diff → **NN** intent head with metadata → **D** score / merge → **D** apply-policy → **D** emit.
 
 ## Detection
 
@@ -157,7 +156,7 @@ exact structural key for this kind. The forward check separates the plausible (`
 `P(observed | target)`) from the uniform-but-rare (`indupendent`).
 
 Evidence: target, the changed token and its role, positions and vowel pairs (`e → a` at 8), single
-or systematic swap, correction and forward log-probs, language, resolved model id.
+or systematic swap, correction and forward log-probs, language, resolved model id. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`ent → ant`, character level).
 
 ## Evaluation
 

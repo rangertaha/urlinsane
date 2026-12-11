@@ -9,6 +9,7 @@
 | Rust kind | `structure.dot_omit` |
 | Intent prior | accidental-leaning |
 | Classes | `Domain` (whole host), `Email` (local part), `Package` (npm, PyPI, Go module paths, Maven), `Repository` (repo name) |
+| Network | trunk parse heads (gap head) + class editor, structure level (merge two labels); no expert. Both directions. |
 
 A `.` is dropped from a gap, which joins the two tokens around it. The teacher drops one dot at a
 time and then all of them at once.
@@ -106,8 +107,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `SUBDOMAIN` (especially `www`), `SUFFIX`, `WORD`.
 - **Slot:** Open, over gaps.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Existence of the merged registrable name.
 - **Adds back:** Confirmed `www`-merge squats as `DOMAIN` entries.
 
@@ -134,7 +134,7 @@ new suffix is not in the PSL or root zone) → `registry-canonicalise` (D) → `
 (D: [lexicon](../lexicon.md) lookup, registered or not) → `intent` (**NN**) → `emit` (D).
 
 Detect: `canonicalise` (D) → `split` (D) → `tokenize + tag` (**NN**) → `correct` (**NN**, editor,
-protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retrieve` (D) → `merge` (D) →
+protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retrieve` (**NN**) → `merge` (D) →
 `forward-check` (**NN**, typo) → `align` (**NN**) → `tree-diff` (D) → `equivalence` (D) → `intent`
 (**NN**) → `metadata` (D) → `apply-policy` (D) → `emit` (D).
 
@@ -150,7 +150,7 @@ scores the omission in the typo direction.
 Evidence: `kind` (every hypothesis), the gap diff, the tree diff, correction and forward log-probs,
 registry identities and `canonical_equal`, and for `Domain` both registrable domains,
 `registrable_changed`, `attacker_ownable`, and the PSL boundary the dot sat on (`prefix`, `suffix`,
-`interior`). A candidate whose registry identity equals the target's is the target.
+`interior`). A candidate whose registry identity equals the target's is the target. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (a `.` dropped between two labels, structure level).
 
 ## Evaluation
 

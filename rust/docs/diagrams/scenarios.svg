@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img"
-     aria-label="One generic confusable-name engine of urlinsane-rs with four declarative scenario bundles layered on top: supply-chain (flagship), domain and brand protection, username monitoring, and gated credential hygiene. Each bundle supplies classes, data sources, context features, task, policy and a gold set; the engine is shared and unchanged.">
+     aria-label="One generic confusable-name engine of urlinsane-rs with four declarative scenario definitions layered on top: supply-chain (flagship), domain and brand protection, username monitoring, and gated credential hygiene. Each definition supplies classes, data sources, context features, task, policy and a gold set; the engine is shared and unchanged.">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -32,11 +32,11 @@
     </marker>
   </defs>
 
-  <text class="title" x="30" y="32">One generic engine, many scenario bundles</text>
-  <text class="s" x="30" y="52">A scenario is declarative config — classes, data sources, context features, task, policy, gold set — not a fork of the engine.</text>
+  <text class="title" x="30" y="32">One generic engine, many scenario definitions</text>
+  <text class="s" x="30" y="52">A scenario is declarative config — classes, data sources, context features, task, policy, gold set, capabilities — not a fork of the engine.</text>
 
   <!-- ============ SCENARIO BUNDLES (top row) ============ -->
-  <text class="tag" x="30" y="86">SCENARIO BUNDLES (declarative)</text>
+  <text class="tag" x="30" y="86">SCENARIO DEFINITIONS (declarative)</text>
 
   <!-- supply-chain (flagship) -->
   <rect class="bundle" x="30" y="98" width="212" height="150" rx="8"/>
@@ -55,7 +55,7 @@
   <text class="s" x="280" y="138">protection</text>
   <rect class="slot" x="280" y="148" width="184" height="88" rx="4"/>
   <text class="s" x="288" y="164">classes: Domain · Email ·</text>
-  <text class="s" x="288" y="178">Entity</text>
+  <text class="s" x="288" y="178">Unclassed</text>
   <text class="s" x="288" y="194">sources: whois · DNS · zones</text>
   <text class="s" x="288" y="210">task: generate + detect</text>
   <text class="s" x="288" y="226">policy: pre-register / block</text>
@@ -88,7 +88,7 @@
   <path class="config" d="M372,248 L372,322"/>
   <path class="config" d="M608,248 L608,322"/>
   <path class="config" d="M834,248 L834,322"/>
-  <text class="lbl-data" x="360" y="290">--scenario &lt;name&gt; selects a bundle · adds config (+ maybe a collector)</text>
+  <text class="lbl-data" x="360" y="290">--scenario &lt;name&gt; selects a definition · adds config (+ maybe a collector)</text>
 
   <!-- ============ GENERIC ENGINE (base) ============ -->
   <rect class="engine" x="30" y="324" width="900" height="130" rx="10"/>
@@ -102,12 +102,12 @@
   <rect class="slot" x="30" y="478" width="900" height="64" rx="8"/>
   <text class="t" x="46" y="502">What a Scenario supplies</text>
   <text class="s" x="46" y="522">classes (which string classes) · data sources (collectors) · context features · task (generate / detect / predict) ·</text>
-  <text class="s" x="46" y="538">policy (thresholds, severities, allowlists, --fail-on — tunable without retraining) · gold set (frozen promotion gate)</text>
+  <text class="s" x="46" y="538">policy (thresholds, severities, allowlists, --fail-on — tunable without retraining) · gold set (frozen promotion gate) · capabilities</text>
 
   <!-- legend -->
   <g>
     <rect class="bundle" x="30" y="562" width="22" height="14" rx="3"/>
-    <text class="s" x="58" y="573">scenario bundle</text>
+    <text class="s" x="58" y="573">scenario definition</text>
     <rect class="gated" x="190" y="562" width="22" height="14" rx="3"/>
     <text class="s" x="218" y="573">gated (capability)</text>
     <rect class="engine" x="360" y="562" width="22" height="14" rx="3"/>

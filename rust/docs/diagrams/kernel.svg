@@ -89,7 +89,7 @@
   <!-- Scenario -->
   <rect class="node" x="235" y="540" width="130" height="48" rx="8"/>
   <text class="nlabel" x="300" y="562" text-anchor="middle">Scenario</text>
-  <text class="s" x="300" y="579" text-anchor="middle">declarative bundle</text>
+  <text class="s" x="300" y="579" text-anchor="middle">declarative definition</text>
 
   <!-- Backend (data/IO) -->
   <rect class="data" x="555" y="540" width="130" height="48" rx="8"/>

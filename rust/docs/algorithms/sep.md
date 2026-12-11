@@ -9,6 +9,7 @@
 | Rust kind | `structure.separator` |
 | Intent prior | intentional-leaning |
 | Classes | `Package`, `Repository`, `Username`, `ContainerImage`, `CiAction`. Not `Domain`: `_` is not a hostname character, and dot/hyphen swaps there are [dhs](dhs.md). |
+| Network | trunk parse heads (gap head) + class editor, structure level (relabel every edge separator); no expert. Both directions. |
 
 The name's word tokens are rejoined with a different separator. The teacher splits on `-`, `_` and
 `.`, then rejoins all tokens with each of `-`, `_`, `.` and the empty string, dropping the
@@ -114,9 +115,8 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `WORD` and `CORE`, and the registry of the name.
 - **Slot:** Open, over gaps.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
-- **Facts used:** Each registry's canonicalisation rule (PyPI PEP 503, crates `-`/`_`), held as facts on the registry.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
+- **Facts used:** Each registry's canonicalisation rule (PyPI PEP 503, crates `-`/`_`), held on its `registry` record ([data.md](../data.md#schema--tables-and-relations)).
 - **Adds back:** Confirmed squats as existence entries.
 
 ## Training data
@@ -142,7 +142,7 @@ identity equals the target's; collapse equal variants) → `registry-rules` (D: 
 
 Detect: `canonicalise` (D) → `split` (D) → `equivalence` (D) → `tokenize + tag` (**NN**) →
 `correct` (**NN**, editor, protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) →
-`ANN retrieve` (D) → `merge` (D) → `forward-check` (**NN**, typo) → `align` (**NN**) → `tree-diff`
+`ANN retrieve` (**NN**) → `merge` (D) → `forward-check` (**NN**, typo) → `align` (**NN**) → `tree-diff`
 (D) → `intent` (**NN**) → `metadata` (D) → `apply-policy` (D) → `emit` (D).
 
 ## Detection
@@ -157,7 +157,7 @@ Evidence: `kind` (all hypotheses), the per-gap ops, the tree diff naming **which
 separator sits between**, both raw names and registry identities, `canonical_equal`,
 `registry_blocks_new`, `exists`, the registry convention per gap, and correction and forward
 log-probs. In SARIF these go in `properties`, so a reviewer sees why `my_lib` was cleared while
-`mylib` was not.
+`mylib` was not. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (`_` → `-` on npm, structure level, or the keystroke pattern `Shift+[-] → [-]`).
 
 ## Evaluation
 

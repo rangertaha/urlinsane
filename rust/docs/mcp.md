@@ -8,8 +8,14 @@ without ever touching the `urlinsane` client.
 
 The server is built on **`rmcp` 3.x** (targeting the MCP spec dated 2026-07-28) and is **hosted
 in the `urlinsaned` daemon**. Transport is **stdio**, with **streamable HTTP available as a
-feature**. Because it lives in the daemon, every tool resolves against the same store, models and
+feature**. Over stdio the agent launches `urlinsane mcp`, a thin bridge that forwards to the daemon
+over its local socket, so the agent runs as the local user and the daemon stays long-running. Because it lives in the daemon, every tool resolves against the same store, models and
 scenario the rest of the system uses.
+
+Each MCP client authenticates like any API client ([deployment.md](deployment.md#the-daemon--urlinsaned)):
+over stdio as the local user who started it, over HTTP with a token. Its identity's grants decide
+which tools it sees: USE tools need `use`; TEACH tools need `teach`; `train` and `evaluate` need
+`train`; `promote` needs `promote`, which agents do not hold by default.
 
 ## USE tools
 
@@ -17,10 +23,10 @@ Read-only and generative calls that *consume* the engine:
 
 | Tool | Purpose |
 | --- | --- |
-| `scan_manifest` | parse a manifest/lockfile and detect over the dependency tree |
+| `scan_manifest` | parse a manifest/lockfile, passed as content (never a path on the daemon's host), and detect over the dependency tree |
 | `check_dependency` | one `registry:name` against the protected set |
-| `generate` | likely variants of a name; or, given a task `description` and an ecosystem instead of a name, the names LLMs are likely to hallucinate for it (generative kinds), each marked `registered` or `unregistered` |
-| `predict` | next variants from a name's history (temporal) |
+| `generate` | likely variants of a name; or, given a task `description` and an ecosystem instead of a name, the names LLMs are likely to hallucinate for it (generative kinds), each marked `registered` or `unregistered`. Generative listing is a capability of the scenario, and its unregistered results go only to that scenario's users, since a list of unregistered hallucinations is also a target list ([coverage.md](coverage.md#new-channels)) |
+| `predict` | next variants from a name's history (temporal); the `Credential` class only with its capability and an authorisation acknowledgement |
 | `correct` | likely intended names for an observed name, each with its kind (open, or against the protected set) |
 | `parse` | the name tree: tokens, part-of-string roles and structure |
 | `score` | both directions' log-probs for a given pair |
@@ -28,8 +34,16 @@ Read-only and generative calls that *consume* the engine:
 | `explain` | the structured evidence behind a finding, as a tree diff |
 | `similar` | vector search for near-duplicate / confusable names |
 | `analyze` | run a saved analysis query, including `coverage` (the class × kind × resource matrix, filterable by class, channel or resource, with the Go baseline as a column) and `performance` (latency and throughput per task, operator and bundle) |
+| `patterns` | browse or search the pattern library: the ranked correct → incorrect fragments at a level (char, keystroke, chord, token, structure, identity) and scope (class, registry, language, layout, OS, program), with counts and the pairs that back them ([Overview](overview.md#the-organising-idea-correct--incorrect-permutations)) |
+| `keystrokes` | for a name and a layout: the most likely intended keystroke sequence, the ranked typos each with its incorrect keystroke sequence and the pattern that explains it, and the typo risk per position; for an observed typo, the likely correct keystrokes ([keyboard.md](keyboard.md#keystroke-sequences-and-incorrectcorrect-patterns)) |
+| `typo_risk` | how mistypable a name is, per layout: the probability mass of its likely slips, and which positions carry it. Useful when choosing a new name, or ranking which protected names to watch most closely |
+| `shortcuts` | for an action, OS, layout and program: the correct chord and its risky neighbour chords, ranked, each with the action it triggers and a destructive flag from the scenario's policy; for an observed chord, the likely intended chord; for a whole keymap, a collision report of chords easy to mistype into a destructive one. A user's own keymap is private scenario data ([keyboard.md](keyboard.md#shortcuts-chord-typos-and-suggestions)) |
 | `kinds` | list the kind catalogue: each kind's channel, level, expert, classes, teachers and status (`experimental`, `active`, `retired`) |
 | `list_models` | enumerate available models and their cards |
+
+The private-name rules under **No bulk reads** below apply to these tools too: `similar`,
+`correct` against the protected set and `check_dependency` return protected or private-registry
+names only to callers that hold the scenario's read capability.
 
 ## Components and performance tools
 
@@ -51,14 +65,25 @@ An agent can run one part of the engine alone and measure it
 These tools follow the same rules as the rest:
 
 - **Capability-gated.** A component is callable only if the active scenario holds its capability.
-  The `Credential` module is not callable unless granted.
-- **Read-only.** No training and no store writes, except the `run` and `bench` records they produce.
-- **Bounded.** Each call has limits on time, input size and batch size, and calls are rate-limited.
+  Capabilities come from the scenario the daemon is configured with and the caller's grants, never
+  from a call's arguments. The `Credential` module is not callable unless granted, and its runs
+  record no inputs and no captures.
+- **Read-only.** No training and no store writes, except the `run` and `bench` records they produce
+  and the gated feedback `review_output` records.
+- **Bounded.** Each call has limits on time, input size, batch size, beam width and output size,
+  the `exhaustive` option is off, and calls are rate-limited. `benchmark` runs as a queued job with
+  a per-caller concurrency limit.
+- **No bulk reads.** A lexicon lookup answers for the names supplied, and a trie decode or open
+  `correct` returns at most its result limit. No tool lists a trie or a lexicon view, and the
+  protected set and private-registry names are returned only to callers that hold the scenario's
+  read capability.
 - **Explicit about models.** A call runs against a pinned bundle, or against the live models only
   when chosen explicitly.
 - **Captured only when asked.** Node inputs and outputs may hold user inputs, so they are captured
-  only on request (`capture: true`) or by sampling, can be stored hashed, and have a retention
-  limit. `inspect` on a run without capture returns timings and counts only.
+  only on request (`capture: true`) or by sampling, are stored HMAC-hashed when hashed, and have a
+  retention limit. `inspect` on a run without capture returns timings and counts only, and
+  `replay` of a run without capture needs the caller to supply the inputs, which are checked
+  against the run's input hash ([performance.md](performance.md#reviewing-inputs-and-outputs)).
 
 The CLI equivalents are `urlinsane exec <component>`, `urlinsane bench`, `urlinsane replay`,
 `urlinsane inspect <run> [--node <id>]`, `urlinsane diff <runA> <runB>`, and `--profile` and
@@ -73,17 +98,17 @@ Calls that *feed* the learning loop:
 | `teach_example` | submit a labelled variant/target example |
 | `teach_parse` | correct a name tree: boundaries, roles or attachments |
 | `propose` | propose a lexicon entry, role, labelling rule, split grammar or **kind** (reviewed before it applies) |
-| `review_queue` | fetch the names the tokenizer is least sure of, ordered by impact |
+| `review_queue` | fetch the names the tokenizer is least sure of, ordered by impact; scoped to the scenario, and only to its reviewers |
 | `feedback` | accept or reject a specific finding |
 | `train` | build a training set (a query) and train a candidate |
 | `train_status` | progress of a training job |
 | `evaluate` | run a candidate against held-out and gold-set data |
-| `promote` | publish a passing candidate as a new immutable bundle |
+| `promote` | publish a passing candidate as a new immutable bundle (needs the `promote` grant) |
 
 ## Resources
 
 The server exposes **model cards** as MCP resources: each card names the model's
-`(layer, name, lang-or-layout, class, version)`, the training-set query, and the hash of the data
+`(layer, name, resource, class, version)`, the training-set query, and the hash of the data
 it was trained on — so an agent can inspect provenance before trusting or promoting a model.
 
 It also exposes the **kind catalogue** (one resource per kind row) and the **coverage matrix** (one
@@ -93,7 +118,7 @@ teaches.
 ## Proposing a new kind
 
 An agent can propose a kind with `propose`: a `kind` row (channel, level, op, roles, intent prior,
-expert or constraint query or identity field, classes) plus example pairs. The path is the same as
+expert or constraint query, or identity field and confirm query, classes) plus example pairs. The path is the same as
 for any other proposal:
 
 1. A person approves the proposal. The row is added with status **`experimental`**.

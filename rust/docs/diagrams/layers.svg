@@ -30,8 +30,8 @@
   <g>
     <rect class="band" x="150" y="560" width="620" height="48" rx="6"/>
     <text class="tag" x="40" y="588">L0</text>
-    <text class="t" x="166" y="582">Teacher (Go)</text>
-    <text class="s" x="166" y="600">datasets corpus exporter → JSON-lines corpus (outside the Rust code)</text>
+    <text class="t" x="166" y="582">Teachers</text>
+    <text class="s" x="166" y="600">Go · simulators · attacks · LLM · … → JSON-lines pairs (Go via its datasets corpus exporter)</text>
 
     <rect class="band" x="150" y="504" width="620" height="48" rx="6"/>
     <text class="tag" x="40" y="532">L0b</text>
@@ -51,12 +51,12 @@
     <rect class="band" x="150" y="336" width="620" height="48" rx="6"/>
     <text class="tag" x="40" y="364">L3</text>
     <text class="t" x="166" y="358">Lexical experts</text>
-    <text class="s" x="166" y="376">keyboard/layout · misspelling/lang · phonetic/lang · numeral/lang · visual/script · _multi</text>
+    <text class="s" x="166" y="376">keyboard · touch · misspelling · phonetic · voice · numeral · semantic · visual · ocr · translit · _multi</text>
 
     <rect class="band" x="150" y="280" width="620" height="48" rx="6"/>
     <text class="tag" x="40" y="308">L4</text>
     <text class="t" x="166" y="302">Classes: trunk+heads · editor · vocab tries</text>
-    <text class="s" x="166" y="320">Package · Repository · ContainerImage · CiAction · Domain · … · Entity</text>
+    <text class="s" x="166" y="320">Package · Repository · ContainerImage · CiAction · Domain · … · Unclassed</text>
 
     <rect class="band" x="150" y="224" width="620" height="48" rx="6"/>
     <text class="tag" x="40" y="252">L5</text>
@@ -76,7 +76,7 @@
 
   <!-- dependency arrow: higher depends on lower -->
   <path class="arrow" d="M120,120 L120,600"/>
-  <text class="s" x="60" y="350" transform="rotate(-90 60 350)">depends on ↓</text>
+  <text class="s" x="112" y="350" transform="rotate(-90 112 350)" text-anchor="middle">depends on ↓</text>
 
   <!-- kernel spine beside L1..L5 -->
   <rect class="kernel" x="784" y="224" width="86" height="384" rx="8"/>

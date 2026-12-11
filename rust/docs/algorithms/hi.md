@@ -9,6 +9,7 @@
 | Rust kind | `structure.hyphen_insert` |
 | Intent prior | intentional-leaning |
 | Classes | `Domain` (within a label), `Package` (npm, PyPI, crates.io, Go module paths), `Repository`, `Username` (GitHub-style handles), `ContainerImage`, `CiAction` |
+| Network | trunk parse heads (gap head) + class editor, structure level (add a `-` edge); no expert. Both directions. |
 
 A `-` appears in a gap that had no separator. The teacher inserts at every position, edges
 included. That is a uniform proposal set; the networks learn which gaps matter.
@@ -112,8 +113,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `WORD` and `CORE`, so a hyphen lands at a word boundary.
 - **Slot:** Open, over gaps.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Registry naming rules (whether `-` is allowed, and how it canonicalises).
 - **Adds back:** Confirmed squats as existence entries.
 
@@ -140,7 +140,7 @@ identity) → `exists` (D: [lexicon](../lexicon.md) lookup, registered or not) �
 `emit` (D).
 
 Detect: `canonicalise` (D) → `split` (D) → `tokenize + tag` (**NN**) → `correct` (**NN**, editor,
-protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retrieve` (D) → `merge` (D) →
+protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retrieve` (**NN**) → `merge` (D) →
 `forward-check` (**NN**, typo) → `align` (**NN**) → `tree-diff` (D) → `equivalence` (D) → `intent`
 (**NN**) → `metadata` (D) → `apply-policy` (D) → `emit` (D).
 
@@ -153,7 +153,7 @@ the intentional shape; off-boundary looks more like a slip, or an unrelated name
 
 Evidence: `kind`, the gap diff, the tree diff naming the parts the hyphen sits between, `on_boundary`
 with its probability, correction and forward log-probs, registry identities and `canonical_equal`,
-and `registry_blocks_new` where the registry blocks punctuation-only collisions (npm, PyPI).
+and `registry_blocks_new` where the registry blocks punctuation-only collisions (npm, PyPI). The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (a `-` inserted at a word boundary, structure level).
 
 ## Evaluation
 

@@ -41,7 +41,7 @@
   </defs>
 
   <text class="title" x="30" y="32">urlinsane-rs — the editor</text>
-  <text class="s" x="30" y="52">One encoder–decoder per class generates edit scripts on a name tree or entity record, in either direction. Neural in blue · masks and tries in green · control tokens in accent.</text>
+  <text class="s" x="30" y="52">A class family's encoder–decoder generates edit scripts on a name tree or entity record, either direction. Neural in blue · masks and tries in green · control tokens in accent.</text>
 
   <!-- ===== Row 1: encoder → decoder → output ===== -->
   <rect class="band" x="20" y="70" width="1060" height="300" rx="10"/>
@@ -169,7 +169,7 @@
   <rect class="nn" x="867" y="626" width="198" height="54" rx="8"/>
   <text class="labn" x="881" y="648">numeral/&lt;lang&gt;</text>
   <text class="k" x="881" y="666">numeral.* (trie)</text>
-  <text class="k" x="35" y="704">Same shape and both directions; (expert, lang | layout | script) resolves to a specific model or the shared _multi fallback.</text>
+  <text class="k" x="35" y="704">Same shape and both directions; (expert, lang | layout | script) resolves to the channel's shared model plus a resource adapter, or the shared model alone (_multi).</text>
 
   <!-- ===== Row 4: uses ===== -->
   <text class="h" x="30" y="740">One editor, five uses</text>

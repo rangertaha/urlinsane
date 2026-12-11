@@ -13,7 +13,10 @@ The kernel is the execution spine. It holds six responsibilities and nothing dom
 - **Registry** — modules self-register at start-up under the trait and capability they implement, so
   the planner can find them by what they *do*, not by name.
 - **Planner** — compiles each request into a dataflow **DAG** of typed operators, choosing batch
-  sizes, beam widths and each kind's share of the sample budget from a measured cost model.
+  sizes and parallel fan-out from a measured cost model; at run time the cost model changes only
+  those. Settings that change results (beam widths, the sample-budget split across kinds) are
+  pinned in the bundle, and the cost model can only propose new values for the next promote, so a
+  pinned bundle gives the same output on any machine.
 - **Scheduler** — executes that DAG in topological order, with parallel fan-out and a barrier
   between stages. It opens a span per node, writes the run record, checks each operator's declared
   contracts, and feeds measured costs back to the planner ([performance.md](performance.md)).
@@ -24,26 +27,31 @@ The kernel is the execution spine. It holds six responsibilities and nothing dom
   module by capability** (this is the Go operators' idea, carried across as the one concept worth
   keeping).
 - **Capabilities** — capability grants are the **security boundary**: a module is only reachable
-  when the active scenario holds the capability that selects it.
+  when the active scenario and the caller's grants both hold the capability that selects it
+  ([decisions](decisions.md) #34).
 - **Lifecycle** — the run lifecycle: set-up, execution, tear-down, and the recorded stages of the
   training/collection loop.
 
 The kernel depends on nothing concrete. It carries only the core types (`Class`, `Context`,
-`NameTree`, `Edit`, `Variant`), the module traits, and the one audited **canonicalisation** step applied before both
-store and detect so the two cannot drift. It has no heavy dependencies.
+`NameTree`, `Entity`, `Edit`, `Kind`, `Variant`, `Pair`, `Pattern`), the module traits, and the one audited **canonicalisation** step applied before both
+store and detect so the two cannot drift. Canonicalisation emits, with the name, a record of every
+fold it applied (zero-width characters, bidi controls, case, NFKC). That record travels to the
+judge stage as evidence, so a name that only equals a protected name after a fold is never
+silently dropped as an exact match. It has no heavy dependencies.
 
 ## The module traits
 
 Every module implements **`Operator`**, the base trait: a node the planner can place in a DAG,
 which consumes typed inputs and emits typed records. The concrete module kinds specialise it:
 
-- **`Expert`** (L3) — a lexical expert editor for leaf edits (keyboard, misspelling, phonetic,
-  numeral, visual); `edit(leaf, direction, kind, &Context) -> Vec<Edit>`.
+- **`Expert`** (L3) — a lexical expert editor for leaf edits (keyboard, touch, voice, OCR,
+  transliteration, semantic, misspelling, phonetic, numeral, visual), conditioned on its resource;
+  `edit(leaf, direction, kind, &Context) -> Vec<Edit>`.
 - **`ModelType`** (L2) — a neural architecture on `burn`: the encoder (trunk + heads) or the editor.
   These are the neural operators.
 - **`Collector`** (L5b) — a data source; `collect(&Context) -> Stream<Record>`.
 - **`Store`** (L1) — persistence over SurrealDB: names, the variant graph, scans/findings, vectors.
-- **`Scenario`** — a declarative bundle of classes, data sources, context features, task and policy.
+- **`Scenario`** — a declarative scenario definition: classes, data sources, context features, task, policy and gold set.
 - **`Reporter`** — output rendering: text, JSON lines, SARIF.
 - **`Transport`** — the wire: gRPC, HTTP+JSON, MCP.
 - **`Backend`** — where a request runs: a remote daemon or a pinned offline bundle.
@@ -66,17 +74,18 @@ Each node is one of two kinds:
 - a **neural (ANN) operator** — an inference step: tokenize·tag·parse, the editor (structure or
   leaf level, typo or correct), a lexical expert, the confusability embedding, the intent head, or
   ANN (approximate-nearest-neighbour) retrieval over embeddings; or
-- a **deterministic data-orchestration operator** — canonicalise, split, trie build and lookup,
-  exact structural keys, reassemble, identity filter, merge, dedupe, tree diff, apply-policy, emit.
+- a **deterministic data-orchestration operator** — canonicalise, split, build entity, drop exact,
+  trie build and lookup, exact structural keys, hallucination-set lookup, pattern match, reassemble,
+  identity filter, fact check, merge, dedupe, tree diff, apply-policy, emit.
 
 The split is the point: neural nodes are drawn in the `--neural` role and data nodes in `--data`,
 because mixing learned inference with deterministic orchestration in one schedulable graph is what
 the engine is. Every plan has the same three stages (see
 [architecture.md](architecture.md#one-pipeline-for-every-task)): **parse → edit → judge**. The detect
-path wires: canonicalise → split → drop exact and allowlisted names → tokenize·tag·parse →
-(fan-out) correction beam over the
-protected-name trie ∥ ANN retrieval + exact keys → merge targets → typo forward check + intent head →
-tree diff → apply-policy → emit.
+path wires: canonicalise → split → build entity → (fan-out) identity edits + fact check on every
+name ∥ hallucination-set lookup ∥ [drop exact and allowlisted names → tokenize·tag·parse →
+(fan-out) correction beam over the protected-name trie ∥ ANN retrieval + exact keys → merge targets
+→ typo forward check + intent head → tree diff + pattern match] → apply-policy → emit.
 
 **Operators never mutate shared state.** Each consumes its inputs and emits typed records on the
 bus. That discipline is what makes the hybrid safe to parallelise and to cache: two nodes with no
@@ -88,7 +97,8 @@ training data, never an architectural reference.
 ## Capability grants as the security boundary
 
 Dispatch by capability is also the security model. A module is invoked only when the active
-scenario **holds the capability** that selects it. Sensitive modules — for example the gated
+scenario **holds the capability** that selects it and the authenticated caller is granted it
+([decisions](decisions.md) #34). Sensitive modules — for example the gated
 `Credential` application — live in their own crate with their own store namespace and are absent
 from the default supply-chain build; they become reachable only under a scenario that grants the
 capability. Policy (thresholds, severities, allowlists, `--fail-on`) is declarative and separate
@@ -98,4 +108,4 @@ from both models and the kernel, so it is tunable and auditable without retraini
 
 - [architecture](architecture.md) — the L0–L6 layers as module dependency order and the crate layout.
 - [networks](networks.md) — the L2 neural operators, tensor shapes and `Context` conditioning.
-- [scenarios](scenarios.md) — the generic engine and the `Scenario` bundles built on it.
+- [scenarios](scenarios.md) — the generic engine and the `Scenario` definitions built on it.

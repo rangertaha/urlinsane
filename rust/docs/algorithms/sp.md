@@ -7,8 +7,9 @@
 - **Rust kind:** `misspelling.number`.
 - **Intent prior:** mixed.
 - **Classes:** `Package` and `Repository` first (where singular/plural siblings are common and
-  dangerous), then `Domain`, `ContainerImage`, `Username`, `Entity`.
-
+  dangerous), then `Domain`, `ContainerImage`, `Username`, and brand and organisation names (class `Unclassed`).
+- **Network:** lexical expert `misspelling/<lang>`, leaf level, both directions, `_multi`
+  fallback.
 ## What it captures
 
 A word in the name switched between singular and plural: `request` ↔ `requests`, `util` ↔ `utils`,
@@ -111,8 +112,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `WORD` per language, and the `inflection` relation between singular and plural `WORD` entries; `CORE`.
 - **Slot:** Open; the `misspelling/<lang>` expert generates.
-- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
-  unregistered. A correction to a name that does not exist is discarded.
+- **Existence check:** against the class's existence role ([existence by class](../lexicon.md#existence-by-class)); a correction to a name that does not exist is discarded.
 - **Facts used:** Whether both forms exist as `PACKAGE` entries, since sibling packages like `request`/`requests` are common.
 - **Adds back:** Nothing new; existence results update the facts of the two forms.
 
@@ -137,27 +137,27 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 Generate path: **D** canonicalise → **D** split → **NN** tokenize and tag → **NN** structure permute
 (tag tree; selects the `WORD` leaves to edit) → **NN** `misspelling/<lang>` number classifier →
-**NN** `<typo>` `<misspelling.number>` on countable leaves → **D** reassemble → **D** merge → **D**
-dedupe → **D** existence check ([lexicon](../lexicon.md): registered or unregistered) → emit.
+**NN** `<typo>` `<misspelling.number>` on countable leaves → **D** reassemble → **D** merge → **D** dedupe, registry-identity filter → **D** existence check ([lexicon](../lexicon.md): registered or unregistered) → **NN** intent head → **D** emit.
 
 Detect path: **D** canonicalise → **D** split → **NN** tokenize and tag → **NN**
-`misspelling/<lang>`, `<correct>`, beam over the protected-name trie → **D** backstop (ANN
+`misspelling/<lang>`, `<correct>`, beam over the protected-name trie → **NN** backstop (ANN
 retrieval) → **NN** forward check, `<typo>` `<misspelling.number>` → **D** registry metadata join
-(age, maintainers, downloads of both names) → **NN** intent head → **D** score / merge → **D**
+(age, maintainers, downloads of both names) → **D** tree diff → **NN** intent head → **D** score / merge → **D**
 apply-policy → **D** emit.
 
 ## Detection
 
 The correction beam turns `python-dateutils` into `(python-dateutil, misspelling.number, log-prob)`,
 and the forward check confirms the pair are two numbers of one word. That part is reliable; the
-backstop is ANN retrieval, plus the token-bag key when the inflected word is one of several tokens.
+backstop is ANN retrieval; this kind has no exact structural key (the token-bag key does not
+match, because the inflected token itself differs).
 The finding's weight comes from the **intent head** reading the metadata: a plural published last
 week by a new maintainer, with an install script, next to a popular singular, scores high; two
 decade-old siblings with separate communities score low and normally fall below policy thresholds.
 
 Evidence: target, the inflected word with its two forms and its token role, number labels,
 correction and forward log-probs, the metadata comparison, intent score, language, resolved model
-id.
+id. The evidence cites the matching [pattern](../networks.md#the-core-types) when one exists (a plural `-s` on the last word, token level).
 
 ## Evaluation
 

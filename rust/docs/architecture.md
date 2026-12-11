@@ -13,9 +13,11 @@ Every task runs the same three stages over the same two types, the **name tree**
 
 ```
 PARSE                         EDIT                               JUDGE
-canonicalise (D)              structure edits (NN, editor)       reassemble (D)
-split (D)              →      leaf edits (NN, editor + experts)  →  identity filter (D)
-tokenize·tag·parse (NN)       typo | correct · open | trie       score · intent (NN) · policy (D)
+canonicalise (D)              identity edits (NN, editor)        reassemble (D)
+split (D)              →      structure edits (NN, editor)    →  identity filter (D)
+tokenize·tag·parse (NN)       leaf edits (NN, editor + experts)  fact checks (D)
+entity record (D)             typo | correct · open | trie       score · intent (NN) · policy (D)
+pattern match (D)             pattern rules (D)                  tree diff · pattern evidence (D)
 ```
 
 The tasks differ only in their direction and their targets:
@@ -28,7 +30,10 @@ The tasks differ only in their direction and their targets:
 | `predict` | typo over a history of edit scripts | open | rank |
 | `explain` | none (tree diff of a pair) | — | evidence |
 | `generate --from <description>` | generative | open | lexicon existence → unregistered names first |
-| `detect` (identity) | identity edits on the entity | lexicon facts | existence and fact checks |
+| `detect` (identity) | identity edits on the entity, including exact matches | constrained to entity-field values in the lexicon | existence and fact checks |
+| `keystrokes` | typo, or correct for an observed typo (keyboard expert + class editor) | open | rank, with keystroke sequences, patterns and per-position risk |
+| `shortcuts` | typo (mis-chords), or correct for an observed chord | open over `(key, modifier set)` chords | keymap lookup → action per chord → policy (destructive flag) |
+| `patterns` | none | — | a query over the `pattern` table |
 | `analyze coverage` | none | — | the coverage matrix |
 | `train` | both | teacher forcing | loss |
 
@@ -42,7 +47,8 @@ This is the unification: the services are configurations of one pipeline, not se
 Read the stack bottom-to-top. Each layer may use the layers below it and the kernel; it may
 never reach upward.
 
-- **L0 — Teacher (Go).** The Go version of urlinsane is the teacher, and nothing else of Go
+- **L0 — Teachers.** Many sources of correct/incorrect pairs ([data.md](data.md#l0--teachers)); the
+  first is the Go version of urlinsane, and nothing else of Go
   is carried over. A `datasets corpus` exporter calls the Go variant generators directly and
   writes a JSON-lines training corpus. It runs outside the Rust code and changes no Go
   behaviour.
@@ -57,13 +63,18 @@ never reach upward.
 - **L3 — Lexical experts.** Small editors for leaf edits that depend on a resource:
   `keyboard/<layout>`, `touch/<layout>`, `misspelling/<lang>`, `phonetic/<lang>`,
   `voice/<lang>`, `numeral/<lang>`, `semantic/<lang>`, `visual/<script>`, `ocr/<script>` and
-  `translit/<from>-<to>`, each with a `_multi` fallback. One per channel in the
-  [coverage model](coverage.md#new-channels).
+  `translit/<from>-<to>`. One shared model per resource-dependent channel in the
+  [coverage model](coverage.md#new-channels), conditioned on its resource; a key resolves to that
+  model plus a small per-resource adapter where one is trained, else to the shared model alone
+  (the `_multi` fallback). The other channels run on the class editor.
 - **L4 — Classes.** Per string class (`Package`, `Repository`, `ContainerImage`, `CiAction`,
-  `Domain`, `Username`, `Email`, … `Entity`): one trunk with parse, confusability, alignment and
-  intent heads; one editor; the class vocabularies (tries); and per-registry rules.
+  `Domain`, `Username`, `Email`, … `Unclassed`): a trunk with parse, confusability, alignment and
+  intent heads and an editor, each shared by the class's family and conditioned on the class, plus
+  a per-class adapter where one is trained ([decisions](decisions.md) #30); the class vocabularies
+  (tries); and per-registry rules.
 - **L5 — Services.** Configurations of the one pipeline: `generate`, `detect`, `correct`,
-  `predict`, `explain`, `scan`, `watch`, `train`, `evaluate`, `promote`, `analyze`, `similar`.
+  `predict`, `explain`, `scan`, `watch`, `train`, `evaluate`, `promote`, `analyze`, `similar`,
+  `keystrokes`, `shortcuts`, `patterns`.
 - **L5b — Orchestration.** Collectors, scheduler, job queue and the lifecycle pipeline
   (collect → ingest → train → evaluate → promote).
 - **L6 — Interfaces.** The daemon, the client, MCP and the offline bundle, selected per
@@ -80,7 +91,7 @@ rust/
 ├── crates/
 │   ├── kernel/                 registry · planner · scheduler (DAG) · bus · capabilities · lifecycle
 │   │                           · Operator/module traits · core types (Class, Context, NameTree,
-│   │                             Edit, Variant)
+│   │                             Entity, Edit, Kind, Variant, Pair, Pattern)
 │   │                           · canonicalisation — no heavy deps
 │   ├── nn/          (L2)       burn: encoder (trunk + heads), editor, trie-constrained decoding,
 │   │                           training
@@ -89,7 +100,8 @@ rust/
 │   ├── engine/      (L3–L5)    parse · edit · judge stages; lexical experts; class models and
 │   │                           vocabularies; services as pipeline configurations — generic over
 │   │                           Scenario
-│   ├── scenarios/              built-in bundles: supply-chain, domains, usernames, credential (gated)
+│   ├── scenarios/              built-in scenario definitions: supply-chain, domains, usernames, credential (gated)
+│   ├── credential/  (L4)       the gated Credential class; own store namespace; not in the default build
 │   ├── proto/                  client↔daemon API types + Backend trait (remote | bundle)
 │   ├── daemon/                 urlinsaned
 │   ├── cli/                    urlinsane (thin client)
@@ -120,9 +132,11 @@ Two binaries ship:
 
 - **`urlinsaned`** — the daemon. It hosts the store, models, collectors and the learning
   loop, serves the `proto` API and MCP, and runs the scheduler.
-- **`urlinsane`** — the thin client. `scan`, `check`, `generate`, `predict`, `parse`, `analyze`,
-  `watch`; `--scenario` picks the scenario and `--backend daemon://… | bundle:<path>` picks
-  where it runs. Admin verbs proxy to the daemon.
+- **`urlinsane`** — the thin client. `scan`, `check`, `generate`, `correct`, `explain`,
+  `similar`, `predict`, `parse`, `analyze`, `watch`, `keystrokes`, `shortcuts`, `patterns`, and `mcp` (a stdio
+  bridge that an agent launches, forwarding to the daemon's local socket); `--scenario` picks the scenario definition
+  and `--backend daemon://… | bundle:<path>` picks where it runs. Admin verbs (`train`,
+  `evaluate`, `promote`, …) proxy to the daemon.
 
 "urlinsane-rs" is the project, not a binary name.
 
