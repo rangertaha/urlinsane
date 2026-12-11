@@ -125,6 +125,18 @@ func canonRepo(raw string) (string, error) {
 	if len(parts) < 3 {
 		return "", fmt.Errorf("repo %q is not host/owner/name", raw)
 	}
+	if scheme {
+		// Under a scheme the host may carry a port —
+		// ssh://git@github.com:22/acme/tool.git is a common clone URL — and a
+		// port is no part of the repository's identity. Left on, canonHost
+		// refuses the ":", the repo rule fails, and detection falls through to
+		// scanning the forge's own domain instead of the repo that was asked for.
+		if i := strings.LastIndex(parts[0], ":"); i >= 0 {
+			if _, err := strconv.Atoi(parts[0][i+1:]); err == nil {
+				parts[0] = parts[0][:i]
+			}
+		}
+	}
 	host, err := canonHost(parts[0])
 	if err != nil {
 		return "", err
