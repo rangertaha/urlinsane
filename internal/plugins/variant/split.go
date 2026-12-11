@@ -68,7 +68,7 @@ func DefaultSplit(nodeType, key string) Parts {
 		if core == "" {
 			return wholeKey(key)
 		}
-		return Parts{Prefix: prefix, Core: core, Suffix: suffix, join: JoinDomain}
+		return Parts{Prefix: prefix, Core: core, Suffix: suffix, join: joinVariedDomain}
 	case TypeEmail:
 		// Vary the local part only. The domain half of an email is reached
 		// structurally as its own domain node and is varied there, by the same
@@ -97,6 +97,21 @@ func DefaultSplit(nodeType, key string) Parts {
 		return Parts{Prefix: host + "/", Core: path, join: joinQualified}
 	}
 	return wholeKey(key)
+}
+
+// joinVariedDomain is JoinDomain for a core an algorithm produced.
+//
+// JoinDomain trims a stray edge dot so that hand-assembled parts join cleanly.
+// Applied to a generated core, that trim rewrites the variant into a different
+// one: bit-flipping the "n" of amazon yields "amazo.", trimmed to "amazo.com" --
+// a character omission, recorded as a bit flip. A core whose edge is a dot names
+// no label of its own, so it is dropped (the empty result is skipped by Exec)
+// rather than repaired into another algorithm's finding.
+func joinVariedDomain(prefix, core, suffix string) string {
+	if c := strings.TrimSpace(core); strings.HasPrefix(c, ".") || strings.HasSuffix(c, ".") {
+		return ""
+	}
+	return JoinDomain(prefix, core, suffix)
 }
 
 func wholeKey(key string) Parts {
