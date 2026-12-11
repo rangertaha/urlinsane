@@ -351,18 +351,27 @@ func TestBudgetDeclinesToLedger(t *testing.T) {
 }
 
 func TestRoundCapIsReported(t *testing.T) {
+	// Every round admits a node the next round can expand, so the frontier is
+	// never exhausted and the cap is what stops it. (An operator re-asserting
+	// its own prop is no such case: it cannot outrank itself, the value holds,
+	// the read-set is unchanged, and the run has genuinely converged.)
 	g, _ := seeded(t)
 	n := 0
-	churn := &fakeOp{
-		id: "churn", ver: 1, trig: onDomain(Reads{Fields: []string{"rank"}}),
-		emits: Effects{Props: []string{"rank"}},
+	chain := &fakeOp{
+		id: "chain", ver: 1,
+		trig:  Trigger{On: Selector{Caps: []Capability{Nameable, Observed}}},
+		emits: Effects{Nodes: []string{"ip"}, Rels: []string{"RESOLVES_TO"}},
 		fn: func(v View) (Delta, Outcome) {
 			n++
-			ref := v.Ref()
-			return Delta{Props: []PropSet{{Node: &ref, Field: "rank", Value: Int(int64(n))}}}, OK()
+			return Delta{Edges: []EdgeRef{{
+				From: v.Ref(), Rel: "RESOLVES_TO", To: NodeRef{Type: "ip", Key: fmt.Sprintf("10.0.0.%d", n)},
+			}}}, OK()
 		},
 	}
-	s := run(t, g, []Operator{churn}, Limits{MaxRounds: 2, Revisions: 100})
+	s := run(t, g, []Operator{chain}, Limits{MaxRounds: 2})
+	if left := len(s.eligible()); left == 0 {
+		t.Fatal("setup: no work left at the cap, so the cap did not bind")
+	}
 	if s.Rounds > 2 {
 		t.Fatalf("ran %d rounds, cap was 2", s.Rounds)
 	}

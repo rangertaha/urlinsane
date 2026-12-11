@@ -173,17 +173,20 @@ func (s *Scheduler) Run(ctx context.Context) error {
 		if ctx.Err() != nil {
 			return nil
 		}
+		// Eligibility is decided before the cap is consulted. A run that
+		// converges exactly at the cap has nothing left to do, and reporting it
+		// as truncated would mark a complete scan PARTIAL -- the one claim §8
+		// says a report must never make falsely.
+		work := s.eligible()
+		if len(work) == 0 {
+			return nil
+		}
 		if s.round >= s.lim.MaxRounds {
 			s.g.noteStoppedEarly(ReasonRoundCap, Provenance{Operator: "engine", Round: s.round})
 			return nil
 		}
 		s.round++
 		s.Rounds = s.round
-
-		work := s.eligible()
-		if len(work) == 0 {
-			return nil
-		}
 		results := s.dispatch(ctx, work)
 		s.applyAll(work, results)
 		s.barrier()
