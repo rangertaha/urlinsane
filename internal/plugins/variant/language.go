@@ -4,6 +4,9 @@
 package variant
 
 import (
+	"strings"
+	"unicode"
+
 	"github.com/rangertaha/urlinsane/pkg/kb"
 )
 
@@ -20,7 +23,7 @@ func OverKeyboards(boards []*kb.Layout, fn func(string, Adjacency) []string) Gen
 	adjs := make([]Adjacency, 0, len(boards))
 	for _, b := range boards {
 		if b != nil {
-			adjs = append(adjs, b.Adjacent)
+			adjs = append(adjs, typable(b.Adjacent))
 		}
 	}
 	return func(name string) []string {
@@ -40,6 +43,27 @@ func OverLanguages(langs []Language, fn func(Language, string) []string) Generat
 		var out []string
 		for _, l := range selected {
 			out = append(out, fn(l, name)...)
+		}
+		return out
+	}
+}
+
+// typable drops the neighbours a name cannot contain.
+//
+// kb models the physical board, and on it the space bar really is next to the
+// bottom letter row (docs/KB.md). That is right for geometry and wrong for a
+// generator: no domain label, handle, package or repo name holds whitespace, so
+// substituting, inserting or doubling one produced "lo by" and "lob y" from
+// "lobby" -- candidates refused at best, and admitted as package or email nodes
+// that cannot exist at worst. Control characters go for the same reason.
+func typable(adj Adjacency) Adjacency {
+	return func(char string) []string {
+		all := adj(char)
+		out := all[:0:0]
+		for _, n := range all {
+			if strings.IndexFunc(n, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) < 0 {
+				out = append(out, n)
+			}
 		}
 		return out
 	}
