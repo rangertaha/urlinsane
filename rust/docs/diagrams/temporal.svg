@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 500" role="img"
+     aria-label="The temporal model: a timeline of a name's variant history feeds an autoregressive sequence model that predicts the next likely variants with probabilities, branching to a supply-chain application and a gated credential application.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .t{ font-size:13px; font-weight:600; text-anchor:middle; }
+    .s{ font-size:11px; fill:var(--muted); text-anchor:middle; }
+    .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; }
+    .title{ font-size:18px; font-weight:700; }
+    .neural{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .io{ fill:var(--band); stroke:var(--edge); stroke-width:1.5; }
+    .gated{ fill:var(--surface); stroke:var(--accent); stroke-width:2; stroke-dasharray:6 4; }
+    .edge{ stroke:var(--edge); stroke-width:1.6; marker-end:url(#a); fill:none; }
+    .axis{ stroke:var(--muted); stroke-width:1.2; marker-end:url(#a); fill:none; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="34">Temporal variant prediction — history to next variants</text>
+  <text class="s" x="30" y="56" text-anchor="start">given how a name has drifted, predict where it drifts next</text>
+
+  <!-- timeline chips -->
+  <rect class="io" x="60" y="86" width="90" height="40" rx="8"/>
+  <text class="mono" x="105" y="111" text-anchor="middle">tool</text>
+  <rect class="io" x="220" y="86" width="90" height="40" rx="8"/>
+  <text class="mono" x="265" y="111" text-anchor="middle">tool2</text>
+  <rect class="io" x="380" y="86" width="104" height="40" rx="8"/>
+  <text class="mono" x="432" y="111" text-anchor="middle">tool-ng</text>
+  <rect class="io" x="554" y="86" width="140" height="40" rx="8"/>
+  <text class="mono" x="624" y="111" text-anchor="middle">tool-official</text>
+
+  <path class="edge" d="M150,106 L220,106"/>
+  <path class="edge" d="M310,106 L380,106"/>
+  <path class="edge" d="M484,106 L554,106"/>
+
+  <!-- time axis -->
+  <path class="axis" d="M60,146 L760,146"/>
+  <text class="s" x="760" y="140" text-anchor="end">variant history over time</text>
+
+  <!-- history feeds the model -->
+  <path class="edge" d="M490,152 C490,180 490,196 490,214"/>
+
+  <!-- sequence model (neural) -->
+  <rect class="neural" x="360" y="214" width="260" height="66" rx="8"/>
+  <text class="t" x="490" y="240">autoregressive sequence model</text>
+  <text class="s" x="490" y="258">P(next variant | history)</text>
+  <text class="s" x="490" y="272">neural</text>
+
+  <!-- model -> predictions -->
+  <path class="edge" d="M620,247 L700,247"/>
+
+  <!-- predictions -->
+  <rect class="io" x="700" y="204" width="260" height="92" rx="8"/>
+  <text class="t" x="830" y="226">predicted next variants</text>
+  <text class="mono" x="722" y="250" text-anchor="start">tool-cli</text>
+  <text class="mono" x="938" y="250" text-anchor="end">0.41</text>
+  <text class="mono" x="722" y="270" text-anchor="start">tool2-js</text>
+  <text class="mono" x="938" y="270" text-anchor="end">0.22</text>
+  <text class="mono" x="722" y="290" text-anchor="start">tool-ng2</text>
+  <text class="mono" x="938" y="290" text-anchor="end">0.13</text>
+
+  <!-- branches -->
+  <path class="edge" d="M790,296 C690,340 560,350 450,378"/>   <!-- -> supply-chain -->
+  <path class="edge" d="M860,296 C870,330 850,350 820,378"/>   <!-- -> credential -->
+
+  <!-- supply-chain application (data) -->
+  <rect class="data" x="150" y="380" width="360" height="80" rx="8"/>
+  <text class="t" x="330" y="408">supply-chain: pre-register / pre-block drift</text>
+  <text class="s" x="330" y="428">register or block the names a flagged or taken-down</text>
+  <text class="s" x="330" y="443">package is most likely to drift to next</text>
+
+  <!-- credential application (gated) -->
+  <rect class="gated" x="620" y="380" width="360" height="80" rx="8"/>
+  <text class="t" x="800" y="406" fill="var(--accent)">credential (gated, scoped)</text>
+  <text class="s" x="800" y="426">kernel capability · operator-held password ·</text>
+  <text class="s" x="800" y="441">explicit authorisation · never a named individual</text>
+  <text class="s" x="645" y="397" text-anchor="start" fill="var(--accent)">GATED</text>
+</svg>

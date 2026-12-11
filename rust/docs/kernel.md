@@ -1,0 +1,91 @@
+# The microkernel
+
+urlinsane-rs is built as a **microkernel**. A small, stable kernel owns only mechanism; everything
+concrete — every algorithm, model, store, collector and interface — is a **module** behind a kernel
+trait. Extending the system adds a module; it never touches the kernel.
+
+![Kernel and modules](diagrams/kernel.svg)
+
+## What the kernel owns
+
+The kernel is the execution spine. It holds six responsibilities and nothing domain-specific:
+
+- **Registry** — modules self-register at start-up under the trait and capability they implement, so
+  the planner can find them by what they *do*, not by name.
+- **Planner** — compiles each request into a dataflow **DAG** of typed operators.
+- **Scheduler** — executes that DAG in topological order, with parallel fan-out and a barrier
+  between stages.
+- **Bus** — the typed channel that carries records between operators and **dispatches each node to a
+  module by capability** (this is the Go operators' idea, carried across as the one concept worth
+  keeping).
+- **Capabilities** — capability grants are the **security boundary**: a module is only reachable
+  when the active scenario holds the capability that selects it.
+- **Lifecycle** — the run lifecycle: set-up, execution, tear-down, and the recorded stages of the
+  training/collection loop.
+
+The kernel depends on nothing concrete. It carries only the core types (`Class`, `Context`,
+`Variant`), the module traits, and the one audited **canonicalisation** step applied before both
+store and detect so the two cannot drift. It has no heavy dependencies.
+
+## The module traits
+
+Every module implements **`Operator`**, the base trait: a node the planner can place in a DAG,
+which consumes typed inputs and emits typed records. The concrete module kinds specialise it:
+
+- **`Algorithm`** (L3) — a confusable-generation skill with its own networks (keyboard, phonetic,
+  misspelling, visual); `propose(span, &Context) -> Vec<Rewrite>`.
+- **`ModelType`** (L2) — a neural architecture on `burn` (confusability encoder, seq2seq, edit-op
+  tagger, char LM, sequence). These are the neural operators.
+- **`Collector`** (L5b) — a data source; `collect(&Context) -> Stream<Record>`.
+- **`Store`** (L1) — persistence over SurrealDB: names, the variant graph, scans/findings, vectors.
+- **`Scenario`** — a declarative bundle of classes, data sources, context features, task and policy.
+- **`Reporter`** — output rendering: text, JSON lines, SARIF.
+- **`Transport`** — the wire: gRPC, HTTP+JSON, MCP.
+- **`Backend`** — where a request runs: a remote daemon or a pinned offline bundle.
+
+Modules **compile in and self-register** (dynamic loading is a later option). The crate graph
+enforces the dependency rule — modules depend only on `kernel` and on lower-layer modules — so the
+layering is structural, not a review convention.
+
+## The hybrid ANN+DAG execution model
+
+The engine is **not a fixed pipeline**. The planner compiles **every** request — `generate`,
+`detect`, `predict`, a training stage — into a DAG of typed operators, and the scheduler runs it in
+topological order with parallel fan-out and a stage barrier. The requests differ only in which
+operators the planner wires together.
+
+![Hybrid ANN+DAG execution](diagrams/execution.svg)
+
+Each node is one of two kinds:
+
+- a **neural (ANN) operator** — an inference step: the confusability encoder, a class seq2seq, the
+  intent head, or ANN (approximate-nearest-neighbour) retrieval over embeddings; or
+- a **deterministic data-orchestration operator** — canonicalise, split, retrieve-candidates,
+  merge, dedupe, score, apply-policy, emit.
+
+The split is the point: neural nodes are drawn in the `--neural` role and data nodes in `--data`,
+because mixing learned inference with deterministic orchestration in one schedulable graph is what
+the engine is. The detect path above wires: canonicalise → split → encode → ANN retrieval →
+(fan-out to) score + intent head → merge → apply-policy → emit.
+
+**Operators never mutate shared state.** Each consumes its inputs and emits typed records on the
+bus. That discipline is what makes the hybrid safe to parallelise and to cache: two nodes with no
+dependency edge can run at once, and a node's output is a pure function of its inputs. This design
+inherits the Go graph engine's scheduling idea, but re-cast as a **neural/symbolic hybrid** rather
+than a graph of pure rule functions — the Go version remains only the L0 teacher that generates
+training data, never an architectural reference.
+
+## Capability grants as the security boundary
+
+Dispatch by capability is also the security model. A module is invoked only when the active
+scenario **holds the capability** that selects it. Sensitive modules — for example the gated
+`Credential` application — live in their own crate with their own store namespace and are absent
+from the default supply-chain build; they become reachable only under a scenario that grants the
+capability. Policy (thresholds, severities, allowlists, `--fail-on`) is declarative and separate
+from both models and the kernel, so it is tunable and auditable without retraining.
+
+## See also
+
+- [architecture](architecture.md) — the L0–L6 layers as module dependency order and the crate layout.
+- [networks](networks.md) — the L2 neural operators, tensor shapes and `Context` conditioning.
+- [scenarios](scenarios.md) — the generic engine and the `Scenario` bundles built on it.

@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" role="img"
+     aria-label="End-to-end data flow through the urlinsane-rs engine: a request enters, the kernel compiles it to a DAG of neural and data operators across the layers, the store feeds context and retrieval, and a result leaves.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .t{ font-size:13px; } .s{ font-size:11px; fill:var(--muted); }
+    .title{ font-size:18px; font-weight:700; }
+    .lane{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .n{ fill:var(--surface); stroke:var(--neural); stroke-width:2; rx:7; }
+    .d{ fill:var(--surface); stroke:var(--data); stroke-width:2; rx:7; }
+    .k{ fill:none; stroke:var(--accent); stroke-width:2; stroke-dasharray:4 4; }
+    .flow{ stroke:var(--edge); stroke-width:1.6; marker-end:url(#a); fill:none; }
+    .feed{ stroke:var(--accent); stroke-width:1.4; stroke-dasharray:5 4; marker-end:url(#b); fill:none; }
+    .nlab{ font-size:11px; font-weight:600; fill:var(--neural); }
+    .dlab{ font-size:11px; font-weight:600; fill:var(--data); }
+    .art{ font-size:10.5px; fill:var(--accent); font-style:italic; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+  </defs>
+
+  <text class="title" x="24" y="32">How data flows through the engine (a detect request, end to end)</text>
+
+  <!-- ingress -->
+  <rect class="d" x="24" y="70" width="150" height="70" rx="7"/>
+  <text class="t" x="34" y="98">Request in</text>
+  <text class="s" x="34" y="116">urlinsane client</text>
+  <text class="s" x="34" y="130">or MCP agent</text>
+
+  <!-- backend/proto -->
+  <rect class="d" x="24" y="170" width="150" height="56" rx="7"/>
+  <text class="t" x="34" y="194">Backend / proto</text>
+  <text class="s" x="34" y="212">daemon  |  bundle</text>
+
+  <!-- kernel planner -->
+  <rect class="k" x="210" y="62" width="150" height="180" rx="10"/>
+  <text class="t" x="222" y="84" fill="var(--accent)">Kernel</text>
+  <text class="s" x="222" y="104">planner compiles</text>
+  <text class="s" x="222" y="120">the request into</text>
+  <text class="s" x="222" y="136">a DAG, scheduler</text>
+  <text class="s" x="222" y="152">dispatches each</text>
+  <text class="s" x="222" y="168">node by capability</text>
+  <text class="s" x="222" y="196">over the bus;</text>
+  <text class="s" x="222" y="212">operators never</text>
+  <text class="s" x="222" y="228">mutate state</text>
+
+  <!-- DAG of operators (the plan) -->
+  <text class="s" x="400" y="58">compiled DAG of operators  (neural = ANN inference,  data = deterministic)</text>
+
+  <!-- row of operator nodes -->
+  <rect class="d" x="400" y="70" width="104" height="46"/>
+  <text class="dlab" x="412" y="92">canonicalise</text>
+  <text class="s" x="412" y="108">+ split</text>
+
+  <rect class="n" x="524" y="70" width="104" height="46"/>
+  <text class="nlab" x="536" y="92">encode</text>
+  <text class="s" x="536" y="108">confusability</text>
+
+  <rect class="n" x="648" y="70" width="114" height="46"/>
+  <text class="nlab" x="660" y="92">ANN retrieval</text>
+  <text class="s" x="660" y="108">candidate targets</text>
+
+  <!-- fan-out -->
+  <rect class="n" x="648" y="146" width="114" height="46"/>
+  <text class="nlab" x="660" y="168">score</text>
+  <text class="s" x="660" y="184">P(dep|target,ctx)</text>
+
+  <rect class="n" x="648" y="212" width="114" height="46"/>
+  <text class="nlab" x="660" y="234">intent head</text>
+  <text class="s" x="660" y="250">accidental vs not</text>
+
+  <rect class="d" x="786" y="146" width="104" height="46"/>
+  <text class="dlab" x="798" y="168">merge +</text>
+  <text class="s" x="798" y="184">metadata signals</text>
+
+  <rect class="d" x="786" y="212" width="104" height="46"/>
+  <text class="dlab" x="798" y="234">apply-policy</text>
+  <text class="s" x="798" y="250">thresholds</text>
+
+  <!-- egress -->
+  <rect class="d" x="786" y="70" width="104" height="46"/>
+  <text class="dlab" x="798" y="92">emit</text>
+  <text class="s" x="798" y="108">finding → SARIF</text>
+
+  <!-- store lane -->
+  <rect class="lane" x="400" y="300" width="490" height="88" rx="8"/>
+  <text class="t" x="414" y="324">L1 Store (SurrealDB)</text>
+  <text class="s" x="414" y="344">protected targets &amp; metadata · name embeddings (vector index) · variant graph · findings</text>
+  <text class="s" x="414" y="364">feeds Context + candidate retrieval into the plan; receives the finding; a signal records the decision</text>
+
+  <!-- primary flow arrows -->
+  <path class="flow" d="M174,105 L210,120"/>
+  <path class="flow" d="M174,198 L210,170"/>
+  <path class="flow" d="M360,96 L400,93"/>
+  <path class="flow" d="M504,93 L524,93"/>
+  <path class="flow" d="M628,93 L648,93"/>
+  <!-- retrieval fan-out to score & intent -->
+  <path class="flow" d="M705,116 L705,146"/>
+  <path class="flow" d="M705,116 C705,150 705,180 705,212"/>
+  <!-- score/intent to merge/policy -->
+  <path class="flow" d="M762,169 L786,169"/>
+  <path class="flow" d="M762,235 L786,235"/>
+  <path class="flow" d="M838,212 L838,192"/>
+  <!-- merge to emit -->
+  <path class="flow" d="M838,146 L838,116"/>
+
+  <!-- store feeds and receives -->
+  <path class="feed" d="M640,300 C600,250 600,150 648,118"/>
+  <text class="art" x="516" y="250">context + candidates</text>
+  <path class="flow" d="M838,258 C860,290 820,300 800,300"/>
+  <text class="art" x="610" y="298">finding + signal →</text>
+
+  <!-- artifact labels along the top flow -->
+  <text class="art" x="372" y="134">"reqbuests"</text>
+  <text class="art" x="505" y="134">canon.</text>
+  <text class="art" x="560" y="64">vector</text>
+
+  <!-- legend -->
+  <rect class="n" x="24" y="470" width="22" height="16"/>
+  <text class="s" x="54" y="483">neural (ANN) operator</text>
+  <rect class="d" x="220" y="470" width="22" height="16"/>
+  <text class="s" x="250" y="483">data-orchestration operator</text>
+  <path class="feed" d="M470,478 L510,478"/>
+  <text class="s" x="518" y="483">store feed / audit signal</text>
+  <path class="flow" d="M690,478 L730,478"/>
+  <text class="s" x="738" y="483">data flow</text>
+</svg>

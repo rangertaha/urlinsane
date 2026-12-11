@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 400" role="img"
+     aria-label="How an L4 Package class model composes L3 algorithm networks plus Context, with a resolver mapping (algo, lang or layout) to a specific network or the shared _multi fallback, outputs ranked by the char LM.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .title{ font-size:18px; font-weight:700; }
+    .s{ font-size:12px; fill:var(--muted); }
+    .io{ fill:var(--surface); stroke:var(--muted); stroke-width:1.5; }
+    .nn{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .nnd{ fill:var(--surface); stroke:var(--neural); stroke-width:2; stroke-dasharray:5 4; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .ctx{ fill:var(--surface); stroke:var(--accent); stroke-width:1.5; }
+    .lab{ font-size:12px; font-weight:600; text-anchor:middle; }
+    .labn{ fill:var(--neural); }
+    .labd{ fill:var(--data); }
+    .labi{ fill:var(--ink); }
+    .labc{ fill:var(--accent); }
+    .m{ font-size:11px; text-anchor:middle; fill:var(--muted); }
+    .ml{ font-size:11px; fill:var(--muted); }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .carrow{ stroke:var(--accent); stroke-width:1.5; marker-end:url(#ca); fill:none; stroke-dasharray:4 3; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+    <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="30">urlinsane-rs — model composition (L4 class model over L3 algorithm networks)</text>
+  <text class="s" x="30" y="50">Neural nets (L3 algorithm nets · L4 class model · char LM) in blue · resolver / merge / rank data operators in green · Context in accent.</text>
+
+  <!-- Input -->
+  <rect class="io" x="30" y="96" width="150" height="56" rx="6"/>
+  <text class="lab labi" x="105" y="120">Package name</text>
+  <text class="m" x="105" y="138">+ span to vary</text>
+
+  <!-- Context -->
+  <rect class="ctx" x="30" y="188" width="150" height="62" rx="6"/>
+  <text class="lab labc" x="105" y="210">Context</text>
+  <text class="m" x="105" y="226">registry · target emb</text>
+  <text class="m" x="105" y="240">deps · language / script</text>
+
+  <!-- Resolver -->
+  <rect class="data" x="212" y="96" width="178" height="186" rx="6"/>
+  <text class="lab labd" x="301" y="118">Resolver (data)</text>
+  <text class="m" x="301" y="136">(algo, lang | layout)</text>
+  <text class="m" x="301" y="151">→ specific network</text>
+  <text class="m" x="301" y="166">or shared _multi</text>
+  <text class="ml" x="228" y="196">keyboard/azerty  ✓</text>
+  <text class="ml" x="228" y="214">phonetic/de      ✓</text>
+  <text class="ml" x="228" y="232">phonetic/xx → _multi</text>
+  <text class="ml" x="228" y="250">misspelling/fr   ✓</text>
+  <text class="ml" x="228" y="268">visual (per-script)</text>
+
+  <!-- Algorithm networks (L3) -->
+  <text class="s" x="421" y="88">L3 algorithm networks</text>
+  <rect class="nn" x="421" y="94" width="178" height="38" rx="6"/>
+  <text class="lab labn" x="510" y="117">keyboard / &lt;layout&gt;</text>
+  <rect class="nn" x="421" y="140" width="178" height="38" rx="6"/>
+  <text class="lab labn" x="510" y="163">phonetic / &lt;lang&gt;</text>
+  <rect class="nn" x="421" y="186" width="178" height="38" rx="6"/>
+  <text class="lab labn" x="510" y="209">misspelling / &lt;lang&gt;</text>
+  <rect class="nn" x="421" y="232" width="178" height="38" rx="6"/>
+  <text class="lab labn" x="510" y="255">visual (homoglyph)</text>
+  <rect class="nnd" x="421" y="286" width="178" height="34" rx="6"/>
+  <text class="lab labn" x="510" y="307">shared _multi fallback</text>
+
+  <!-- Class model (L4) -->
+  <rect class="nn" x="631" y="110" width="178" height="160" rx="6"/>
+  <text class="lab labn" x="720" y="132">Package class model</text>
+  <text class="m" x="720" y="150">composes L3 proposals</text>
+  <text class="m" x="720" y="166">+ own seq2seq / edit-op</text>
+  <text class="m" x="720" y="188">per-registry rules:</text>
+  <text class="m" x="720" y="204">npm scopes · PyPI 503</text>
+  <text class="m" x="720" y="220">Go paths · Maven g:a</text>
+  <text class="m" x="720" y="244">weights at</text>
+  <text class="m" x="720" y="258">models/class/package</text>
+
+  <!-- Merge / rank / output -->
+  <rect class="data" x="841" y="96" width="150" height="46" rx="6"/>
+  <text class="lab labd" x="916" y="116">merge + dedupe</text>
+  <text class="m" x="916" y="132">(data)</text>
+  <rect class="nn" x="841" y="170" width="150" height="46" rx="6"/>
+  <text class="lab labn" x="916" y="190">rank by char LM</text>
+  <text class="m" x="916" y="206">plausibility</text>
+  <rect class="io" x="841" y="244" width="150" height="46" rx="6"/>
+  <text class="lab labi" x="916" y="264">top-N variants</text>
+  <text class="m" x="916" y="280">+ proposals / edits</text>
+
+  <!-- Arrows -->
+  <path class="arrow" d="M180,124 L208,150"/>
+  <path class="arrow" d="M390,150 L417,150"/>
+  <path class="arrow" d="M390,170 L417,200"/>
+  <path class="arrow" d="M390,190 L417,250"/>
+  <path class="arrow" d="M390,230 L417,300"/>
+
+  <!-- algo nets -> class model -->
+  <path class="arrow" d="M599,113 L627,160"/>
+  <path class="arrow" d="M599,159 L627,178"/>
+  <path class="arrow" d="M599,205 L627,196"/>
+  <path class="arrow" d="M599,251 L627,214"/>
+  <path class="arrow" d="M599,303 L627,232"/>
+
+  <!-- class model -> merge -> rank -> output -->
+  <path class="arrow" d="M809,150 L837,125"/>
+  <path class="arrow" d="M916,142 L916,168"/>
+  <path class="arrow" d="M916,216 L916,242"/>
+
+  <!-- Context conditions resolver, L3 and L4 -->
+  <path class="carrow" d="M180,206 L208,190"/>
+  <path class="carrow" d="M110,250 L110,300 L417,310 L419,305"/>
+  <path class="carrow" d="M150,250 L150,330 L720,332 L722,272"/>
+  <text class="m" x="430" y="328">Context conditions the resolver, every L3 network and the L4 class model</text>
+</svg>

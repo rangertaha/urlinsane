@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" role="img"
+     aria-label="The urlinsane-rs microkernel at the centre with modules plugged in around it and a request dispatched by capability.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .t{ font-size:15px; } .s{ font-size:12px; fill:var(--muted); }
+    .tag{ font-size:12px; font-weight:600; fill:var(--muted); }
+    .title{ font-size:18px; font-weight:700; }
+    .node{ fill:var(--surface); stroke:var(--edge); stroke-width:1.5; }
+    .neural{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .kernel{ fill:var(--band); stroke:var(--accent); stroke-width:2; stroke-dasharray:4 4; }
+    .plug{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .req{ stroke:var(--accent); stroke-width:2.2; marker-end:url(#ar); fill:none; }
+    .nlabel{ font-size:13px; font-weight:600; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="34">urlinsane-rs — microkernel and plugged-in modules</text>
+
+  <!-- KERNEL (centre) -->
+  <rect class="kernel" x="340" y="235" width="240" height="180" rx="10"/>
+  <text class="tag" x="356" y="258" fill="var(--accent)">KERNEL</text>
+  <text class="s" x="356" y="282">registry</text>
+  <text class="s" x="356" y="302">planner</text>
+  <text class="s" x="356" y="322">scheduler</text>
+  <text class="s" x="470" y="282">bus</text>
+  <text class="s" x="470" y="302">capabilities</text>
+  <text class="s" x="470" y="322">lifecycle</text>
+  <text class="s" x="356" y="358">compiles a request into a hybrid</text>
+  <text class="s" x="356" y="376">ANN+DAG plan and dispatches</text>
+  <text class="s" x="356" y="394">each node to a module by capability</text>
+
+  <!-- plug connectors (module <-> kernel) -->
+  <path class="plug" d="M250,118 L338,232"/>
+  <path class="plug" d="M672,118 L582,232"/>
+  <path class="plug" d="M175,260 L338,290"/>
+  <path class="plug" d="M745,260 L582,290"/>
+  <path class="plug" d="M175,400 L338,360"/>
+  <path class="plug" d="M745,400 L582,360"/>
+  <path class="plug" d="M300,540 L380,418"/>
+  <path class="plug" d="M620,540 L540,418"/>
+
+  <!-- modules around the kernel -->
+  <!-- Algorithm (has its own networks) -->
+  <rect class="neural" x="120" y="70" width="130" height="48" rx="8"/>
+  <text class="nlabel" x="185" y="92" text-anchor="middle">Algorithm</text>
+  <text class="s" x="185" y="109" text-anchor="middle">L3 · own networks</text>
+
+  <!-- ModelType (neural) -->
+  <rect class="neural" x="670" y="70" width="130" height="48" rx="8"/>
+  <text class="nlabel" x="735" y="92" text-anchor="middle">ModelType</text>
+  <text class="s" x="735" y="109" text-anchor="middle">L2 · neural (ANN)</text>
+
+  <!-- Collector (data/IO) -->
+  <rect class="data" x="45" y="236" width="130" height="48" rx="8"/>
+  <text class="nlabel" x="110" y="258" text-anchor="middle">Collector</text>
+  <text class="s" x="110" y="275" text-anchor="middle">L5b · sources</text>
+
+  <!-- Reporter (data/IO) -->
+  <rect class="data" x="745" y="236" width="130" height="48" rx="8"/>
+  <text class="nlabel" x="810" y="258" text-anchor="middle">Reporter</text>
+  <text class="s" x="810" y="275" text-anchor="middle">text · JSON · SARIF</text>
+
+  <!-- Store (data/IO) -->
+  <rect class="data" x="45" y="376" width="130" height="48" rx="8"/>
+  <text class="nlabel" x="110" y="398" text-anchor="middle">Store</text>
+  <text class="s" x="110" y="415" text-anchor="middle">L1 · SurrealDB</text>
+
+  <!-- Transport (data/IO) -->
+  <rect class="data" x="745" y="376" width="130" height="48" rx="8"/>
+  <text class="nlabel" x="810" y="398" text-anchor="middle">Transport</text>
+  <text class="s" x="810" y="415" text-anchor="middle">gRPC · HTTP · MCP</text>
+
+  <!-- Scenario -->
+  <rect class="node" x="235" y="540" width="130" height="48" rx="8"/>
+  <text class="nlabel" x="300" y="562" text-anchor="middle">Scenario</text>
+  <text class="s" x="300" y="579" text-anchor="middle">declarative bundle</text>
+
+  <!-- Backend (data/IO) -->
+  <rect class="data" x="555" y="540" width="130" height="48" rx="8"/>
+  <text class="nlabel" x="620" y="562" text-anchor="middle">Backend</text>
+  <text class="s" x="620" y="579" text-anchor="middle">remote · bundle</text>
+
+  <!-- base trait note -->
+  <text class="s" x="460" y="462" text-anchor="middle" font-style="italic">every module is an Operator (the base trait) that self-registers at start-up</text>
+
+  <!-- example request: in, then dispatched by capability -->
+  <path class="req" d="M40,150 C160,150 230,200 336,250"/>
+  <text class="s" x="44" y="140" fill="var(--accent)">request</text>
+  <path class="req" d="M584,300 C620,250 650,170 700,120"/>
+  <text class="s" x="600" y="210" fill="var(--accent)">dispatched by capability</text>
+</svg>

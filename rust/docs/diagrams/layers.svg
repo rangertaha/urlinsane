@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" role="img"
+     aria-label="The L0 to L6 layer stack of urlinsane-rs, lower layers never depend on higher ones.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .t{ font-size:15px; } .s{ font-size:12px; fill:var(--muted); }
+    .tag{ font-size:12px; font-weight:600; fill:var(--muted); }
+    .band{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .kernel{ fill:none; stroke:var(--accent); stroke-width:2; stroke-dasharray:4 4; }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .title{ font-size:18px; font-weight:700; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="34">urlinsane-rs — layers (lower never depends on higher)</text>
+
+  <!-- bands bottom (L0) to top (L6) -->
+  <!-- geometry: each band 52 tall, 10 gap, start y=560 going up -->
+  <g>
+    <rect class="band" x="150" y="560" width="620" height="48" rx="6"/>
+    <text class="tag" x="40" y="588">L0</text>
+    <text class="t" x="166" y="582">Teacher (Go)</text>
+    <text class="s" x="166" y="600">datasets corpus exporter → JSON-lines corpus (outside the Rust code)</text>
+
+    <rect class="band" x="150" y="504" width="620" height="48" rx="6"/>
+    <text class="tag" x="40" y="532">L0b</text>
+    <text class="t" x="166" y="526">Observed</text>
+    <text class="s" x="166" y="544">mined human typo→fix pairs; consented keystroke data (later)</text>
+
+    <rect class="band" x="150" y="448" width="620" height="48" rx="6"/>
+    <text class="tag" x="40" y="476">L1</text>
+    <text class="t" x="166" y="470">Storage — SurrealDB</text>
+    <text class="s" x="166" y="488">names · packages · variant graph · scans/findings · models · vectors</text>
+
+    <rect class="band" x="150" y="392" width="620" height="48" rx="6"/>
+    <text class="tag" x="40" y="420">L2</text>
+    <text class="t" x="166" y="414">Neural (burn)</text>
+    <text class="s" x="166" y="432">confusability encoder · seq2seq · edit-op tagger · char LM · sequence</text>
+
+    <rect class="band" x="150" y="336" width="620" height="48" rx="6"/>
+    <text class="tag" x="40" y="364">L3</text>
+    <text class="t" x="166" y="358">Algorithms</text>
+    <text class="s" x="166" y="376">keyboard/layout · phonetic/lang · misspelling/lang · visual · …</text>
+
+    <rect class="band" x="150" y="280" width="620" height="48" rx="6"/>
+    <text class="tag" x="40" y="308">L4</text>
+    <text class="t" x="166" y="302">Classes</text>
+    <text class="s" x="166" y="320">Package · Repository · ContainerImage · CiAction · Domain · … · Entity</text>
+
+    <rect class="band" x="150" y="224" width="620" height="48" rx="6"/>
+    <text class="tag" x="40" y="252">L5</text>
+    <text class="t" x="166" y="246">Services</text>
+    <text class="s" x="166" y="264">detect · scan · watch · generate · predict · train · evaluate · promote</text>
+
+    <rect class="band" x="150" y="168" width="620" height="48" rx="6"/>
+    <text class="tag" x="40" y="196">L5b</text>
+    <text class="t" x="166" y="190">Orchestration</text>
+    <text class="s" x="166" y="208">collectors · scheduler · job queue · lifecycle pipeline</text>
+
+    <rect class="band" x="150" y="112" width="620" height="48" rx="6"/>
+    <text class="tag" x="40" y="140">L6</text>
+    <text class="t" x="166" y="134">Interfaces</text>
+    <text class="s" x="166" y="152">urlinsaned (daemon) · urlinsane (client) · MCP · offline bundle</text>
+  </g>
+
+  <!-- dependency arrow: higher depends on lower -->
+  <path class="arrow" d="M120,120 L120,600"/>
+  <text class="s" x="60" y="350" transform="rotate(-90 60 350)">depends on ↓</text>
+
+  <!-- kernel spine beside L1..L5 -->
+  <rect class="kernel" x="784" y="224" width="86" height="384" rx="8"/>
+  <text class="tag" x="792" y="245" fill="var(--accent)">KERNEL</text>
+  <text class="s" x="792" y="300">registry</text>
+  <text class="s" x="792" y="320">planner</text>
+  <text class="s" x="792" y="340">scheduler</text>
+  <text class="s" x="792" y="360">bus</text>
+  <text class="s" x="792" y="380">caps</text>
+  <text class="s" x="792" y="400">lifecycle</text>
+  <text class="s" x="792" y="470">compiles a</text>
+  <text class="s" x="792" y="488">request into</text>
+  <text class="s" x="792" y="506">a hybrid</text>
+  <text class="s" x="792" y="524">ANN+DAG</text>
+  <text class="s" x="792" y="542">plan across</text>
+  <text class="s" x="792" y="560">L1–L5</text>
+</svg>

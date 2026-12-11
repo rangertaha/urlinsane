@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" role="img"
+     aria-label="Data sources of urlinsane-rs flowing into SurrealDB storage and the closed learning loop: build a training set, train, evaluate, promote, recompute embeddings, with dashed active-learning feedback and a context-refresh edge back to collection.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .t{ font-size:14px; } .s{ font-size:11px; fill:var(--muted); }
+    .tag{ font-size:11px; font-weight:600; fill:var(--muted); }
+    .title{ font-size:18px; font-weight:700; }
+    .node{ fill:var(--surface); stroke:var(--edge); stroke-width:1.5; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .neural{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .store{ fill:var(--surface); stroke:var(--data); stroke-width:2.5; }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .flow{ stroke:var(--data); stroke-width:1.75; marker-end:url(#ad); fill:none; }
+    .feedback{ stroke:var(--accent); stroke-width:1.75; stroke-dasharray:5 4;
+               marker-end:url(#af); fill:none; }
+    .lbl-data{ fill:var(--data); font-size:11px; font-weight:600; }
+    .lbl-neural{ fill:var(--neural); font-size:11px; font-weight:600; }
+    .lbl-fb{ fill:var(--accent); font-size:11px; font-weight:600; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+    <marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--data)"/>
+    </marker>
+    <marker id="af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="32">Data sources and the closed learning loop</text>
+
+  <!-- ============ SOURCES (left column) ============ -->
+  <text class="tag" x="30" y="66">SOURCES</text>
+
+  <!-- L0 Teacher -->
+  <rect class="data" x="30" y="78" width="210" height="46" rx="6"/>
+  <text class="t" x="42" y="98">L0 Teacher (Go)</text>
+  <text class="s" x="42" y="114">exporter → JSON-lines corpus</text>
+
+  <!-- L0b Observed -->
+  <rect class="data" x="30" y="136" width="210" height="46" rx="6"/>
+  <text class="t" x="42" y="156">L0b Observed</text>
+  <text class="s" x="42" y="172">mined typo→fix; keystroke (later)</text>
+
+  <!-- registry sync -->
+  <rect class="data" x="30" y="194" width="210" height="46" rx="6"/>
+  <text class="t" x="42" y="214">Registry sync</text>
+  <text class="s" x="42" y="230">popular names + metadata</text>
+
+  <!-- online lookups -->
+  <rect class="data" x="30" y="252" width="210" height="46" rx="6"/>
+  <text class="t" x="42" y="272">Online lookups</text>
+  <text class="s" x="42" y="288">DNS / whois / HTTP / registry</text>
+
+  <!-- agent feedback -->
+  <rect class="data" x="30" y="310" width="210" height="46" rx="6"/>
+  <text class="t" x="42" y="330">Agent feedback</text>
+  <text class="s" x="42" y="346">accept / reject findings</text>
+
+  <!-- ============ L1 STORE ============ -->
+  <rect class="store" x="320" y="150" width="150" height="130" rx="8"/>
+  <text class="tag" x="336" y="174" fill="var(--data)">L1</text>
+  <text class="t" x="336" y="206">Store</text>
+  <text class="t" x="336" y="226">(SurrealDB)</text>
+  <text class="s" x="336" y="250">names · variants ·</text>
+  <text class="s" x="336" y="264">signals · vectors</text>
+
+  <!-- source -> store flows -->
+  <path class="flow" d="M240,101 C285,101 290,180 318,195"/>
+  <path class="flow" d="M240,159 C285,159 292,196 318,205"/>
+  <path class="flow" d="M240,217 L318,216"/>
+  <path class="flow" d="M240,275 C285,275 292,240 318,230"/>
+  <path class="flow" d="M240,333 C285,333 290,255 318,242"/>
+
+  <!-- ============ LOOP (right side, clockwise) ============ -->
+  <!-- build training set -->
+  <rect class="data" x="540" y="150" width="180" height="46" rx="6"/>
+  <text class="t" x="552" y="170">Build training set</text>
+  <text class="s" x="552" y="186">a query over L1</text>
+
+  <!-- train -->
+  <rect class="neural" x="780" y="150" width="150" height="46" rx="6"/>
+  <text class="t" x="792" y="170">Train (burn)</text>
+  <text class="s" x="792" y="186">candidate model</text>
+
+  <!-- evaluate -->
+  <rect class="neural" x="780" y="290" width="150" height="46" rx="6"/>
+  <text class="t" x="792" y="310">Evaluate</text>
+  <text class="s" x="792" y="326">gold-set gate</text>
+
+  <!-- promote -->
+  <rect class="data" x="540" y="290" width="180" height="46" rx="6"/>
+  <text class="t" x="552" y="310">Promote</text>
+  <text class="s" x="552" y="326">publish immutable bundle</text>
+
+  <!-- recompute embeddings -->
+  <rect class="data" x="540" y="372" width="180" height="46" rx="6"/>
+  <text class="t" x="552" y="392">Recompute embeddings</text>
+  <text class="s" x="552" y="408">HNSW / cosine index</text>
+
+  <!-- forward loop edges -->
+  <path class="flow" d="M470,200 C500,215 512,180 538,173"/>
+  <text class="lbl-data" x="476" y="150">build-set</text>
+  <path class="flow" d="M720,173 L778,173"/>
+  <text class="lbl-neural" x="726" y="165">train</text>
+  <path class="flow" d="M855,196 L855,288"/>
+  <text class="lbl-neural" x="862" y="246">evaluate</text>
+  <path class="flow" d="M780,313 L722,313"/>
+  <text class="lbl-data" x="730" y="305">promote</text>
+  <path class="flow" d="M630,336 L630,370"/>
+  <text class="lbl-data" x="638" y="358">recompute</text>
+  <!-- promoted model + fresh embeddings return to store -->
+  <path class="flow" d="M540,395 C500,395 480,290 472,262"/>
+  <text class="lbl-data" x="476" y="330">write back</text>
+
+  <!-- ============ FEEDBACK / ACTIVE LEARNING (dashed) ============ -->
+  <text class="tag" x="540" y="470" fill="var(--accent)">FEEDBACK — active learning (dashed)</text>
+
+  <!-- active-learning: evaluate uncertainty / coverage gaps schedule targeted collection -->
+  <path class="feedback" d="M840,336 C840,500 300,540 135,500 L135,360"/>
+  <text class="lbl-fb" x="300" y="536">schedule targeted collection</text>
+  <text class="s" x="300" y="551">model uncertainty · coverage gaps</text>
+
+  <!-- confirmed findings feed back as signal into collection -->
+  <path class="feedback" d="M540,320 C360,440 220,430 135,400 L135,360"/>
+  <text class="lbl-fb" x="210" y="462">confirmed findings → signal</text>
+
+  <!-- context refresh: promotion / embeddings refresh the serving context -->
+  <path class="feedback" d="M630,418 C520,470 400,330 318,268"/>
+  <text class="lbl-fb" x="400" y="452">context refresh</text>
+  <text class="s" x="400" y="467">popularity · target set · embeddings</text>
+
+  <!-- legend -->
+  <g>
+    <rect class="data" x="30" y="560" width="22" height="14" rx="3"/>
+    <text class="s" x="58" y="571">data / IO node</text>
+    <rect class="neural" x="170" y="560" width="22" height="14" rx="3"/>
+    <text class="s" x="198" y="571">train / evaluate (neural)</text>
+    <line x1="360" y1="567" x2="392" y2="567" class="feedback"/>
+    <text class="s" x="398" y="571">feedback / active-learning edge</text>
+  </g>
+</svg>

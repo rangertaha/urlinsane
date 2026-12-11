@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" role="img"
+     aria-label="A detect request compiled into a hybrid ANN+DAG plan: data and neural operators scheduled left to right with a parallel fan-out and a stage barrier.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .t{ font-size:13px; font-weight:600; text-anchor:middle; }
+    .s{ font-size:11px; fill:var(--muted); text-anchor:middle; }
+    .title{ font-size:18px; font-weight:700; }
+    .neural{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .edge{ stroke:var(--edge); stroke-width:1.6; marker-end:url(#a); fill:none; }
+    .barrier{ stroke:var(--accent); stroke-width:1.6; stroke-dasharray:5 5; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="34">Hybrid ANN+DAG execution — the detect path</text>
+  <text class="s" x="30" y="56" text-anchor="start">one plan: typed operators in topological order; neural (ANN) nodes and deterministic data nodes; parallel fan-out</text>
+
+  <!-- edges (drawn first, under the nodes) -->
+  <path class="edge" d="M140,210 L160,210"/>            <!-- canon -> split -->
+  <path class="edge" d="M270,210 L290,210"/>            <!-- split -> encode -->
+  <path class="edge" d="M400,210 L420,210"/>            <!-- encode -> ANN -->
+  <path class="edge" d="M540,200 C575,180 575,160 600,145"/>  <!-- ANN -> score -->
+  <path class="edge" d="M540,220 C575,240 575,260 600,275"/>  <!-- ANN -> intent head -->
+  <path class="edge" d="M710,140 C745,160 745,185 770,200"/>  <!-- score -> merge -->
+  <path class="edge" d="M710,280 C745,260 745,235 770,220"/>  <!-- intent head -> merge -->
+  <path class="edge" d="M880,210 L900,210"/>            <!-- merge -> policy -->
+  <path class="edge" d="M1010,210 L1030,210"/>          <!-- policy -> emit -->
+
+  <!-- stage barrier -->
+  <line class="barrier" x1="745" y1="90" x2="745" y2="335"/>
+  <text class="s" x="745" y="355" fill="var(--accent)">stage barrier</text>
+  <text class="s" x="745" y="80" fill="var(--accent)">(fan-out joins)</text>
+
+  <!-- stage 1: canonicalise (data) -->
+  <rect class="data" x="30" y="188" width="110" height="44" rx="8"/>
+  <text class="t" x="85" y="208">canonicalise</text>
+  <text class="s" x="85" y="224">data</text>
+
+  <!-- stage 2: split (data) -->
+  <rect class="data" x="160" y="188" width="110" height="44" rx="8"/>
+  <text class="t" x="215" y="208">split</text>
+  <text class="s" x="215" y="224">data</text>
+
+  <!-- stage 3: encode (neural) -->
+  <rect class="neural" x="290" y="188" width="110" height="44" rx="8"/>
+  <text class="t" x="345" y="205">encode</text>
+  <text class="s" x="345" y="221">confusability · ANN</text>
+
+  <!-- stage 4: ANN retrieval (neural) -->
+  <rect class="neural" x="420" y="188" width="120" height="44" rx="8"/>
+  <text class="t" x="480" y="205">ANN retrieval</text>
+  <text class="s" x="480" y="221">neural</text>
+
+  <!-- stage 5 (fan-out): score (data) + intent head (neural) -->
+  <rect class="data" x="600" y="118" width="110" height="44" rx="8"/>
+  <text class="t" x="655" y="138">score</text>
+  <text class="s" x="655" y="154">data · P(dep|target)</text>
+
+  <rect class="neural" x="600" y="258" width="110" height="44" rx="8"/>
+  <text class="t" x="655" y="278">intent head</text>
+  <text class="s" x="655" y="294">neural</text>
+
+  <!-- stage 6: merge (data) -->
+  <rect class="data" x="770" y="188" width="110" height="44" rx="8"/>
+  <text class="t" x="825" y="208">merge</text>
+  <text class="s" x="825" y="224">data</text>
+
+  <!-- stage 7: apply-policy (data) -->
+  <rect class="data" x="900" y="188" width="110" height="44" rx="8"/>
+  <text class="t" x="955" y="205">apply-policy</text>
+  <text class="s" x="955" y="221">data</text>
+
+  <!-- stage 8: emit (data) -->
+  <rect class="data" x="1030" y="188" width="80" height="44" rx="8"/>
+  <text class="t" x="1070" y="208">emit</text>
+  <text class="s" x="1070" y="224">data</text>
+
+  <!-- legend -->
+  <rect class="neural" x="30" y="392" width="22" height="16" rx="4"/>
+  <text class="s" x="63" y="405" text-anchor="start">neural / ANN operator (encode, seq2seq, intent head, ANN retrieval)</text>
+  <rect class="data" x="470" y="392" width="22" height="16" rx="4"/>
+  <text class="s" x="503" y="405" text-anchor="start">data operator (canonicalise, split, retrieve-candidates, merge, dedupe, score, apply-policy, emit)</text>
+</svg>
