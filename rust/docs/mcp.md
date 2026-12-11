@@ -57,7 +57,9 @@ it was trained on — so an agent can inspect provenance before trusting or prom
 This is the safety boundary, and it is absolute: **a teach call never edits a live model
 directly.** Everything an agent teaches flows through the **L5 teach → gated promote** path:
 
-1. `teach_example` / `feedback` record signal into the store — they do not change any weights.
+1. `teach_example` / `teach_parse` / `propose` / `feedback` record signal into the store — they do not
+   change any weights. Proposals and agent-taught parses stay quarantined until a person approves
+   them ([tokenizer.md](tokenizer.md#human-input)).
 2. `train` produces a **candidate** model from a training set; the live model is untouched.
 3. `evaluate` runs the candidate against held-out data and the frozen, per-scenario **gold set**.
 4. `promote` publishes only if the gate passes, and even then as a **new immutable bundle
@@ -65,7 +67,7 @@ directly.** Everything an agent teaches flows through the **L5 teach → gated p
 
 An agent therefore **cannot poison the live model**: the worst a bad teach can do is produce a
 candidate that fails the gold-set gate and is never promoted. (Deeper loop-safety — source trust
-tiers, quarantine of taught data, anomaly checks — is deferred; see the roadmap's open questions.)
+tiers and anomaly checks — is deferred; see the roadmap's open questions.)
 
 ## See also
 

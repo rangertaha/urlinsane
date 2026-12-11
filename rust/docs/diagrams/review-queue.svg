@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" role="img"
+     aria-label="The review queue. Triggers (low parse margin, conflicting weak labels, gazetteer and model disagreement, a protected name whose parse changed, a finding that hinged on an uncertain token, and false-positive triage) feed a prioritiser that scores impact times uncertainty. The ordered queue is answered by people through the CLI or a review page, and by agents through MCP, whose answers are quarantined. Answers become parse corrections, approved or rejected proposals, adjudications or gold-set changes. Approved lexicon entries and rules apply immediately; parse corrections feed a fine-tune that is evaluated against the gold set and promoted; promoted models change what is uncertain, which feeds new triggers.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .title{ font-size:18px; font-weight:700; }
+    .s{ font-size:12px; fill:var(--muted); }
+    .col{ font-size:12px; font-weight:700; fill:var(--muted); letter-spacing:.04em; }
+    .band{ fill:var(--band); stroke:none; }
+    .io{ fill:var(--surface); stroke:var(--muted); stroke-width:1.4; }
+    .nn{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .hum{ fill:var(--surface); stroke:var(--accent); stroke-width:2; }
+    .q{ fill:var(--surface); stroke:var(--muted); stroke-width:1; }
+    .lab{ font-size:12px; font-weight:700; }
+    .labn{ font-size:12px; font-weight:700; fill:var(--neural); }
+    .labd{ font-size:12px; font-weight:700; fill:var(--data); }
+    .labh{ font-size:12px; font-weight:700; fill:var(--accent); }
+    .k{ font-size:11px; fill:var(--muted); }
+    .t{ font-size:11px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .sc{ font-size:11px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; fill:var(--accent); text-anchor:end; }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .dash{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; stroke-dasharray:5 4; }
+    .acc{ stroke:var(--accent); stroke-width:1.6; marker-end:url(#ca); fill:none; stroke-dasharray:5 4; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+    <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="32">urlinsane-rs — the review queue</text>
+  <text class="s" x="30" y="52">The engine asks people about the names it is least sure of. Neural signals in blue · deterministic steps in green · human and agent input in accent.</text>
+
+  <text class="col" x="30" y="84">TRIGGERS</text>
+  <text class="col" x="300" y="84">PRIORITISE</text>
+  <text class="col" x="500" y="84">QUEUE</text>
+  <text class="col" x="790" y="84">REVIEWERS</text>
+
+  <!-- triggers -->
+  <rect class="nn" x="30" y="96" width="230" height="40" rx="6"/>
+  <text class="labn" x="42" y="113">low parse margin</text>
+  <text class="k" x="42" y="128">boundary or role head unsure</text>
+  <rect class="data" x="30" y="144" width="230" height="40" rx="6"/>
+  <text class="labd" x="42" y="161">weak labels conflict</text>
+  <text class="k" x="42" y="176">two rules or roles disagree</text>
+  <rect class="nn" x="30" y="192" width="230" height="40" rx="6"/>
+  <text class="labn" x="42" y="209">gazetteer vs model</text>
+  <text class="k" x="42" y="224">lexicon says KEYWORD, model says CORE</text>
+  <rect class="data" x="30" y="240" width="230" height="40" rx="6"/>
+  <text class="labd" x="42" y="257">protected parse changed</text>
+  <text class="k" x="42" y="272">differs from the last release</text>
+  <rect class="nn" x="30" y="288" width="230" height="40" rx="6"/>
+  <text class="labn" x="42" y="305">finding hinged on a token</text>
+  <text class="k" x="42" y="320">detect used an uncertain parse</text>
+  <rect class="hum" x="30" y="336" width="230" height="40" rx="6"/>
+  <text class="labh" x="42" y="353">false-positive triage</text>
+  <text class="k" x="42" y="368">"the parse was the cause"</text>
+
+  <!-- fan-in to prioritiser -->
+  <path class="arrow" d="M260,116 C280,116 280,220 298,226"/>
+  <path class="arrow" d="M260,164 C278,164 278,226 298,230"/>
+  <path class="arrow" d="M260,212 L298,234"/>
+  <path class="arrow" d="M260,260 L298,238"/>
+  <path class="arrow" d="M260,308 C278,308 278,244 298,242"/>
+  <path class="arrow" d="M260,356 C282,356 282,248 298,246"/>
+
+  <!-- prioritiser -->
+  <rect class="data" x="300" y="176" width="170" height="124" rx="8"/>
+  <text class="labd" x="314" y="200">score = impact</text>
+  <text class="labd" x="314" y="216">        × uncertainty</text>
+  <text class="k" x="314" y="240">impact: protected name,</text>
+  <text class="k" x="314" y="256">failed build, frequency,</text>
+  <text class="k" x="314" y="272">class and registry</text>
+  <text class="k" x="314" y="288">dedupe by name and question</text>
+  <path class="arrow" d="M470,238 L498,238"/>
+
+  <!-- queue -->
+  <rect class="io" x="500" y="96" width="250" height="280" rx="8"/>
+  <text class="lab" x="514" y="118">review_item, ordered</text>
+  <rect class="q" x="512" y="130" width="226" height="52" rx="5"/>
+  <text class="t" x="522" y="148">python-dateuti1-cli</text>
+  <text class="sc" x="730" y="148">0.94</text>
+  <text class="k" x="522" y="166">failed build · is "cli" AFFIX_ROLE?</text>
+  <rect class="q" x="512" y="188" width="226" height="52" rx="5"/>
+  <text class="t" x="522" y="206">expertsexchange</text>
+  <text class="sc" x="730" y="206">0.71</text>
+  <text class="k" x="522" y="224">two parses with close scores</text>
+  <rect class="q" x="512" y="246" width="226" height="52" rx="5"/>
+  <text class="t" x="522" y="264">fetch-node</text>
+  <text class="sc" x="730" y="264">0.58</text>
+  <text class="k" x="522" y="282">is "fetch" the CORE here?</text>
+  <rect class="q" x="512" y="304" width="226" height="52" rx="5"/>
+  <text class="t" x="522" y="322">paypal-verify.com</text>
+  <text class="sc" x="730" y="322">0.52</text>
+  <text class="k" x="522" y="340">"verify" not in KEYWORD@Domain</text>
+
+  <!-- reviewers -->
+  <rect class="hum" x="790" y="110" width="280" height="96" rx="8"/>
+  <text class="labh" x="804" y="132">People</text>
+  <text class="k" x="804" y="152">urlinsane parse · urlinsane teach parse</text>
+  <text class="k" x="804" y="168">a review page served by the daemon</text>
+  <text class="k" x="804" y="184">reviewer rights per class; answers are</text>
+  <text class="k" x="804" y="198">signed with who, when and session</text>
+  <rect class="hum" x="790" y="222" width="280" height="96" rx="8"/>
+  <text class="labh" x="804" y="244">Agents</text>
+  <text class="k" x="804" y="264">MCP review_queue · teach_parse · propose</text>
+  <text class="k" x="804" y="280">answers are quarantined until a person</text>
+  <text class="k" x="804" y="296">approves them</text>
+  <path class="arrow" d="M750,180 L788,160"/>
+  <path class="arrow" d="M750,260 L788,268"/>
+
+  <!-- outcomes band -->
+  <rect class="band" x="20" y="400" width="1060" height="180" rx="10"/>
+  <text class="col" x="30" y="418">ANSWERS BECOME</text>
+  <path d="M930,318 L930,426 L150,426" stroke="var(--edge)" stroke-width="1.5" fill="none"/>
+  <path class="arrow" d="M150,426 L150,434"/>
+  <path class="arrow" d="M410,426 L410,434"/>
+  <path class="arrow" d="M670,426 L670,434"/>
+  <path class="arrow" d="M940,426 L940,434"/>
+
+  <rect class="data" x="30" y="436" width="240" height="64" rx="8"/>
+  <text class="labd" x="44" y="458">approved proposal</text>
+  <text class="k" x="44" y="476">lexicon entry · role · labelling rule</text>
+  <text class="k" x="44" y="492">· split grammar</text>
+  <rect class="data" x="290" y="436" width="240" height="64" rx="8"/>
+  <text class="labd" x="304" y="458">parse_example</text>
+  <text class="k" x="304" y="476">corrected boundaries, roles or</text>
+  <text class="k" x="304" y="492">attachments, high weight</text>
+  <rect class="hum" x="550" y="436" width="240" height="64" rx="8"/>
+  <text class="labh" x="564" y="458">adjudication</text>
+  <text class="k" x="564" y="476">reviewers disagree; one source's</text>
+  <text class="k" x="564" y="492">weight is capped</text>
+  <rect class="hum" x="810" y="436" width="260" height="64" rx="8"/>
+  <text class="labh" x="824" y="458">gold-set change</text>
+  <text class="k" x="824" y="476">needs explicit sign-off: every promotion</text>
+  <text class="k" x="824" y="492">is measured against it</text>
+
+  <!-- effects -->
+  <rect class="data" x="30" y="516" width="240" height="52" rx="8"/>
+  <text class="labd" x="44" y="538">applies immediately</text>
+  <text class="k" x="44" y="556">gazetteer features change, no retrain</text>
+  <path class="arrow" d="M150,500 L150,514"/>
+
+  <rect class="nn" x="290" y="516" width="160" height="52" rx="8"/>
+  <text class="labn" x="304" y="538">fine-tune</text>
+  <text class="k" x="304" y="556">parse heads, scheduled</text>
+  <rect class="data" x="470" y="516" width="160" height="52" rx="8"/>
+  <text class="labd" x="484" y="538">evaluate</text>
+  <text class="k" x="484" y="556">held-out + gold set</text>
+  <rect class="data" x="650" y="516" width="160" height="52" rx="8"/>
+  <text class="labd" x="664" y="538">promote</text>
+  <text class="k" x="664" y="556">new immutable bundle</text>
+  <path class="arrow" d="M370,500 L370,514"/>
+  <path class="arrow" d="M450,542 L468,542"/>
+  <path class="arrow" d="M630,542 L648,542"/>
+
+  <!-- loop back -->
+  <path class="acc" d="M810,560 C1000,560 1080,620 1080,640 L20,640 L20,90 L28,90"/>
+  <text class="k" x="440" y="632">a promoted model changes what is uncertain, which raises new review items</text>
+
+  <text class="s" x="30" y="672">Teaching never edits a live model: lexicon and rule changes are versioned and approved; model changes go through evaluate and promote.</text>
+</svg>

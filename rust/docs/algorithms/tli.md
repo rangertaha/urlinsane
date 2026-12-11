@@ -14,7 +14,7 @@
 ## What it captures
 
 Levelsquatting: the whole target, suffix included, becomes the leading labels of a name under
-another suffix. `example.com` → `example.com.br`, `example.com.de`, `paypal.com.co`. Nothing is
+another suffix. `example.com` → `example.com.br`, `example.com.nl`, `paypal.com.co`. Nothing is
 misspelled or substituted, so there is no character edit to catch. The name the reader checks for is
 present in full, and it defeats the check most people make: "does the address contain the name I
 expect". A truncating address bar, common on phones, shows the leftmost part first.
@@ -24,12 +24,14 @@ target owns nothing. The PSL parse of the result splits the shape in two:
 
 - `example.com.br`: `com.br` is itself a public suffix, so this is a direct registration of
   `example` under `com.br`. One registration per target.
-- `example.com.de`: `com.de` is not a suffix, so the registrable name is `com.de` and `example` is a
-  subdomain of it. Whoever holds `com.de` can mint `paypal.com.de`, `bank.com.de` and every other
+- `example.com.nl`: `com.nl` is not a suffix, so the registrable name is `com.nl` and `example` is a
+  subdomain of it. Whoever holds `com.nl` can mint `paypal.com.nl`, `bank.com.nl` and every other
   target at no extra cost.
 
-The Go teacher (`internal/plugins/variant/tli`) appends every ICANN suffix to the whole name,
-skipping its own (`example.com.com` is a repetition).
+The Go teacher (`internal/plugins/variant/tli`) appends every suffix of the compiled-in PSL (ICANN
+and private sections, wildcards dropped) to the whole name, skipping its own (`example.com.com` is a
+repetition). Rows whose appended suffix is in the private section (`com.de`, `com.ru`, `github.io`)
+are [fsd](fsd.md)'s and are relabelled `domain.delegated`.
 
 ## Walkthrough
 
@@ -49,12 +51,12 @@ input, no duplicates, nothing for an empty name.
 **Parse.** The test input, and a realistic squat after grafting:
 
 ```
-example.com                     paypal.com.de
+example.com                     paypal.com.nl
 HOST                            HOST
 └─ REGISTRABLE                  ├─ SUBDOMAIN-PHRASE  (the target's whole tree)
    ├─ LABEL                     │  ├─ CORE  paypal
    │  └─ CORE  example          │  └─ SUFFIX-shaped label  com
-   └─ SUFFIX                    └─ REGISTRABLE  com.de   (held by the squatter)
+   └─ SUFFIX                    └─ REGISTRABLE  com.nl   (held by the squatter)
       └─ TLD  com
 ```
 
@@ -66,30 +68,30 @@ the Go `want` outputs are the only outputs and both are training targets. For `p
 ```
 paypal.com.br   −1.2   direct: com.br is a real suffix
 paypal.com.co   −1.5   direct
-paypal.com.de   −1.9   hosted under com.de (a known level-squat host)
-paypal.com.ru   −2.4   reads like a second level, is not one
+paypal.com.nl   −1.9   hosted under com.nl, a plain registration
+paypal.com.it   −2.4   hosted: reads like a second level, is not one
 paypal.com.tk   −4.0   (teacher: same weight as .br)
 ```
 
 **Correction direction.** `example.com.net` → `<domain.level_squat> example.com`: the structure level
-lifts the target's tree back out. For the squat, `paypal.com.de` → `<domain.level_squat> paypal.com`
+lifts the target's tree back out. For the squat, `paypal.com.nl` → `<domain.level_squat> paypal.com`
 through the protected-name trie. For `paypal.com.br` it also emits `<domain.suffix_swap>` with its own
 probability (see [tld](tld.md)).
 
 **Detect** (illustrative):
 
 ```
-candidate   paypal.com.de
+candidate   paypal.com.nl
 target      paypal.com            kind domain.level_squat
-tree diff   graft REGISTRABLE "paypal.com" under REGISTRABLE "com.de"
+tree diff   graft REGISTRABLE "paypal.com" under REGISTRABLE "com.nl"
 log-probs   correct −0.2   forward −1.9
-intent      0.95 (host com.de already serves 14 other protected targets)
+intent      0.95 (host com.nl already serves 14 other protected targets)
 ```
 
 ## The network
 
 **Parse.** In the [name tree](../tokenizer.md#the-name-tree) this kind **re-roots the host**: the
-target's whole tree becomes a subtree under someone else's `REGISTRABLE` (`com.de`) or under a new
+target's whole tree becomes a subtree under someone else's `REGISTRABLE` (`com.nl`) or under a new
 `SUFFIX` (`com.br`). Re-parsing the result with the PSL (D) records which.
 
 **Structure level.** The `Domain` editor proposes the **graft** and learns where it is common: under
@@ -130,7 +132,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 - **L0 teacher.** `rust/corpus/tli/_any/domain.jsonl`. Typo, correction (flipped) and structure
   pairs. Uniform, low weight.
 - **Whole-host rows.** `--whole-host` rows (`"scope": "host"`) graft hosts that carry a subdomain
-  (`www.example.com.de`).
+  (`www.example.com.nl`).
 - **Real positives** (`source = real`): hosts in CT logs and phishing feeds whose leftmost labels are
   a protected registrable name followed by another suffix. Level-squat hosts are clustered (one host,
   many targets), so positives are weighted per host.
@@ -154,9 +156,9 @@ intent head (**NN**) → merge, score, apply-policy, emit (**D**).
 ## Detection
 
 The correction beam returns `(target, kind, log-prob)`. A whole-string embedding sees
-`paypal.com.de` as a long string with a foreign tail and understates the match, so the backstop's
+`paypal.com.nl` as a long string with a foreign tail and understates the match, so the backstop's
 **label sequence** key matters: any leading run of labels equal to a protected registrable name,
-followed by at least one more label. A lookalike in the leading labels (`paypa1.com.de`) adds the
+followed by at least one more label. A lookalike in the leading labels (`paypa1.com.nl`) adds the
 character kind token.
 
 Evidence: target, appended suffix, registrable-at (direct or hosted), the host and how many other
@@ -169,10 +171,10 @@ resolution, host registrant and certificate.
 - **Correction top-1** with kind `domain.level_squat`, and confusion against `domain.suffix_swap` and
   `domain.delegated`.
 - **Oracle coverage:** the top N covers the suffixes of known level-squat hosts; `exhaustive` equals
-  the teacher's set for the same PSL version (a test).
+  the teacher's ICANN-suffix rows for the same PSL version (a test).
 - **Teacher rules as tests:** never the input, never the name's own suffix, no duplicates.
 - **Host clustering:** share of known level-squat hosts in the top N for every target they imitate.
-- Gold-set cases: `paypal.com.de` (hosted), `paypal.com.co` (direct), `paypa1.com.de` (with
+- Gold-set cases: `paypal.com.nl` (hosted), `paypal.com.co` (direct), `paypa1.com.nl` (with
   homoglyph); negative: a target-owned `example.com.br`.
 
 ## Limits and open questions
@@ -181,7 +183,9 @@ resolution, host registrant and certificate.
   costs and remediations (registrar complaint versus host takedown).
 - `tli` and `tld` share outputs wherever `<suffix>.<cc>` is a PSL entry; correction emits both kind
   tokens, but should generate keep one? (README open question.)
-- Appending private-section suffixes is [fsd](fsd.md); the boundary is the PSL section.
+- Appending private-section suffixes is [fsd](fsd.md); the boundary is the PSL section. Some
+  `com.<cc>` names that read like level-squat hosts (`com.de`, `com.ru`) are private-section
+  suffixes, so they fall on the fsd side.
 - The name tree for a hosted graft needs an agreed node name for the target's subtree; the parse
   above is a sketch until [../tokenizer.md](../tokenizer.md) fixes it.
 

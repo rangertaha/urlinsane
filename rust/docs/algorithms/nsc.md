@@ -32,7 +32,8 @@ client or a developer typing from memory resolves the public name. Every charact
 survives; only the convention changed, which a reader does not check.
 
 The Go teacher (`internal/plugins/variant/nsc`) binds to `Package` and `Repository`, hard-codes the
-three conventions above, and splits a flat name on its **first** hyphen only.
+first three conventions above (not the container one), and splits a flat name on its **first**
+hyphen only.
 
 ## Walkthrough
 
@@ -47,7 +48,8 @@ func TestGeneratesKnownVariants(t *testing.T) {
 
 A subset check (`varianttest.Missing`); for a forge path Go emits exactly these three. No fixture.
 The other tests are rules Rust keeps: never return the input, no duplicates, nothing for an empty
-name (and nothing for a name with no namespace, such as `example`).
+name. Go also returns nothing for a name with no `@`, `/` or `-` (such as `example`), though no test
+asserts it.
 
 **Parse.** The test input and a realistic scoped npm package:
 
@@ -179,7 +181,8 @@ dependencies, and the correction and forward log-probs.
 - **Correction top-1** to the scoped target with kind `namespace.scope`.
 - **Oracle coverage:** exhaustive output equals the template table applied to every cut (a test),
   and the top N covers the known-positive conventions.
-- **Teacher rules as tests:** never the input, no duplicates, nothing for an empty or flat name.
+- **Teacher rules as tests:** never the input, no duplicates, nothing for an empty name; nothing
+  for a name with no namespace separator.
 - **Cut accuracy**, and **precision on migrations** (same-maintainer pairs not flagged).
 - Gold-set cases: `@acme/billing` shadowed by `acme-billing` and `billing` in a project that uses
   `@acme/*`; negatives `babel-core`, `vue-cli`, `@angular/core`.

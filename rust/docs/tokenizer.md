@@ -19,7 +19,7 @@ Two learned steps do that, in one network per class:
 ## Where it sits
 
 ```
-canonicalise (D) → split (D) → tokenize + tag (NN) → kinds (NN) → …
+canonicalise (D) → split (D) → tokenize · tag · parse (NN) → editor: structure, then leaf edits (NN) → …
 ```
 
 - **`split` (deterministic)** handles syntax that rules define exactly: registry qualifier
@@ -57,7 +57,8 @@ described in [networks.md](networks.md#architecture-1-the-encoder). No new archi
   spanning tree) turns them into a well-formed tree. See [The name tree](#the-name-tree).
 
 Inference is one forward pass plus the tree decode, on CPU, and costs about the same as one
-encoder pass, and the trunk pass is shared with the other heads.
+encoder pass. The other heads then run on a second trunk pass that carries the parsed tree's
+features ([networks.md](networks.md#architecture-1-the-encoder)).
 
 ## The name tree
 
@@ -134,9 +135,9 @@ speech or reorders phrases:
 Variants that combine several kinds come out naturally. `python-dateuti1-cli` is a structure
 insert (`AFFIX_ROLE cli`) plus a lexical edit in `CORE` (`l` → `1`).
 
-**The structure model.** The permutations are not uniform. A small network at
-**the class editor at structure level** (`models/class/<class>/editor`, decoding over tags rather
-than characters) learns which structures are real, in both directions:
+**The structure model.** The permutations are not uniform. The **class editor at structure
+level** (`models/class/<class>/editor`, decoding over tags rather than characters) learns which
+structures are real, in both directions:
 
 - **Typo direction:** `P(variant structure | name structure, context)`. It samples permutations of
   the tag tree. For packages it learns that `AFFIX_ECO` goes first and `AFFIX_ROLE` last; for
@@ -150,11 +151,11 @@ structure pair), on observed pairs, and on the structures of real registry names
 Same-role substitution draws from the role vocabularies: `affix_lm` for `AFFIX_*` and `KEYWORD`,
 the PSL for `SUFFIX`, the numeral tables for `NUMWORD`.
 
-In the DAG, `structure permute (NN)` runs after `tokenize + tag (NN)` and before the kinds, and
-fans out one branch per sampled template:
+In the DAG, the structure edits run after `tokenize · tag · parse (NN)` and before the leaf edits,
+and fan out one branch per sampled template:
 
 ```
-tokenize + tag (NN) → structure permute (NN) → [per template] lexical kinds (NN) → reassemble (D)
+tokenize · tag · parse (NN) → structure edits (NN, editor) → [per template] leaf edits (NN, editor + experts) → reassemble (D)
 ```
 
 ### Detection as a tree diff
@@ -193,6 +194,7 @@ One generic tag set, with some roles used only by some classes.
 | `SUBDOMAIN` | A label left of the registrable name (from `split`) | `www`, `login` |
 | `SLD` | Second-level label under a ccTLD (from `split`) | `co` in `co.uk` |
 | `SUFFIX` | Public suffix (from `split`) | `com`, `co.uk`, `github.io` |
+| `TLD` | Top-level label of the suffix (from `split`) | `uk` in `co.uk` |
 | `PERSON_GIVEN` | Given name | `john` |
 | `PERSON_FAMILY` | Family name | `smith` |
 | `INITIAL` | An initial | `j` in `jsmith` |
@@ -221,7 +223,7 @@ The labels are mostly free, so no large hand-labelled set is needed.
 - **The teacher.** The Go splitter's parts give the syntactic layer of the teacher corpus for free.
   The teacher's affix and combo outputs are labelled examples of `AFFIX_*` and `KEYWORD`
   insertions.
-- **Feedback.** Agents and people can correct a parse through the MCP `teach_example` tool, and the
+- **Feedback.** Agents and people can correct a parse through the MCP `teach_parse` tool, and the
   correction goes through the normal gated promote path ([mcp.md](mcp.md)).
 - **Gold set.** A small hand-labelled parse set per class, frozen, gates promotion like every other
   model.
@@ -258,7 +260,7 @@ and many need no retraining. Five kinds of data drive it, all versioned in L1 an
 | **Lexicon entries** | known tokens per role, scoped by class ([lexicon.md](lexicon.md)) | `lex` | immediately, as gazetteer features; the next fine-tune also learns from them |
 | **Role catalogue** | the roles, their parent phrase, which classes use them, and legal positions and attachments (for example, `SUFFIX` is last, `AFFIX_ECO` `attaches_to` `CORE`) | `role` table | constraints immediately; a **new** role needs a role-head fine-tune |
 | **Labelling rules** | weak-label functions: a lexicon role, a pattern or a split slot implies a role, with a priority | `label_rule` table | at the next fine-tune |
-| **Annotated parses** | hand-checked or agent-taught trees for hard names | `parse_example`, via MCP `teach_example` | at the next fine-tune, gated by `promote` |
+| **Annotated parses** | hand-checked or agent-taught trees for hard names | `parse_example`, via MCP `teach_parse` | at the next fine-tune, gated by `promote` |
 
 ### What each extension costs
 
@@ -278,6 +280,8 @@ and many need no retraining. Five kinds of data drive it, all versioned in L1 an
   class (or a shared multi-class trunk) and is fine-tuned.
 
 ### Human input
+
+![The review queue](diagrams/review-queue.svg)
 
 People (and agents acting for them) extend the tokenizer through the same tables, with a review
 step in between. There are four ways in.
@@ -307,8 +311,10 @@ step in between. There are four ways in.
 
 **How human input becomes model behaviour:**
 
-- **Lexicon and rule proposals** take effect once a reviewer with rights for that class approves
-  them. Gazetteer features change at once, and no retraining is needed.
+- **Lexicon proposals** take effect once a reviewer with rights for that class approves them.
+  Gazetteer features change at once in the daemon, and no retraining is needed; they reach a
+  detection bundle only through `promote`. **Labelling-rule and role proposals**, once approved,
+  take effect at the next fine-tune.
 - **Parse corrections** accumulate. The next scheduled fine-tune of the parse heads uses them with
   a high weight, then `evaluate` and `promote` gate the result like any other model
   ([orchestration.md](orchestration.md)).
@@ -331,7 +337,8 @@ step in between. There are four ways in.
 - **Model changes go through `promote`.** Lexicon entries, grammars and rules are versioned, and a
   change that alters the parse of any **gold-set** name is reported. Fine-tuned heads are gated like
   every other model.
-- **Taught data is tagged as taught**, and is quarantined until promoted ([mcp.md](mcp.md)).
+- **Taught data is tagged as taught**, and is quarantined until a person approves it; model
+  changes then still go through `promote` ([mcp.md](mcp.md)).
 
 ## Evaluation
 

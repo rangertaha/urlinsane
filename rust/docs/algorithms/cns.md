@@ -48,13 +48,13 @@ duplicates, empty input gives nothing.
 ```
 one2three                    7eleven.com
 NAME                         HOST (Domain)
-└─ CORE_PHRASE               ├─ REGISTRABLE
-   └─ CORE                   │  └─ LABEL
-      ├─ NUMWORD  one        │     └─ CORE
-      ├─ NUM      2          │        ├─ NUM      7
-      └─ NUMWORD  three      │        └─ NUMWORD  eleven
-                             └─ SUFFIX
-                                └─ TLD  com
+└─ CORE_PHRASE               └─ REGISTRABLE
+   └─ CORE                      ├─ LABEL
+      ├─ NUMWORD  one           │  └─ CORE
+      ├─ NUM      2             │     ├─ NUM      7
+      └─ NUMWORD  three         │     └─ NUMWORD  eleven
+                                └─ SUFFIX
+                                   └─ TLD  com
 ```
 
 **Typo direction.** The structure model picks a same-role substitution of one numeral leaf; the
@@ -99,8 +99,8 @@ kinds, with its output slot **constrained**:
 - **Constraint trie:** a query over the `NUMWORD` role of the [lexicon](../lexicon.md) (loaded from
   `numeral.lst`) for the language: the digit strings and cardinal words, plus compositions the
   language's numeral grammar allows (`twenty` + `four` ↔ `24`). Stored at
-  `models/class/<class>/vocab/numeral.cardinal/<lang>`. The decoder cannot emit a numeral outside
-  it.
+  `models/class/<class>/vocab/numeral.cardinal`, keyed by language. The decoder cannot emit a
+  numeral outside it.
 - **Typo direction** (`<typo>`, `<numeral.cardinal>`): leaf `[B, L]` (L ≤ 32) + neighbouring leaves
   and roles + `Context` `[B, d_ctx]` → N numeral forms with log-probs `[B, N]`, default N = 4. The
   network's probabilities rank the trie entries: `7eleven` → `seveneleven` far above `sevenelevan`

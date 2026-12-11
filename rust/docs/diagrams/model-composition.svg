@@ -68,7 +68,7 @@
 
   <!-- class model frame -->
   <rect class="band" x="230" y="70" width="620" height="370" rx="8"/>
-  <text class="sec" x="246" y="90">PACKAGE CLASS MODEL (L4) · models/class/package/</text>
+  <text class="sec" x="246" y="90">PACKAGE CLASS MODEL (L4) · models/class/Package/</text>
 
   <rect class="nn" x="250" y="102" width="270" height="56" rx="6"/>
   <text class="lab labn" x="385" y="124">Trunk (encoder)</text>

@@ -54,7 +54,7 @@ NAME              NAME
 samples (log-probs illustrative):
 
 ```
-lodasgh    g after h, same row          −1.3
+lodasgh    g before h, same row         −1.3
 lodsash    s before a, same row         −1.7
 loidash    i after o, same row          −2.0
 lodawsh    w after a, diagonal          −3.9
@@ -71,7 +71,7 @@ through the npm protected-name trie: `<keyboard.insert> lodash`, −0.4.
 ```
 candidate  lodasgh                       target   lodash (npm)
 kind       keyboard.insert
-tree diff  edit leaf CORE "lodash": insert g after h at 5 (kbdus, same row, left hand)
+tree diff  edit leaf CORE "lodash": insert g before h at 5 (kbdus, same row, left hand)
 correct    −0.4     forward  −1.3        intent   0.21 (accidental)
 ```
 

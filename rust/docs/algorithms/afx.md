@@ -151,7 +151,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 - **Real positives** (`source = real`): affix squats from advisories, registry takedowns, phishing
   feeds and impersonation reports. Both directions, upweighted; for `Domain` they are the only data.
 - **Negatives.** Legitimate companions by the target's own maintainers or org (`lodash-es`,
-  `react-dom`, `@types/node`, `requests-oauthlib`): unlikelihood targets and intent-head negatives.
+  `react-dom`), or long-standing ecosystem companions (`@types/node`, `requests-oauthlib`): unlikelihood targets and intent-head negatives.
 - **Splits.** By target core; real positives also by publish date to measure drift.
 
 ## In the DAG

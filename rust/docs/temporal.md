@@ -4,8 +4,8 @@ Beyond generating and detecting variants, the engine has a **temporal** directio
 *history* of variants over time, it predicts the **next** likely ones. Names drift — `tool` becomes
 `tool2`, then `tool-ng`, then `tool-official` — and that drift has structure a model can learn.
 
-A **sequence model** (L2, autoregressive over an ordered history) learns these trajectories and emits
-the next likely variants with probabilities. It is the same confusability engine viewed along the time
+The class **editor in sequence mode** (L2, autoregressive over an ordered history of edit scripts)
+learns these trajectories and emits the next likely variants with probabilities. It is the same confusability engine viewed along the time
 axis rather than across a single name.
 
 ![Temporal prediction](diagrams/temporal.svg)
@@ -28,7 +28,7 @@ chasing it afterwards. This runs in the default build and needs no special capab
 
 ## Credential application (gated, scoped)
 
-The sequence model can also predict how a **credential** mutates over time — the same learned
+The same sequence mode, in a separate `Credential` editor, can also predict how a **credential** mutates over time — the same learned
 drift, applied to password-rotation patterns. This is a deliberately **gated, scoped** application
 with **hard guardrails**. Every one of the following constraints holds:
 
@@ -39,6 +39,7 @@ with **hard guardrails**. Every one of the following constraints holds:
 - The `predict` service **requires the operator to supply a password they already hold**.
 - It **refuses without an explicit authorisation acknowledgement**.
 - It **never targets a named individual**.
+- The supplied password is **never written** to the store, the lexicon or a `signal` record.
 - It is **for blocking/reset on operator-controlled accounts** only.
 
 ### A kernel capability

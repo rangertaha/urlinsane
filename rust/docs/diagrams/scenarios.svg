@@ -94,8 +94,8 @@
   <rect class="engine" x="30" y="324" width="900" height="130" rx="10"/>
   <text class="tag" x="46" y="348" fill="var(--neural)">GENERIC CONFUSABLE-NAME ENGINE</text>
   <text class="t" x="46" y="374">learn · generate · predict · detect — variants of any named string, agnostic to what the strings are</text>
-  <text class="s" x="46" y="398">kernel (planner · scheduler · bus · capabilities) · L2 networks · L3 algorithms · L4 class models · L5 services · L1 store</text>
-  <text class="s" x="46" y="418">Forward: generate likely typos · Inverse: P(variant | target, context) = detection · Temporal: next variants over time</text>
+  <text class="s" x="46" y="398">kernel (planner · scheduler · bus · capabilities) · L2 networks · L3 lexical experts · L4 class models · L5 services · L1 store</text>
+  <text class="s" x="46" y="418">Forward: generate likely typos · Inverse: correct to the protected names = detection · Temporal: next variants over time</text>
   <text class="s" x="46" y="438">Every scenario runs on this one core. Adding a scenario is config, not an engine change.</text>
 
   <!-- ============ NOTE ============ -->

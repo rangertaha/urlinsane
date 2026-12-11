@@ -121,8 +121,8 @@
   <rect class="bundle" x="520" y="356" width="250" height="110" rx="8"/>
   <text class="t" x="534" y="380">Pinned detection bundle</text>
   <text class="lbl-a" x="534" y="398">read-only · immutable · versioned</text>
-  <text class="s" x="534" y="418">weights · target index</text>
-  <text class="s" x="534" y="434">thresholds · scenario</text>
+  <text class="s" x="534" y="418">trunk · editor · experts · tries</text>
+  <text class="s" x="534" y="434">FST lexicon · thresholds · scenario</text>
   <text class="s" x="534" y="452">deterministic output per bundle</text>
 
   <path class="arrow" d="M440,407 L518,407"/>

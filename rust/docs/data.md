@@ -29,12 +29,13 @@ Each line is one generated variant:
 
 ```json
 {"class": "...", "algorithm": "...", "language": "...", "keyboard": "...",
- "input": "...", "variant": "...", "distance": 0}
+ "input": "...", "variant": "...", "distance": 0, "scope": "label"}
 ```
 
 - **Inputs** are the clean lists under `datasets/` (domains, entity names, package names, sources),
   split **train / val / test** with a **fixed seed** so the split is reproducible.
-- A **manifest** records the Go commit, each algorithm's version, and a hash of the dataset the
+- A **manifest** records the Go commit, each algorithm's version, the public suffix list version the
+  teacher compiled in, and a hash of the dataset the
   export was built from — so any corpus traces back to exact teacher code and inputs.
 - `rust/corpus/` is **git-ignored**: it is a build artifact of the teacher, regenerated, not
   committed.
@@ -60,7 +61,11 @@ Rule-generated data captures what the algorithms know; real people make mistakes
 
 - Wikipedia / Wiktionary revision fixes (edits that correct a spelling),
 - GitHub typo-fix commits,
-- open spelling-correction sets such as the **GitHub Typo Corpus** and **Birkbeck**.
+- open spelling-correction sets such as the **GitHub Typo Corpus**.
+
+**Birkbeck** (a public spelling-error corpus) is mined too, but it is **held out whole for
+evaluation** across all models and never used in training, so correction accuracy is measured on
+data no model has seen.
 
 Each pair is labelled with its language and, where derivable, its keyboard layout, and tagged
 `source = observed` so observed data can be weighted separately and held out for evaluation. Output
@@ -80,7 +85,8 @@ store, and runs in-memory for tests.
 ### Schema — tables and relations
 
 - **`name`** (text, class, language, parts, source, embedding) and **`package`** (registry, name,
-  popularity, first-published, maintainers, risk flags; protected = top-N per registry + allowlist).
+  popularity, first-published, maintainers, risk flags), which is the lexicon's `PACKAGE` role plus
+  its facts; which names are protected is the scenario's `lex ->protects-> lex` set.
 - **`name ->variant_of-> name`** — the variant graph (algorithm, language, keyboard, distance, score,
   model, source ∈ {teacher, observed, real, agent, generated}).
 - Per-language **`homophone`** / **`homoglyph`** / **`synonym`** / **`numeral`** relations, and
@@ -90,7 +96,8 @@ store, and runs in-memory for tests.
   example, every package whose `CORE` is `dateutil` with an affix attached).
 - **`edit`** on each `variant_of` edge: the edit script (level, op, node, kind) that turns one tree
   into the other.
-- **`lex`** and **`lex_fact`**: the **lexicon**, a database of known tokens per role (subdomains,
+- **`lex`**, **`lex_fact`** and the per-class **`lex_view`** queries, with the relations `protects`,
+  `part_of` and `has_token`: the **lexicon**, a database of known tokens per role (subdomains,
   suffixes, domains, every valid package name, affixes, keywords, words, person names) with
   per-entry facts. Tries, the protected set, gazetteer features and existence checks are built from
   it. See [lexicon.md](lexicon.md).
@@ -99,7 +106,8 @@ store, and runs in-memory for tests.
   annotated parses), plus **`proposal`** and **`review_item`** for human input awaiting review. See [tokenizer.md](tokenizer.md#extending-the-tokenizer-with-data-and-human-input).
 - **`history`** — ordered variant sequences (as edit scripts), for the temporal model.
 - Model-lifecycle tables: **`model`** cards, **`training_job`**, **`evaluation`**, **`promotion`**;
-  and **`feedback`** linked to the variant it judges (agent, session, time).
+  the orchestration **`job`** queue ([orchestration.md](orchestration.md)); and **`feedback`** linked
+  to the variant or finding it judges (agent, session, time).
 - **`scan ->has-> dependency ->flagged_as-> finding`** — a scan, its dependencies, and the findings
   raised against them (target, score, structured evidence, severity, triage).
 - **`variant ->checked_by-> lookup`** — online checks (later).
@@ -123,7 +131,8 @@ by **versioned startup migrations**; saved queries live in `store/queries/*.surq
 
 There is no separate "dataset file" to drift out of sync with the store. **A training set is a
 query** against L1, and a **model card stores that query plus the hash of the data the query
-returned** — so every model traces to the exact rows it learned from.
+returned** — so every model traces to the exact rows it learned from. Every training query excludes
+the test split and the gold-set names, so neither leaks into training.
 
 ## See also
 

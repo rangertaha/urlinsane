@@ -69,7 +69,7 @@ paypal.com.duckdns.org    −1.3   whole form, free dynamic DNS
 paypal-login.vercel.app   −1.6   core form + KEYWORD insert
 paypal.github.io          −2.1   core form; label is a GitHub username
 paypal.blogspot.com       −2.9
-paypal.s3-website...      (wildcard entries are not in the trie)
+paypal.s3-website-eu-west-1.amazonaws.com   −3.4   S3 bucket names are first come
 ```
 
 **Correction direction.** `example.github.io` → `<domain.delegated> example.com`: the structure level
@@ -104,7 +104,9 @@ hosts, regional providers for regional audiences. Correction direction: kind tok
 intended name through the protected-name trie.
 
 **Vocabulary.** The PSL private section (maintained by the providers, so current without curation),
-wildcards and exceptions dropped, frozen into the bundle. `exhaustive` walks every provider in both
+wildcards and exceptions dropped, frozen into the bundle. Not every entry lets a stranger choose a
+label (`githubusercontent.com`); provider facts mark which do, and the network learns to rank the
+rest low. `exhaustive` walks every provider in both
 forms (≈6k) with network scores.
 The trie is a query over the [lexicon](../lexicon.md) (`SUFFIX where section = 'private'`), and its
 result hash is frozen into the bundle. Each generated variant is also checked against the lexicon's

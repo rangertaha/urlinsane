@@ -56,10 +56,10 @@
   <path class="plug" d="M620,540 L540,418"/>
 
   <!-- modules around the kernel -->
-  <!-- Algorithm (has its own networks) -->
+  <!-- Expert (L3 lexical experts) -->
   <rect class="neural" x="120" y="70" width="130" height="48" rx="8"/>
-  <text class="nlabel" x="185" y="92" text-anchor="middle">Algorithm</text>
-  <text class="s" x="185" y="109" text-anchor="middle">L3 · own networks</text>
+  <text class="nlabel" x="185" y="92" text-anchor="middle">Expert</text>
+  <text class="s" x="185" y="109" text-anchor="middle">L3 · lexical experts</text>
 
   <!-- ModelType (neural) -->
   <rect class="neural" x="670" y="70" width="130" height="48" rx="8"/>

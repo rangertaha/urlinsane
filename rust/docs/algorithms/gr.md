@@ -23,8 +23,8 @@ pattern look normal.
 
 **Any-letter replacement** (`edit.letter_replace`): the rest of what the Go teacher emits.
 `internal/plugins/variant/gr` takes `datasets/languages/<lang>/grapheme.lst`, which is the
-language's alphabet one letter per line (en `a`–`z`, ru `а`–`я`, ja 92 kana), and replaces every
-position with every letter: `abc` → `bbc`, `cbc`, `aac`, ... Most of these change the sound. They
+language's alphabet one letter per line (en `a`–`z`, ru 41 Cyrillic letters including `ё` and
+archaic ones, ja 92 kana), and replaces every position with every letter: `abc` → `bbc`, `cbc`, `aac`, ... Most of these change the sound. They
 overlap [acs](acs.md) where the letter is an adjacent key, but a non-adjacent substitution (`google`
 → `goorle`) is still a registrable name, and some attackers pick letters by look or by brand rather
 than by keyboard. Keeping it as its own low-weight kind preserves the Go tool's breadth.
@@ -54,13 +54,13 @@ state rules Rust keeps: never return the input, no duplicates, empty input gives
 ```
 abc                      phoneshop.com
 NAME                     HOST (Domain)
-└─ CORE_PHRASE           ├─ REGISTRABLE
-   └─ CORE  abc          │  └─ LABEL
-                         │     └─ CORE
-                         │        ├─ WORD  phone
-                         │        └─ WORD  shop   ─compound(none)→ phone
-                         └─ SUFFIX
-                            └─ TLD  com
+└─ CORE_PHRASE           └─ REGISTRABLE
+   └─ CORE  abc             ├─ LABEL
+                            │  └─ CORE
+                            │     ├─ WORD  phone
+                            │     └─ WORD  shop   ─compound(none)→ phone
+                            └─ SUFFIX
+                               └─ TLD  com
 ```
 
 **Typo direction, both kinds.** The round-trip check splits the teacher's pairs. `abc` is not a

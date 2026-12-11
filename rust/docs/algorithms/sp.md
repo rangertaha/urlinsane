@@ -47,7 +47,7 @@ duplicates, empty input gives nothing.
 ```
 example                  python-dateutil
 NAME                     NAME (Package)
-└─ CORE_PHRASE           └─ CORE_PHRASE
+└─ CORE                  └─ CORE_PHRASE
    └─ WORD  example         ├─ AFFIX_ECO  python   ─attaches_to(-)→ CORE
                             └─ CORE
                                ├─ WORD  date

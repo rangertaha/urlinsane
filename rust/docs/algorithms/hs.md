@@ -49,13 +49,13 @@ the input, no duplicates, empty input gives nothing.
 ```
 to                       cruiseline.com
 NAME                     HOST (Domain)
-└─ CORE_PHRASE           ├─ REGISTRABLE
-   └─ WORD  to           │  └─ LABEL
-                         │     └─ CORE
-                         │        ├─ WORD  cruise
-                         │        └─ WORD  line   ─compound(none)→ cruise
-                         └─ SUFFIX
-                            └─ TLD  com
+└─ CORE                  └─ REGISTRABLE
+   └─ WORD  to              ├─ LABEL
+                            │  └─ CORE
+                            │     ├─ WORD  cruise
+                            │     └─ WORD  line   ─compound(none)→ cruise
+                            └─ SUFFIX
+                               └─ TLD  com
 ```
 
 **Typo direction.** G2P maps `to` to `/tu/`; P2G samples other spellings of `/tu/`, and `two` and
@@ -66,7 +66,7 @@ the structure model selects the `WORD` leaf `cruise` (illustrative):
 <typo> <phonetic.homophone> cruise   →  crews  −0.8 · cruse  −2.1 · crewes  −3.5   (all /kruz/)
 ```
 
-`crews` is four edits from `cruise`; the teacher finds it only if a list groups them, while P2G
+`crews` is three edits from `cruise`; the teacher finds it only if a list groups them, while P2G
 finds it from the sound.
 
 **Correction direction.** `<correct> too` → `<phonetic.homophone> to`, undoing a Go `want`. On
@@ -165,7 +165,7 @@ token → **NN** P2G, `<correct>`, beam over the protected-name trie → **D** b
 ## Detection
 
 The correction beam turns `crewsline` into `(cruiseline, phonetic.homophone, log-prob)`. That
-matters because homophones are often far apart in edit distance (`crews` / `cruise`, distance 4): an
+matters because homophones are often far apart in edit distance (`crews` / `cruise`, distance 3): an
 edit-distance prefilter would miss them, but correction goes through the sound. The backstop is ANN
 retrieval over the confusability embedding, which is trained with phonetic edges for the same
 reason. The forward check scores `P(observed | target, phonetic.homophone)`.
@@ -180,7 +180,7 @@ forward log-probs, language, resolved model id.
 - **Teacher-variant recovery** of the list swaps on test-split names.
 - **Correction top-1 / top-5** on held-out homophone pairs, including high-edit-distance ones, open
   and against the protected trie; kind token `phonetic.homophone`.
-- **Beam vs backstop recall**, with the distance-4+ pairs reported separately.
+- **Beam vs backstop recall**, with the distance-3+ pairs reported separately.
 - **Precision on hard negatives:** minimal pairs and rhymes, and real distinct names that are
   homophones and both legit (`sun` / `son` libraries, `pole` / `poll` products).
 - Gold-set cases: `meat` for `meet`, `crews` for `cruise`, `peek` for `peak`, `dot` for `.`.

@@ -16,10 +16,10 @@ One intended key is replaced by a key next to it on the physical board.
 
 The finger lands on a neighbour of the key it aimed at: `google` → `goofle` (`g`→`f`),
 `example` → `ezample` (`x`→`z` on US QWERTY). The same intent slips differently on another
-board: `amazon` slips to `zmazon` on AZERTY and to `smazon` on QWERTY. The result is one
-character off, and the wrong character is the one the reader's own fingers would produce. It is
-also what users really type into address bars and `pip install`, so squatters register the
-likeliest slips of a popular name.
+board: `amazon` slips to `smazon` or `wmazon` on QWERTY, but not on AZERTY, where the letter
+neighbours of `a` are `z` and `q`. The result is one character off, and the wrong character is
+the one the reader's own fingers would produce. It is also what users really type into address
+bars and `pip install`, so squatters register the likeliest slips of a popular name.
 
 The teacher (`internal/plugins/variant/acs`) replaces every character with every neighbour
 within the default strike radius, on every selected layout, all equally likely. Real slips are
@@ -115,7 +115,7 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **L0 teacher.** `rust/corpus/acs/<layout>/<class>.jsonl`, low weight. Each pair is a typo
   example and, flipped, a correction example.
-- **L0b observed.** Mined typo → fix pairs (GitHub Typo Corpus, Wikipedia revisions, Birkbeck)
+- **L0b observed.** Mined typo → fix pairs (GitHub Typo Corpus, Wikipedia revisions; Birkbeck is held out for evaluation)
   that align to one adjacent-key substitution. Correction examples natively, typo examples
   flipped. Upweighted: they carry the real slip frequencies.
 - **Negatives.** Non-adjacent substitutions and non-adjacent homoglyph swaps: unlikelihood
@@ -156,8 +156,8 @@ log-probs. The accidental prior and a `CORE` edit at distance 1 keep intent low 
 
 ## Limits and open questions
 
-- `o`→`0` and `l`→`;` are both slips and homoglyphs ([hr](hr.md)). Correction emits both kind
-  tokens with probabilities; the intent head settles the reading.
+- `o`→`0` is both a slip (adjacent on US QWERTY) and a homoglyph ([hr](hr.md)). Correction
+  emits both kind tokens with probabilities; the intent head settles the reading.
 - Layout attribution is weak for slips adjacent on most layouts. Report "any QWERTY"?
 
 ## See also

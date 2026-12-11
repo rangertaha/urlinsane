@@ -25,7 +25,9 @@ Validity is set by the class and the registry, and the D syntax check enforces i
   unless the label is an `xn--` A-label. A hyphen inside the registrable label always produces a
   new registrable domain, so every valid `hi` domain variant can be owned.
 - **PyPI.** Names start and end with an alphanumeric. `my-lib`, `my_lib` and `my.lib` are one
-  project, but `mylib` → `my-lib` is a real, distinct project.
+  project, but `mylib` → `my-lib` is a distinct name under PEP 503. PyPI's "too similar" check
+  (separators removed, `l`/`i` → `1`, `o` → `0`) refuses it as a *new* project when the other
+  exists, so the risk is legacy pairs and mirrors, as on npm.
 - **crates.io.** `-` and `_` are equivalent, so inserting `-` where a `_` sits is a no-op, while
   `serdejson` → `serde-json` is distinct.
 - **npm.** Distinct by string, but npm refuses new names that differ from an existing one only by
@@ -151,7 +153,7 @@ the intentional shape; off-boundary looks more like a slip, or an unrelated name
 
 Evidence: `kind`, the gap diff, the tree diff naming the parts the hyphen sits between, `on_boundary`
 with its probability, correction and forward log-probs, registry identities and `canonical_equal`,
-and `registry_blocks_new` where the registry blocks punctuation-only collisions.
+and `registry_blocks_new` where the registry blocks punctuation-only collisions (npm, PyPI).
 
 ## Evaluation
 
@@ -168,8 +170,8 @@ and `registry_blocks_new` where the registry blocks punctuation-only collisions.
 
 - Word segmentation of brand names and acronyms (`gcloud`, `pgx`) is ambiguous, so the gap head
   will be uncertain on exactly the names attackers like.
-- The exact npm punctuation rule, and whether PyPI's "too similar" check covers separator-only
-  collisions, must be verified and written into `canonicalise` as versioned registry facts.
+- The exact npm punctuation rule and PyPI's "too similar" rule (which does cover separator-only
+  collisions) must be written into `canonicalise` as versioned registry facts.
 - Why intentional-leaning: the hyphen key is rarely hit by accident, and on-boundary insertions are
   a constructed, readable alternative. An off-boundary insert should lower the intent score.
 

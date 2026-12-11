@@ -45,11 +45,12 @@ never reach upward.
   behaviour.
 - **L0b — Observed.** Mined human typo→fix pairs from public corpora, and consented
   keystroke data (later), in the same corpus format.
-- **L1 — Storage.** SurrealDB 4+ (embedded by default): names, packages, the variant graph,
+- **L1 — Storage.** SurrealDB 3.x (embedded by default): names, packages, the variant graph,
   scans and findings, per-language data, model cards, and the vector index over embeddings.
 - **L2 — Neural (`burn`).** Two architectures: the **encoder** (a trunk with heads) and the
   **editor** (an encoder–decoder over edit scripts, both directions, open or trie-constrained
-  decoding), plus the training loop. Knows nothing of typos, classes or languages.
+  decoding), plus the training loop. Knows nothing of particular kinds, classes or languages: the
+  trained instances are the L3 experts and the L4 class models.
 - **L3 — Lexical experts.** Small editors for leaf edits that depend on a resource:
   `keyboard/<layout>`, `misspelling/<lang>`, `phonetic/<lang>`, `numeral/<lang>`,
   `visual/<script>`, each with a `_multi` fallback.
@@ -99,7 +100,7 @@ Modules depend only on **`kernel`** and on **lower-layer modules**. The **kernel
 nothing concrete** — it owns mechanism only: the module registry, the planner and scheduler
 that compile a request into a DAG and execute it, the typed bus that dispatches each node by
 capability, the capability grants that form the security boundary, the run lifecycle, and the
-one audited canonicalisation step. Everything concrete — `Operator`, `Algorithm`,
+one audited canonicalisation step. Everything concrete — `Operator`, `Expert`,
 `ModelType`, `Collector`, `Store`, `Scenario`, `Reporter`, `Transport`, `Backend` — is a
 module behind a kernel trait, compiled in and self-registering. Extending the system never
 touches the kernel.
@@ -114,7 +115,7 @@ Two binaries ship:
 
 - **`urlinsaned`** — the daemon. It hosts the store, models, collectors and the learning
   loop, serves the `proto` API and MCP, and runs the scheduler.
-- **`urlinsane`** — the thin client. `scan`, `check`, `generate`, `predict`, `analyze`,
+- **`urlinsane`** — the thin client. `scan`, `check`, `generate`, `predict`, `parse`, `analyze`,
   `watch`; `--scenario` picks the scenario and `--backend daemon://… | bundle:<path>` picks
   where it runs. Admin verbs proxy to the daemon.
 

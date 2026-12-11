@@ -22,8 +22,10 @@ registered it collects the install.
 
 Class and registry decide whether the variant is a distinct name:
 
-- **PyPI.** `python-dateutil` → `pythondateutil` is distinct. PEP 503 folds `-`, `_` and `.` into
-  one another but not into *nothing*, so `ho` always yields a real PyPI variant.
+- **PyPI.** `python-dateutil` → `pythondateutil` is a distinct name: PEP 503 folds `-`, `_` and `.`
+  into one another but not into *nothing*. PyPI still refuses a *new* project whose name, with
+  separators removed (and `l`/`i` → `1`, `o` → `0`), matches an existing one, so fresh `ho` squats
+  of existing projects are blocked as on npm; findings are legacy names and mirrors.
 - **crates.io.** `serde-json` → `serdejson` is distinct. Only `-` versus `_` is folded.
 - **npm.** Distinct by string, but npm refuses new names that differ from an existing one only by
   punctuation, so most fresh `ho` squats are blocked. Findings now are legacy names, or registries
@@ -139,13 +141,14 @@ protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retri
 ## Detection
 
 The trie-constrained correction beam returns the target with `structure.hyphen_omit`; when every
-separator is gone it also returns `structure.separator`, each with its log-prob. The **separator
+separator is gone it also returns `structure.separator` (except on `Domain`, which `sep` does not
+cover), each with its log-prob. The **separator
 skeleton key** is the exact backstop: `crossenv` and `cross-env` share the skeleton `crossenv`. The
 forward check scores the omission in the typo direction.
 
 Evidence: `kind`, the dropped gaps and how many of the target's hyphens they are, the tree diff
 naming the parts each dropped hyphen sat between, correction and forward log-probs, registry
-identities and `canonical_equal`, and `registry_blocks_new` where npm's rule applies. Metadata
+identities and `canonical_equal`, and `registry_blocks_new` where npm's or PyPI's rule applies. Metadata
 (package age, install scripts, download gap) carries most of the weight: the edit is
 accidental-shaped, so the intent head relies on context to flag a crafted registration.
 

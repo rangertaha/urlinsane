@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 500" role="img"
-     aria-label="The temporal model: a timeline of a name's variant history feeds an autoregressive sequence model that predicts the next likely variants with probabilities, branching to a supply-chain application and a gated credential application.">
+     aria-label="The temporal model: a timeline of a name's variant history feeds the class editor in sequence mode, which predicts the next likely variants with probabilities, branching to a supply-chain application and a gated credential application.">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -51,10 +51,10 @@
   <!-- history feeds the model -->
   <path class="edge" d="M490,152 C490,180 490,196 490,214"/>
 
-  <!-- sequence model (neural) -->
+  <!-- editor, sequence mode (neural) -->
   <rect class="neural" x="360" y="214" width="260" height="66" rx="8"/>
-  <text class="t" x="490" y="240">autoregressive sequence model</text>
-  <text class="s" x="490" y="258">P(next variant | history)</text>
+  <text class="t" x="490" y="240">editor, sequence mode</text>
+  <text class="s" x="490" y="258">P(next edit | history)</text>
   <text class="s" x="490" y="272">neural</text>
 
   <!-- model -> predictions -->

@@ -6,8 +6,9 @@ package name, a domain, a username, a container image and a password mutation ar
 named strings to the core; the engine works the same way on each:
 
 - **Forward** — generate the likely typos of a protected name, to find or pre-register them.
-- **Inverse** — given a name, decide whether it is a likely typo of a protected one, and which,
-  via the models' `P(variant | target, context)`. This is detection.
+- **Inverse** — given a name, correct it to what it was probably meant to be,
+  `P(kind, intended | observed, context)`, against the protected names, then check forward with
+  `P(variant | target, context)`. This is detection.
 - **Temporal** — given a name's history of variants over time, predict the next ones.
 
 A **scenario** layers onto that engine as a **declarative bundle**. It is config, not code. A
@@ -15,7 +16,7 @@ scenario supplies six things and nothing else:
 
 | Part | What it declares |
 | --- | --- |
-| **Classes** | which string classes are in play (e.g. `Package`, `Domain`) |
+| **Classes** | which string classes are in play (e.g. `Package`, `Domain`), the protected set, and for a new class its split grammar, roles, lexicon view and seed names ([tokenizer.md](tokenizer.md#what-each-extension-costs)) |
 | **Data sources** | which collectors feed it (registry sync, whois, profile feeds, …) |
 | **Context features** | what the models condition on (ecosystem, target set, co-occurring deps, script) |
 | **Task** | `generate`, `detect` or `predict` |
@@ -23,7 +24,7 @@ scenario supplies six things and nothing else:
 | **Gold set** | the frozen positives/hard-negatives that gate promotion |
 
 Because a scenario is declarative, **adding one is config plus maybe a collector — never an
-engine change.** The kernel, the L2 networks, the L3 algorithms, the L4 class models and the L5
+engine change.** The kernel, the L2 networks, the L3 lexical experts, the L4 class models and the L5
 services are shared and unchanged across every scenario. `--scenario <name>` selects the bundle
 at the interface; the engine underneath is identical.
 
@@ -47,7 +48,7 @@ Three further scenarios ride the same core:
   breach corpora**; `predict` next likely password mutations for blocking/reset on
   operator-controlled accounts. It is **capability-gated**, requires an explicit authorisation
   acknowledgement, never targets a named individual, and is absent from the default
-  supply-chain build. See the guardrails in temporal prediction.
+  supply-chain build. See the guardrails in [temporal prediction](temporal.md#credential-application-gated-scoped).
 
 ## String classes
 
@@ -67,8 +68,9 @@ The engine's class catalogue — any scenario draws from this set:
 - **`Credential`** — password-mutation patterns (**gated**).
 - **`Entity`** — the fallback for anything unclassed.
 
-Each class owns its own detection, normalisation, structure and reassembly, and its own L2 model
-instances trained on its slice of the variant graph. The supply-chain classes come first.
+Each class owns its own split grammar, roles, lexicon view and reassembly, and its own trunk and
+editor trained on its slice of the variant graph. Canonicalisation, registry rules included, stays
+the one audited kernel module. The supply-chain classes come first.
 
 ## Serving and reproducibility
 

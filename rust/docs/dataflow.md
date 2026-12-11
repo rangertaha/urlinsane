@@ -21,6 +21,8 @@ name?*
      characters are kept, and the confusable skeleton goes in a separate field.
    - `split` *(data)*: the syntax rules define exactly: registry `pypi:`, scope, labels, public
      suffix.
+   - `drop exact` *(data)*: exact matches of a protected name and allowlisted names leave the plan
+     here and are never flagged ([detection](detection.md#never-flagged)).
    - `tokenize · tag · parse` *(neural)*: the class trunk's parse heads give the **name tree**:
      `AFFIX_ECO(python)` · `CORE(date util)` [`dateuti1`] · `AFFIX_ROLE(cli)`.
 5. **Edit (correction direction).** Two branches run in parallel:
@@ -41,10 +43,11 @@ name?*
    - `metadata + policy` *(data)*: download gap, package age, install scripts, maintainer change,
      then per-scenario thresholds, severities and allowlists.
    - `emit` *(data)*: a finding with structured evidence → SARIF, JSON or an exit code.
-7. **The store, throughout.** L1 (SurrealDB) **feeds** the plan with `Context`, the protected set,
+7. **The store, on the daemon.** L1 (SurrealDB) **feeds** the plan with `Context`, the protected set,
    the tries and the embeddings, and **receives** the finding, the name trees and a `signal` record.
    The signal links the finding to the decision that produced it, which closes the learning loop
-   (see [orchestration](orchestration.md)).
+   (see [orchestration](orchestration.md)). A pinned bundle has no store: it reads its frozen
+   snapshots instead and writes nothing.
 
 ## The same path for other tasks
 

@@ -21,7 +21,8 @@ to a schwa, so `-ant` / `-ent`, `-able` / `-ible` and `-er` / `-ar` are spelled 
 from sound, and a reader skimming the consonant skeleton (`g_gl_`) does not check them. The effect
 is language-specific: strong in English, Danish and Russian (vowel reduction), weak in Spanish and
 Italian, where spelling follows sound, and different again in Arabic, where short vowels are not
-written and the vowel inventory (`ا و ي ى`) is the long vowels and their carriers.
+written and the vowel inventory is the long-vowel letters (`ا و ي ى`), their hamza carriers and
+the optional short-vowel marks (harakat).
 
 The Go teacher (`internal/plugins/variant/vs`) substitutes each vowel in
 `datasets/languages/<lang>/vowel.lst` (en `a e i o u`, de adds `ä ö ü`, ja is kana) for every other,
@@ -126,8 +127,8 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **L0 teacher:** `rust/corpus/vs/<lang>/<class>.jsonl`. Every vowel substitution, uniform. Weight
   0.2 in both directions, so the network learns shape and coverage, not the distribution.
-- **L0b observed:** the subset of mined `typo → fix` pairs (Wikipedia revisions, GitHub Typo Corpus,
-  Birkbeck) and of `misspelling.lst` pairs whose alignment is only vowel-for-vowel substitutions.
+- **L0b observed:** the subset of mined `typo → fix` pairs (Wikipedia revisions, GitHub Typo Corpus;
+  Birkbeck is held out, as in [cm](cm.md)) and of `misspelling.lst` pairs whose alignment is only vowel-for-vowel substitutions.
   Correction data natively, typo data flipped. Weight 1.0. This gives `-ant` / `-ent` its real
   probability.
 - **Ambiguous pairs:** vowel swaps that make another real word (`bat` / `bet`, `form` / `farm`) stay
@@ -155,7 +156,7 @@ check makes the label exact. ANN retrieval is the backstop for targets the beam 
 exact structural key for this kind. The forward check separates the plausible (`independant`, high
 `P(observed | target)`) from the uniform-but-rare (`indupendent`).
 
-Evidence: target, the changed token and its role, positions and vowel pairs (`e → a` at 9), single
+Evidence: target, the changed token and its role, positions and vowel pairs (`e → a` at 8), single
 or systematic swap, correction and forward log-probs, language, resolved model id.
 
 ## Evaluation

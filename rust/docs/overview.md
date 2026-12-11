@@ -44,7 +44,7 @@ JUDGE  reassemble → identity filter → score · intent → tree diff → poli
   capability-dispatch bus, and the lifecycle. Everything concrete is a self-registering module.
 - **Hybrid ANN + DAG.** Every request compiles to a DAG of typed operators; nodes are neural (ANN)
   operators or deterministic data operators; operators never mutate shared state.
-- **Layers L0–L6.** Teacher → observed data → storage → neural → algorithms → classes → services →
+- **Layers L0–L6.** Teacher → observed data → storage → neural → lexical experts → classes → services →
   orchestration → interfaces. Lower never depends on higher.
 - **Client/server.** `urlinsaned` holds the heavy state and serves the `proto` API + MCP; `urlinsane`
   is a thin client; a pinned, read-only **bundle** runs standalone for CI and air-gapped use.

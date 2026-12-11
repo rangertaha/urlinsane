@@ -27,7 +27,8 @@ On its own, the variant is a name the target itself owns. Its weight comes from 
   (`status.example.com` CNAME to a deleted bucket) can be claimed by a stranger.
 
 The Go teacher (`internal/plugins/variant/si`) prepends each label from a 5,000-entry common
-subdomain list (`datasets/domains/prefix.lst`, from SecLists) to the registrable name.
+subdomain list (`datasets.SUBDOMAINS` in `datasets/subdomains.go`, SecLists' top-5000; the same
+labels are in `datasets/domains/prefix.lst`) to the registrable name.
 
 ## Walkthrough
 

@@ -7,17 +7,19 @@ no dates.
 ## Milestones
 
 1. **L0 + L1 — data spine.** The additive Go `datasets corpus` exporter and its manifest; the
-   SurrealDB schema; `db seed`, `db import`, `db sync` (crates, npm, PyPI).
+   SurrealDB schema; the [lexicon](lexicon.md) (`lex`, `lex_fact`, class views) seeded from
+   `datasets/`; `db seed`, `db import`, `db sync` (crates, npm, PyPI).
 2. **L0b + L2 — prove the pipeline.** The `mine` tool for one or two public correction corpora; the
    training loop, the `ModelStore`, and the **trunk + parse heads** (tokenizer, part-of-string
-   tagger, name tree) trained on one class end to end.
+   tagger, name tree) trained on one class end to end, with its split grammar, role catalogue,
+   labelling rules and gold parses.
 3. **Kernel + L2 + L3 — the engine core.** The planner/scheduler and the hybrid ANN+DAG executor;
    the `NameTree` and `Edit` types; the **editor** in both directions with open and trie-constrained
    decoding; the QWERTY keyboard expert.
 4. **L4 + L5 — first usable release.** The `Package` class (crates, npm, PyPI): trunk, editor,
    vocabularies and intent head; `generate`; **correct-then-match** `detect` with the backstop and
    forward check; `check` and `scan` for `Cargo.lock`, `package-lock.json`, `requirements.txt`;
-   tree-diff evidence; SARIF; pinned bundles.
+   tree-diff evidence; SARIF; pinned bundles with FST lexicon snapshots.
 5. **L3 — more experts.** Misspelling, phonetic and numeral experts for the first few languages with
    the `_multi` fallback; the visual (homoglyph) expert; the new `datasets/` files (tagged
    homophones, ordinals, inflections).
@@ -25,9 +27,10 @@ no dates.
    `ContainerImage`, `CiAction`, the maintainer classes, more ecosystems; `evaluate` + `promote` with
    the gold-set gate.
 7. **L6 — client/server.** The daemon, the `proto` API and the `Backend` split (daemon vs. bundle);
-   MCP use tools first, then teach tools and feedback.
+   MCP use tools first, then teach tools and feedback; `parse` / `teach parse`, `propose` and the
+   review queue.
 8. **L1 + L5 — similarity.** Embeddings at scale, vector search, and the `analyze` queries.
-9. **L5b — close the loop.** Collectors behind the job queue and the full
+9. **L5b — close the loop.** Collectors (including the lexicon sources) behind the job queue and the full
    collect → train → evaluate → promote pipeline (manual, then scheduled via `serve`); confirmed
    findings/lookups become training signal, and uncertainty/coverage schedules targeted collection.
 10. **L5 — online checks.** DNS/whois/HTTP/registry/profile lookups and `watch` on registry feeds.
@@ -50,8 +53,8 @@ no dates.
   (the binary-size budget).
 - **Weight storage:** SurrealDB blobs vs. files the model cards point to.
 - **Promotion:** whether `promote` always requires human confirmation.
-- **Deferred loop-safety:** source trust tiers, quarantine of taught data, anomaly checks (beyond the
-  minimal gold-set gate — see [decisions](decisions.md) #12).
+- **Deferred loop-safety:** source trust tiers, quarantine of taught data other than tokenizer and
+  lexicon input, anomaly checks (beyond the minimal gold-set gate — see [decisions](decisions.md) #12).
 - **MCP transport:** authentication for MCP over HTTP beyond localhost.
 - **Scheduler:** embedded-only vs. a separate worker binary, and how work is partitioned.
 - **Throughput:** the CPU throughput target; where default models/bundles are built and versioned.

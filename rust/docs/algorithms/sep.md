@@ -24,7 +24,7 @@ package** at all is decided by the registry:
 
 | Registry | Rule | `my-lib` → `my_lib` | `my-lib` → `my.lib` | `my-lib` → `mylib` |
 |---|---|---|---|---|
-| PyPI | PEP 503: `[-_.]+` → `-`, lowercase | same project | same project | distinct |
+| PyPI | PEP 503: `[-_.]+` → `-`, lowercase; new names equal to an existing one with separators removed are refused | same project | same project | distinct, blocked if new |
 | crates.io | `-` ≡ `_`; `.` not allowed | same crate | invalid | distinct |
 | npm | exact string, but new names differing only by punctuation are refused | distinct, usually blocked | distinct, usually blocked | distinct, usually blocked |
 | Go module | exact path | distinct | distinct | distinct |
@@ -171,8 +171,8 @@ log-probs. In SARIF these go in `properties`, so a reviewer sees why `my_lib` wa
 
 ## Limits and open questions
 
-- Registry rules drift. PyPI's stricter "too similar" check on new names must be confirmed and
-  versioned in `canonicalise`.
+- Registry rules drift. PyPI's "too similar" check on new names (separators removed, `l`/`i` → `1`,
+  `o` → `0`) and npm's punctuation rule must be versioned in `canonicalise`.
 - Runs of separators (`a__b`, `a--b`, both allowed by Docker) do not fit one label per gap. Does the
   label set need a `run` marker?
 - Why intentional-leaning: `-` and `_` share a key on most layouts, so a shift slip is possible, but

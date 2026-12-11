@@ -68,7 +68,8 @@ The split is the point: neural nodes are drawn in the `--neural` role and data n
 because mixing learned inference with deterministic orchestration in one schedulable graph is what
 the engine is. Every plan has the same three stages (see
 [architecture.md](architecture.md#one-pipeline-for-every-task)): **parse → edit → judge**. The detect
-path wires: canonicalise → split → tokenize·tag·parse → (fan-out) correction beam over the
+path wires: canonicalise → split → drop exact and allowlisted names → tokenize·tag·parse →
+(fan-out) correction beam over the
 protected-name trie ∥ ANN retrieval + exact keys → merge targets → typo forward check + intent head →
 tree diff → apply-policy → emit.
 

@@ -24,8 +24,8 @@ positions at once, in both directions.
   `example-co.uk` is a direct `.uk` registration and is ownable.
 - **Package.** On npm `socket.io-client`-style names flip into distinct names. On PyPI, PEP 503
   folds `[-_.]+` to `-`, so `dhs` yields no distinct PyPI package. crates.io forbids `.`. In a Go
-  module path only elements after the host vary: `gopkg.in/yaml.v3` → `gopkg.in/yaml-v3` is a
-  different module.
+  module path only elements after the host vary: `github.com/acme/foo.go` →
+  `github.com/acme/foo-go` is a different module.
 
 Why it fools people: dots and hyphens both read as "separator", and readers parse a host left to
 right without finding the registrable boundary. The keys are far apart, so an accidental swap is

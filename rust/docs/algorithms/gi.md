@@ -51,11 +51,11 @@ Rust keeps: never return the input, no duplicates, empty input gives nothing.
 ```
 ab                       tumblr.com
 NAME                     HOST (Domain)
-└─ CORE_PHRASE           ├─ REGISTRABLE
-   └─ CORE  ab           │  └─ LABEL
-                         │     └─ CORE  tumblr
-                         └─ SUFFIX
-                            └─ TLD  com
+└─ CORE_PHRASE           └─ REGISTRABLE
+   └─ CORE  ab              ├─ LABEL
+                            │  └─ CORE  tumblr
+                            └─ SUFFIX
+                               └─ TLD  com
 ```
 
 **Typo direction, both kinds.** `aab`, `cab` and `abc` change the sound of `ab`, so the round-trip

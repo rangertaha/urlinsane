@@ -118,8 +118,8 @@ It keeps the top V per class, registry and language (V ≈ 1–2k, the teacher's
 seed): npm `wallet`, `token`, `selfbot`; PyPI `auth`, `setup`; `Domain` `login`, `verify`,
 `account`; Japanese keywords for a Japanese brand. The list is `vocab/namespace.combo`, frozen into
 the bundle. `exhaustive` walks all V keywords in all four joins with network scores.
-The trie is a query over the [lexicon](../lexicon.md) (`KEYWORD where class = <class> and lang =
-<lang>`), and its result hash is frozen into the bundle. Each generated variant is also checked
+The trie is a query over the [lexicon](../lexicon.md) (`KEYWORD where class = <class>, registry = <registry>
+and language = <lang>`), and its result hash is frozen into the bundle. Each generated variant is also checked
 against the lexicon's existence roles (`PACKAGE`, `DOMAIN` or `USERNAME`) and marked `registered` or
 `unregistered`; a correction to a name that does not exist is discarded.
 
@@ -133,7 +133,7 @@ What this kind reads from and adds to the [lexicon](../lexicon.md), always throu
 view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `KEYWORD` and `CORE`.
-- **Slot:** Constrained: `KEYWORD where class = <class>` (for example `-login` and `-secure` for `Domain`, `-official` for `Username`), ranked by frequency and abuse.
+- **Slot:** Constrained: `KEYWORD where class = <class>`, per registry and language (for example `-login` and `-secure` for `Domain`, `-official` for `Username`), ranked by frequency and abuse.
 - **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
   unregistered. A correction to a name that does not exist is discarded.
 - **Facts used:** Keyword abuse rate from known squats and threat feeds.
@@ -143,8 +143,9 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **L0 teacher.** `rust/corpus/cb/<lang>/<class>.jsonl`, one file per vocabulary language. Typo,
   correction (flipped) and structure pairs. Uniform, low weight.
-- **Whole-host rows.** For `Domain`, `--whole-host` rows (`"scope": "host"`) cover a subdomain
-  keyword fused into the label (`login.paypal.com` → `login-paypal.com`).
+- **Whole-host rows.** Not needed for the fused form: the default label scope already gives
+  `login-paypal.com` from `paypal.com`. Turning `login.paypal.com` into `login-paypal.com` is a
+  [dhs](dhs.md) edit, taught by its `--whole-host` rows; correction may return both kinds.
 - **Mined vocabulary.** A token tagged `KEYWORD` next to a registered `CORE` in synced names is a
   keyword observation. The role head, not token shape, separates it from afx.
 - **Real positives** (`source = real`): malicious combo packages from advisories and takedowns;

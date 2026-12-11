@@ -141,8 +141,9 @@ protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retri
 ## Detection
 
 The trie-constrained correction beam splits the merged label and returns `structure.dot_omit`. When
-every separator is gone it also returns `structure.separator` for the same target, because the
-teacher's `sep` includes the no-separator rejoin; both hypotheses keep their log-probs. The
+every separator is gone it also returns `structure.separator` for the same target on the classes
+`sep` covers (not `Domain`), because the teacher's `sep` includes the no-separator rejoin; both
+hypotheses keep their log-probs. The
 **separator skeleton key** is the backstop: candidate and target share a skeleton. The forward check
 scores the omission in the typo direction.
 

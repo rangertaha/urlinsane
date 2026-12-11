@@ -21,7 +21,7 @@ Dutch respelling. The X-squatter study (Valentim et al., ACM TOPS 2024) found su
 TLS certificates about twice as often as other squat types.
 
 The Go teacher (`internal/plugins/variant/xhs`) swaps words with members of their group in
-`datasets/phonetics/homophone.lst`: 7,670 groups derived from WikiPron by grouping spellings from
+`datasets/phonetics/homophone.lst`: 7,648 groups derived from WikiPron by grouping spellings from
 two or more of 15 languages under one IPA string. The shipped list keeps only the spellings, though
 the derivation script (`scripts/crosshomophones.py`) knows each spelling's languages and the IPA
 key.
@@ -48,11 +48,11 @@ duplicates, empty input gives nothing.
 ```
 foo                      youtube.com
 NAME                     HOST (Domain)
-└─ CORE_PHRASE           ├─ REGISTRABLE
-   └─ CORE  foo          │  └─ LABEL
-                         │     └─ CORE  youtube   (language en)
-                         └─ SUFFIX
-                            └─ TLD  com
+└─ CORE_PHRASE           └─ REGISTRABLE
+   └─ CORE  foo             ├─ LABEL
+                            │  └─ CORE  youtube   (language en)
+                            └─ SUFFIX
+                               └─ TLD  com
 ```
 
 **Typo direction.** An untagged group like `{foo, phoo}` trains nothing cross-language until the

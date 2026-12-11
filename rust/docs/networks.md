@@ -32,7 +32,8 @@ These live in the `kernel` crate, so every module speaks them.
 
 A bidirectional transformer over characters. Each character's input is its char embedding, plus
 its leaf **role**, its **path** to the tree root, the separator before it, its **gazetteer
-features** (which [lexicon](lexicon.md) roles its span matches), and position. `Context`
+features** (which [lexicon](lexicon.md) roles its span matches), and position. The role and path
+come from the parse, so on the parse pass itself only the `split` roles are known. `Context`
 is a prefix token. Shape: `[B, L] chars (+ tree features) → [B, L, d]`, with a pooled `[B, d]`.
 
 One **trunk per class** (`models/class/<class>/trunk`) is shared by these heads:
@@ -45,7 +46,8 @@ One **trunk per class** (`models/class/<class>/trunk`) is shared by these heads:
 | **Intent** | `P(intentional \| variant, target, context)` | `[B, 1]` | risk scoring |
 
 Sharing one trunk means the parse, the embedding and the intent judgement all see the same
-representation of a name. It also means a class costs one encoder pass, not four.
+representation of a name. It also means a class costs two encoder passes (one to parse, one over
+the parsed tree), not four.
 
 ## Architecture 2: the editor
 
@@ -102,7 +104,7 @@ resource:
 | Expert | Weights | Kinds |
 |---|---|---|
 | keyboard | `models/algo/keyboard/<layout>` | slips: substitute, insert, double-replace |
-| misspelling | `models/algo/misspelling/<lang>` | word misspellings, vowels, plural forms, arbitrary letters |
+| misspelling | `models/algo/misspelling/<lang>` | word misspellings, vowels, plural forms, and the low-weight arbitrary-letter kinds (`edit.letter_*`) |
 | phonetic | `models/algo/phonetic/<lang>` | grapheme edits that keep the sound, homophones; cross-language by chaining two languages |
 | numeral | `models/algo/numeral/<lang>` | numbers as words, digits, ordinals (constrained) |
 | visual | `models/algo/visual/<script>` | homoglyphs, over a glyph-image encoder |

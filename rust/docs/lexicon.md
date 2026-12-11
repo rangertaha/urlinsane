@@ -85,8 +85,8 @@ One table of entries and one of facts, so a new role is data, not a schema chang
 - **Indexes.** `(class, role, value)` for exact lookup; a prefix index for trie builds; the existing vector
   index on names for similarity.
 
-The existing `package` table (registry metadata) becomes the `PACKAGE` role plus its facts. The
-`vocab` tables named in [data.md](data.md) are views over `lex`.
+The existing `package` table (registry metadata) becomes the `PACKAGE` role plus its facts. There
+are no separate vocabulary tables: every vocabulary is a view over `lex`.
 
 ## How the engine uses it
 
@@ -128,8 +128,9 @@ millions. So the lexicon is tiered:
 ## Provenance and safety
 
 Every entry records its source and when it was first and last seen. A taught entry (an agent adding
-a `KEYWORD` through MCP) is tagged as taught and goes through the gated promote path like any other
-teaching ([mcp.md](mcp.md)). The lexicon never stores credentials or personal account data. The
+a `KEYWORD` through MCP `propose`) is tagged as taught and held as a proposal until a reviewer
+approves it; it reaches a detection bundle only through `promote`
+([tokenizer.md](tokenizer.md#human-input), [mcp.md](mcp.md)). The lexicon never stores credentials or personal account data. The
 `PERSON_*` roles hold only public name lists.
 
 ## Open questions

@@ -123,7 +123,8 @@ A `--fail-on` gate must be reproducible even though the learning loop keeps chan
 design keeps the two concerns apart.
 
 - **Pinned detection bundles.** Detection can be served from a self-contained, read-only **bundle**
-  (weights + target index + thresholds + scenario) with no daemon and no database — ideal for CI and
+  (trunk, editor, experts, tries with the protected names, FST lexicon snapshots, thresholds and
+  scenario) with no daemon and no database — ideal for CI and
   air-gapped use. CI pins a bundle version (`urlinsane scan --backend bundle:v3`); output is
   **deterministic per bundle**. The learning loop builds *candidate* bundles; **`promote` publishes a
   new immutable version**. An old version never changes under a pinned build.

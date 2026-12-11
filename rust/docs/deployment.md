@@ -38,6 +38,7 @@ The client is **thin**. It parses inputs, calls a backend, and formats results:
 - `check <registry:name>` — one name against the protected set.
 - `generate` — likely variants of a name.
 - `predict` — next variants from a name's history (temporal).
+- `parse` — print a name's tree; `teach parse` submits a correction (proxied to the daemon).
 - `analyze` — saved queries (quality, coverage, trends).
 - `watch` — follow new-publish feeds.
 
@@ -47,8 +48,8 @@ Two flags steer every verb:
   set).
 - `--backend daemon://… | bundle:<path>` picks **where** detection runs.
 
-Output is **text, JSON-lines, or SARIF**. Admin verbs (`db…`, `collect`, `run`, `jobs`, `train`,
-`promote`, `bundle`) are **proxied to the daemon** over the proto API — the client never trains
+Output is **text, JSON-lines, or SARIF**. Admin and teach verbs (`db…`, `collect`, `run`, `jobs`, `train`,
+`promote`, `bundle`, `teach`) are **proxied to the daemon** over the proto API — the client never trains
 or collects itself.
 
 ## The `Backend` trait
@@ -73,8 +74,9 @@ SurrealDB**: a pipeline that only scans pulls a bundle and runs.
 A `--fail-on` gate must be reproducible, but the learning loop keeps changing the models. The
 bundle resolves the tension:
 
-- A **detection bundle** is a pinned, **read-only, immutable, versioned** package of **weights +
-  target index + thresholds + scenario**. Output is deterministic for a given bundle.
+- A **detection bundle** is a pinned, **read-only, immutable, versioned** package of the **trunk,
+  editor, experts, tries (vocabularies and protected names), FST lexicon snapshots, thresholds and
+  scenario**. Output is deterministic for a given bundle.
 - CI pins a version: `urlinsane scan --backend bundle:v3 --fail-on high`. The same bundle gives
   the same findings on every run — ideal for **CI and air-gapped** use.
 - The loop builds *candidate* bundles; `promote` publishes a new immutable version (never mutating

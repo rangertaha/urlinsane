@@ -92,7 +92,7 @@ keeps the teacher's mid-word cases out.
 - **Constraint trie:** a query over the ordinal entries of the [lexicon](../lexicon.md)'s `NUMWORD`
   role, loaded from `numeral.lst` and the new `ordinal.lst` (below): for each ordinal value, its
   word forms (with gender and inflection variants where listed), its suffixed digit forms and its
-  bare digit. Stored at `models/class/<class>/vocab/numeral.ordinal/<lang>`. Forms the class cannot
+  bare digit. Stored at `models/class/<class>/vocab/numeral.ordinal`, keyed by language. Forms the class cannot
   hold (a `.` inside a domain label) are left out of that class's trie.
 - **Typo direction** (`<typo>`, `<numeral.ordinal>`): leaf + neighbouring leaves and roles +
   `Context` `[B, d_ctx]` → N forms with log-probs `[B, N]`, default N = 4. The network learns that
@@ -112,7 +112,7 @@ What this kind reads from and adds to the [lexicon](../lexicon.md), always throu
 view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 - **Gazetteer roles read:** `NUM` and `NUMWORD` spans.
-- **Slot:** Constrained: `NUMWORD where kind = 'ordinal' and language = <lang>` (from `ordinal.lst`), plus digit-with-suffix forms.
+- **Slot:** Constrained: the ordinal `NUMWORD` entries for `<lang>` (from `numeral.lst` and `ordinal.lst`), plus digit-with-suffix forms.
 - **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
   unregistered. A correction to a name that does not exist is discarded.
 - **Facts used:** Word frequency per language.

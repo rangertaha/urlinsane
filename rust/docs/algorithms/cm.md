@@ -57,13 +57,13 @@ nothing.
 ```
 seperate                     accommodation-finder.com
 NAME                         HOST (Domain)
-└─ CORE_PHRASE               ├─ REGISTRABLE
-   └─ WORD  seperate         │  └─ LABEL
-                             │     └─ CORE
-                             │        ├─ WORD  accommodation
-                             │        └─ WORD  finder   ─compound(-)→ accommodation
-                             └─ SUFFIX
-                                └─ TLD  com
+└─ CORE                      └─ REGISTRABLE
+   └─ WORD  seperate            ├─ LABEL
+                                │  └─ CORE
+                                │     ├─ WORD  accommodation
+                                │     └─ WORD  finder   ─compound(-)→ accommodation
+                                └─ SUFFIX
+                                   └─ TLD  com
 ```
 
 **Typo direction.** The Go pair gives two training targets: `separate` → `seperate` (typo) and
@@ -144,10 +144,10 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
   1.0.
 - **L0 teacher:** `rust/corpus/cm/<lang>/<class>.jsonl`. Embeds listed misspellings into real class
   names; mostly useful for class conditioning. Weight 0.5, both directions.
-- **L0b observed:** mined `typo → fix` pairs from Wikipedia / Wiktionary revisions, the GitHub Typo
-  Corpus and Birkbeck, tagged `source = observed`. Only pairs the alignment head (edit-op tagger)
-  labels as non-keyboard are kept for this kind; the rest go to the keyboard and character-edit
-  kinds. They train correction natively and typo flipped. Weight 1.0, frequency as a sampling
+- **L0b observed:** mined `typo → fix` pairs from Wikipedia / Wiktionary revisions and the GitHub
+  Typo Corpus, tagged `source = observed` (Birkbeck is held out, see Splits). Only pairs the
+  alignment head (edit-op tagger) labels as non-keyboard are kept for this kind; the rest go to
+  the keyboard and character-edit kinds. They train correction natively and typo flipped. Weight 1.0, frequency as a sampling
   weight.
 - **Negatives:** in the correction direction, correct words map to themselves (no-edit target), so
   the decoder learns not to "fix" real words; pairs of other kinds teach it to emit their kind

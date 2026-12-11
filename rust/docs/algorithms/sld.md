@@ -26,7 +26,9 @@ It keeps the country and changes the category. A reader checking "is this the UK
 becomes `example.com` or `example.de`, a different country.
 
 The Go teacher (`internal/plugins/variant/sld`) indexes the two-label PSL entries by their final
-label and swaps in every sibling. Names with a one-label suffix produce nothing; inventing a
+label and swaps in every sibling. Its list is the compiled-in PSL with both sections, so siblings
+include private two-label entries (`barsy.uk`, `0am.jp`); the Rust trie is ICANN only, and those
+teacher rows are relabelled `domain.delegated` ([fsd](fsd.md)) or dropped. Names with a one-label suffix produce nothing; inventing a
 second level for `example.com` is [tli](tli.md)'s job.
 
 ## Walkthrough
@@ -41,8 +43,8 @@ func TestGeneratesKnownVariants(t *testing.T) {
 ```
 
 A subset check (`varianttest.Missing`); with this inline list (no fixture) Go emits exactly these
-two. The other tests are rules Rust keeps: never the input, no duplicates, nothing for an empty name,
-and nothing for `example.com` (no second level to swap).
+two. The other tests are rules Rust keeps: never the input, no duplicates, nothing for an empty name.
+Go also returns nothing for `example.com` (no second level to swap), though no test asserts it.
 
 **Parse.** The test input and a realistic target:
 
@@ -162,8 +164,8 @@ hosted elsewhere or a compromise.
 
 - **Typo hit-rate@k** (k = 3, 10) of real sibling lookalikes; counts, since the set is small.
 - **Correction top-1** with kind `domain.sld_swap`, and confusion against `domain.suffix_swap`.
-- **Oracle coverage:** `exhaustive` equals the teacher's sibling set for the same PSL version (a
-  test); the top k covers the siblings of known lookalikes.
+- **Oracle coverage:** `exhaustive` equals the teacher's ICANN sibling set for the same PSL version
+  (a test); the top k covers the siblings of known lookalikes.
 - **Teacher rules as tests:** never the input, no duplicates, nothing for a one-label suffix.
 - **Transition calibration** per ccTLD.
 - Gold-set cases: `bbc.org.uk` for `bbc.co.uk`, `ox.co.uk` for `ox.ac.uk`, `nab.net.au` for

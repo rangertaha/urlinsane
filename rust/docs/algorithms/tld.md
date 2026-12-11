@@ -23,9 +23,9 @@ The registrable label kept, the suffix replaced, any subdomain prefix kept:
 suffixes, and a reader checking the leftmost part of the name sees exactly what they expect. Some
 suffixes sit one keystroke from `.com` (`.co`, `.cm`, `.om`), so a few of these are also slips.
 
-The Go teacher (`internal/plugins/variant/tld`) swaps in every entry of the public suffix list
-(ICANN section, wildcards dropped, about 6.9k entries in `datasets/domains/suffix.lst`) and drops
-the identity. Every suffix gets equal weight.
+The Go teacher (`internal/plugins/variant/tld`) swaps in every entry of the compiled-in public
+suffix list (`datasets.TLD`: ICANN **and** private sections, wildcard rules dropped, exception
+markers stripped, about 8.6k entries) and drops the identity. Every suffix gets equal weight.
 
 ## Walkthrough
 
@@ -128,7 +128,8 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 ## Training data
 
 - **L0 teacher.** `rust/corpus/tld/_any/domain.jsonl`. Typo, correction (flipped) and structure
-  pairs. Uniform, so low weight.
+  pairs. Uniform, so low weight. Rows whose new suffix is in the PSL private section are outside the
+  ICANN trie; they are relabelled `domain.delegated` ([fsd](fsd.md)) or dropped.
 - **Real positives** (`source = real`): lookalike registrations under other suffixes from CT logs,
   zone files where available, and phishing feeds. Both directions, upweighted.
 - **Negatives.** Defensive registrations owned by the target (`google.de`, `bbc.com` for
@@ -170,7 +171,7 @@ registrant match and certificate issuance. In SARIF these go in `properties`.
 - **Typo hit-rate@N** (N = 20, 100): real lookalike registrations in the top N, time-split.
 - **Correction top-1** to the protected name with kind `domain.suffix_swap`.
 - **Oracle coverage:** the top N covers the suffixes of known lookalikes; `exhaustive` equals the
-  teacher's set for the same PSL version (a test).
+  teacher's ICANN-suffix rows for the same PSL version (a test).
 - **Teacher rules as tests:** never the input, no duplicates, nothing for an empty name.
 - **NDCG@100** against observed abuse counts per suffix; confusion against `domain.level_squat` and
   `domain.sld_swap`; false-positive rate on owner-held defensive registrations.

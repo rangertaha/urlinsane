@@ -136,9 +136,9 @@ missed. A correction to a name the [lexicon](../lexicon.md) does not know is dis
 generated variants carry a registered / unregistered flag from it. The forward check scores
 `P(candidate | target, edit.repeat, context)`. The finding carries the target, the tree diff
 (leaf, role, position, repeated character), and both log-probs. When the repeated character is
-also a keyboard neighbour, the keyboard expert's correction returns `keyboard.insert`
-([aci](aci.md)) for the same target. Both kinds go into the evidence; both are accidental, so
-the overlap does not change intent.
+also a keyboard neighbour of the character on its other side (`as` → `ass`), the keyboard
+expert's correction returns `keyboard.insert` ([aci](aci.md)) for the same target. Both kinds go
+into the evidence; both are accidental, so the overlap does not change intent.
 
 ## Evaluation
 

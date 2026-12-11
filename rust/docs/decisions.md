@@ -14,17 +14,18 @@ build. See [scenarios](scenarios.md).
 ## 2. Microkernel with modules — *adopted*
 A small, stable **kernel** owns only mechanism: a module registry, a planner + scheduler, a typed
 bus that dispatches by capability, capability grants, and the run lifecycle. Everything concrete is
-a **module** behind a kernel trait (`Operator`, `Algorithm`, `ModelType`, `Collector`, `Store`,
+a **module** behind a kernel trait (`Operator`, `Expert`, `ModelType`, `Collector`, `Store`,
 `Scenario`, `Reporter`, `Transport`, `Backend`), compiled in and self-registering. *Why:* the system
 extends without touching the kernel, and "generic across scenarios" becomes structural. See
 [kernel](kernel.md).
 
 ## 3. Hybrid ANN + DAG execution — *adopted*
 Every request compiles to a dataflow **DAG** of typed operators, scheduled in topological order with
-parallel fan-out and a stage barrier. A node is either a **neural (ANN) operator** (confusability
-encoder, class seq2seq, intent head, approximate-nearest-neighbour retrieval) or a **deterministic
-data-orchestration operator** (canonicalise, split, retrieve, merge, dedupe, score, apply-policy,
-emit). Operators never mutate shared state — they consume inputs and emit typed records on the bus.
+parallel fan-out and a stage barrier. A node is either a **neural (ANN) operator** (tokenize·tag·parse,
+the editor, a lexical expert, the confusability embedding, the intent head, approximate-nearest-neighbour
+retrieval) or a **deterministic data-orchestration operator** (canonicalise, split, trie lookup,
+exact keys, reassemble, identity filter, merge, dedupe, tree diff, apply-policy, emit). The operator
+names follow ADRs 18–21. Operators never mutate shared state — they consume inputs and emit typed records on the bus.
 *Why:* one substrate runs generate/detect/predict/train; the no-mutation rule makes it safe to
 parallelise and cache. This inherits the Go graph engine's design, reborn as a neural/symbolic
 hybrid. See [kernel](kernel.md).
@@ -44,8 +45,10 @@ and no database. *Why:* teams keep models hot and the store in one place, while 
 runs stay self-contained. See [deployment](deployment.md).
 
 ## 6. Serving ≠ training; pinned, immutable detection bundles — *adopted*
-Detection in CI loads a pinned bundle (weights + target index + thresholds + scenario); SurrealDB is
-for training/collection/analysis, never on the detection hot path. The loop builds *candidate*
+Detection in CI loads a pinned bundle (trunk, editor, experts, tries with the protected names, FST
+lexicon snapshots, thresholds and scenario); SurrealDB is for training, collection and analysis, and
+is never on the **bundle** detection path. In daemon mode the store feeds the plan (Context, tries,
+lexicon) and receives findings. The loop builds *candidate*
 bundles; `promote` publishes a new immutable version. *Why:* a `--fail-on` gate must be
 deterministic and reproducible even though the learning loop changes models over time.
 
@@ -82,8 +85,10 @@ keeps promotion a controllable, auditable step.
 ## 12. Loop safety: a frozen gold-set gate — *minimal*
 Promotion may never regress a frozen, per-scenario gold set (known-bad positives, popular-legit-
 similar hard negatives). *Why:* the teaching/active-learning loop is a poisoning surface; the
-gold-set gate is the minimum that makes promotion trustworthy. Source trust tiers, quarantine of
-taught data, and anomaly checks are **deferred** (see [roadmap](roadmap.md) open questions).
+gold-set gate is the minimum that makes promotion trustworthy. Tokenizer and lexicon input is
+already held for review until a person approves it ([tokenizer](tokenizer.md#human-input)). Source
+trust tiers, quarantine of other taught data, and anomaly checks are **deferred** (see
+[roadmap](roadmap.md) open questions).
 
 ## 13. Structured evidence is required, not optional — *adopted*
 `detect` produces the evidence object (matched target, edit path, intent evidence, popularity gap);
@@ -97,7 +102,7 @@ taught data flows through the L5 teach → gated `promote` path, never into a li
 ## 15. Credential/keystroke is a kernel capability — *adopted*
 A separate module crate with its own store namespace, dispatched only when the active scenario holds
 that capability, and absent from the default supply-chain build. *Why:* a structural boundary, not
-just a Cargo feature, for the most sensitive path. See [temporal](temporal.md) §credential guardrails.
+just a Cargo feature, for the most sensitive path. See [temporal](temporal.md#credential-application-gated-scoped).
 
 ## 16. Networks generate in both directions — *adopted*
 Every generating network takes a direction token: `typo` samples the variants of a name; `correct`

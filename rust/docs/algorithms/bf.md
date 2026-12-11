@@ -51,7 +51,8 @@ NAME              HOST
 ```
 
 **Typo direction.** On `ab` the mask leaves the one-bit neighbours inside the charset, and `cb`
-and `ac` are among them. `Ab` (bit 5, a case flip) and `\xe1b` (bit 7) are masked out. On
+and `ac` are among them. `Ab` (bit 5, a case flip) and `áb` (bit 7: Go turns the flipped byte 0xE1 into the rune U+00E1)
+are masked out. On
 `microsoft.com` the editor ranks the masked set (log-probs illustrative):
 
 ```
@@ -120,9 +121,9 @@ view ([scoped by class](../lexicon.md#scoped-by-class)):
 
 ## In the DAG
 
-Generate: canonicalise (**D**) → tokenize + tag (**NN**) → structure permute (**NN**) → one-bit
-mask (**D**) → class editor, typo direction, `edit.bitflip` (**NN**) → reassemble (**D**) →
-merge, dedupe, registry-identity filter (**D**) → intent head (**NN**) → emit (**D**). With
+Generate: canonicalise (**D**) → split (**D**) → tokenize + tag (**NN**) → structure permute
+(**NN**) → one-bit mask (**D**) → class editor, typo direction, `edit.bitflip` (**NN**) →
+reassemble (**D**) → merge, dedupe, registry-identity filter (**D**) → intent head (**NN**) → emit (**D**). With
 `exhaustive`, a vocabulary walk (**D**) feeds every neighbour to the editor for scoring.
 
 This kind is **lexical**, but for `bf` the selected leaves are all of them, separators included,
