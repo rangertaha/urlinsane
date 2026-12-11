@@ -28,7 +28,9 @@ package store
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"math"
 
 	"github.com/ipfs/go-cid"
 	"github.com/ipld/go-ipld-prime/codec/dagcbor"
@@ -130,10 +132,19 @@ func (e *enc) i64(i int64) {
 	}
 }
 
+// f64 refuses NaN and ±Inf. dag-cbor's encoder writes them but its decoder
+// rejects them, so a block holding one saves under a CID that never loads: the
+// whole scan becomes unreadable, and content addressing means the block is never
+// rewritten. Failing the Save is the only point at which that is still news.
 func (e *enc) f64(f float64) {
-	if e.err == nil {
-		e.fail(e.la.AssembleValue().AssignFloat(f))
+	if e.err != nil {
+		return
 	}
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		e.fail(fmt.Errorf("store: cannot encode non-finite float %v", f))
+		return
+	}
+	e.fail(e.la.AssembleValue().AssignFloat(f))
 }
 
 func (e *enc) flag(b bool) {
@@ -264,6 +275,24 @@ func (d *dec) i64() int64 {
 	}
 	return i
 }
+
+// u8 reads an int that must fit the one-byte enums the side tables store
+// (status, reason, kind, severity). Converting the int64 directly wrapped an
+// out-of-range value onto a valid one -- 257 read back as StatusOK -- so a
+// corrupt or foreign block was misread instead of refused.
+func (d *dec) u8() uint8 {
+	i := d.i64()
+	if *d.errp != nil {
+		return 0
+	}
+	if i < 0 || i > 255 {
+		d.fail("store: enum value %d out of range: %w", i, errEnumRange)
+		return 0
+	}
+	return uint8(i)
+}
+
+var errEnumRange = errors.New("does not fit in a byte")
 
 func (d *dec) f64() float64 {
 	if *d.errp != nil {
