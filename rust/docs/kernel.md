@@ -12,9 +12,14 @@ The kernel is the execution spine. It holds six responsibilities and nothing dom
 
 - **Registry** — modules self-register at start-up under the trait and capability they implement, so
   the planner can find them by what they *do*, not by name.
-- **Planner** — compiles each request into a dataflow **DAG** of typed operators.
+- **Planner** — compiles each request into a dataflow **DAG** of typed operators, choosing batch
+  sizes, beam widths and each kind's share of the sample budget from a measured cost model.
 - **Scheduler** — executes that DAG in topological order, with parallel fan-out and a barrier
-  between stages.
+  between stages. It opens a span per node, writes the run record, checks each operator's declared
+  contracts, and feeds measured costs back to the planner ([performance.md](performance.md)).
+  Because operators are pure, the planner can also compile a **one-node plan** or a sub-plan, so any
+  single component or network can be run and measured alone
+  ([running components alone](performance.md#running-components-alone)).
 - **Bus** — the typed channel that carries records between operators and **dispatches each node to a
   module by capability** (this is the Go operators' idea, carried across as the one concept worth
   keeping).

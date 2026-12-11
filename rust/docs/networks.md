@@ -20,13 +20,20 @@ These live in the `kernel` crate, so every module speaks them.
 - **`NameTree`**: the parsed name. Tokens with spans, roles and separators are the leaves; phrases
   (`NAME`, `HOST`, `REGISTRABLE`, `CORE_PHRASE`, `SUFFIX`, …) are the nodes; labelled edges
   (`part_of`, `attaches_to`, `modifies`, `compound`) join them.
-- **`Edit`**: one change to a tree: `{ level: structure | leaf, op, node, kind, before, after }`.
+- **`Entity`**: the name tree plus what the name points at: class, registry, namespace, owner,
+  version or ref, links, maintainers, creation time and signals ([coverage.md](coverage.md#new-levels-identity-and-generative)).
+- **`Edit`**: one change to an entity:
+  `{ level: leaf | structure | identity, op, node_or_field, kind, before, after }`. A generative
+  edit has no source and produces a whole new name.
   For example, `{ structure, insert, CORE_PHRASE, namespace.affix, —, AFFIX_ROLE "cli" }`, or
   `{ leaf, transpose, CORE "requests", edit.transpose, "ue", "eu" }`.
 - **`Variant`**: a tree, the edit script that produced it from its source, the direction, the
   log-prob, and the evidence.
 - **`Context`**: ecosystem and registry, target embedding, co-occurring names, language and script,
   requested kind, and the name tree's role sequence.
+- **`Kind`**: a row of the **kind catalogue**, which is data: channel, level, operation, roles,
+  intent prior, expert, constraint query, identity field, classes, teachers and status. The
+  editor's kind vocabulary is the set of active rows ([coverage.md](coverage.md#the-kind-catalogue)).
 
 ## Architecture 1: the encoder
 
@@ -69,14 +76,17 @@ sequence of tokens: a **direction** token, a **kind** token, then the edit as ei
 A teacher pair `name → variant` is a typo example and, flipped, a correction example. An observed
 human `typo → fix` pair is a correction example and, flipped, a typo example.
 
-**Two levels:**
+**Three levels:**
 
+- **Identity:** the decoder's vocabulary is entity fields and their values: another registry, a
+  mirror, an owner, a scope, a ref, a link, a maintainer. The judge stage confirms each identity
+  edit against the lexicon's facts.
 - **Structure:** the decoder's vocabulary is tags and edit operations over the tree: swap siblings,
   substitute a same-role token, insert or delete a role, re-attach a subtree.
 - **Leaf:** the decoder's vocabulary is characters, for edits inside one token.
 
-A request runs structure first, then leaves, so combined variants (an inserted affix plus a slip in
-the core) come out of one model.
+A request runs identity, then structure, then leaves, so combined variants (an inserted affix plus a
+slip in the core, published on another registry) come out of one model.
 
 **Two decoding modes:**
 
@@ -94,16 +104,26 @@ the core) come out of one model.
   learns the affix and keyword vocabulary from registry names.
 - **Sequence (history as source):** the source is a name's ordered history of edit scripts, and
   the target is the next one. This is the temporal model behind `predict` ([temporal.md](temporal.md)).
+- **Generative (description as source):** the source is a task description and an ecosystem, and
+  the target is a whole name: `P(name | description, ecosystem)`. Trained on names that LLMs invent
+  for common tasks, it lists likely hallucinated packages ("slopsquatting"). It also produces
+  brand-adjacent names from a protected brand's vocabulary ([coverage.md](coverage.md#new-channels)).
 
 ## Lexical experts (L3)
 
-Leaf edits that depend on a keyboard, a language or a script are delegated to small **expert
-editors**. Each has the same encoder–decoder shape and both directions, and is keyed by its
+Leaf edits that depend on a keyboard, a language, a script or another channel resource are
+delegated to small **expert editors**. Each channel in the [coverage model](coverage.md#new-channels)
+has one, trained from its teachers and simulators. Each has the same encoder–decoder shape and both directions, and is keyed by its
 resource:
 
 | Expert | Weights | Kinds |
 |---|---|---|
 | keyboard | `models/algo/keyboard/<layout>` | slips: substitute, insert, double-replace |
+| touch | `models/algo/touch/<layout>` | touch-screen and swipe slips, autocorrect replacements |
+| voice | `models/algo/voice/<lang>` | dictation and mis-hearing (speech-to-text confusions) |
+| ocr | `models/algo/ocr/<script>` | mis-reading (`rn` ↔ `m`, `cl` ↔ `d`) under many fonts |
+| translit | `models/algo/translit/<from>-<to>` | cross-script romanisation and its variants |
+| semantic | `models/algo/semantic/<lang>` | synonyms, antonyms, translations, abbreviations |
 | misspelling | `models/algo/misspelling/<lang>` | word misspellings, vowels, plural forms, and the low-weight arbitrary-letter kinds (`edit.letter_*`) |
 | phonetic | `models/algo/phonetic/<lang>` | grapheme edits that keep the sound, homophones; cross-language by chaining two languages |
 | numeral | `models/algo/numeral/<lang>` | numbers as words, digits, ordinals (constrained) |

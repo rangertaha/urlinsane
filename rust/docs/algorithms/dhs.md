@@ -175,4 +175,4 @@ class of the swapped gap. A PyPI candidate equal to its target under PEP 503 is 
 - [di](di.md), [do](do.md), [sep](sep.md), [hi](hi.md).
 - [../tokenizer.md](../tokenizer.md), [../lexicon.md](../lexicon.md): the name tree and known tokens.
 - [../networks.md](../networks.md), [../kernel.md](../kernel.md),
-  [../data.md](../data.md#l0--teacher-go), [../detection.md](../detection.md).
+  [../data.md](../data.md#the-go-teacher), [../detection.md](../detection.md).

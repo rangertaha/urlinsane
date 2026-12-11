@@ -22,6 +22,9 @@ algorithms generate training data for the Rust neural networks.
 - [networks](networks.md) — the two architectures (encoder, editor) and the lexical experts.
 - [tokenizer](tokenizer.md) — tokenizer, part-of-string tagger, name tree, tag permutations.
 - [lexicon](lexicon.md) — the tag database: known tokens per role, existence checks, tries.
+- [coverage](coverage.md) — coverage far beyond the Go version: kinds as data, channels, levels,
+  classes, teachers, the coverage matrix.
+- [performance](performance.md) — performance measurement, budgets, replay and bug-finding.
 - [algorithms](algorithms/README.md) — one page per teacher algorithm, walked through from its Go
   test case.
 - [data](data.md) — the teacher, mined human typos, and the SurrealDB store.

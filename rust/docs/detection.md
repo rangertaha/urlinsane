@@ -91,8 +91,57 @@ The `explain` service reads this evidence back out.
 
 ### Never flagged
 
-**Exact matches and allowlisted names are never flagged.** They are dropped before correction, so they
-never reach a score at all.
+**Exact matches and allowlisted names are never flagged as string variants.** They are dropped before
+correction, so they never reach a string score at all. The identity checks below still run on them:
+dependency confusion and repojacking target exactly the names a project already trusts.
+
+## Identity-level checks
+
+Some attacks keep the string and change the **entity**: where the name lives, who owns it, which
+version is used ([coverage.md](coverage.md#new-levels-identity-and-generative)). Identity checks
+run on the dependency's **entity record** (registry, namespace, owner,
+version or ref, links, maintainers, created, signals) built from the manifest and the lexicon.
+
+Correct-then-match stays the core. The editor proposes an identity change as an edit of an
+`identity_field`, the same way it proposes a leaf or structure edit. Most identity kinds are then
+**checks over existence and facts**, so the **judge stage confirms** each proposal against the
+lexicon before it scores. An unconfirmed proposal is dropped.
+
+| Kind | Proposal | Confirmed by (lexicon fact) |
+|---|---|---|
+| `identity.registry` (dependency confusion) | the name resolves on another registry | the name is internal (private registry or allowlist) and exists **only** on the other, public registry, or appeared there recently |
+| `identity.mirror` | the same name on a different host or mirror | the host is not the expected one for this name |
+| `identity.scope` | a scope added, dropped or swapped | the scoped and unscoped names both exist, with different owners |
+| `identity.owner_rename` (repojacking) | the owner in `owner/name` is not the original | the owner's **rename or deletion history**: the old name was renamed or deleted and later re-registered |
+| `identity.ref` | a mutable ref where an immutable one was expected | the **ref history**: the tag moved, or the ref is a branch or `latest`, not a digest or commit |
+| `identity.link` (starjacking) | the metadata links to a popular project | the **link fact**: the linked repository belongs to a different package, and does not link back |
+| `identity.maintainer` | a lookalike maintainer or publisher | the maintainer handle corrects to a protected maintainer of the target |
+| `identity.expired_domain` | the namespace's domain changed hands | the domain behind a `groupId` or a maintainer's email expired and was re-registered |
+
+A confirmed identity finding carries the same structured evidence, with the changed field in place
+of the tree diff:
+
+```
+acme-utils  (npm)
+  identity.registry  internal@registry.acme.local → public@npmjs.org
+  exists only on public · first published 3 days ago · install script
+```
+
+Where a registry does not expose the fact a check needs (ownership or ref history), the check
+reports `unknown`, not `clean`.
+
+## Hallucination check
+
+LLMs invent package names for common tasks, and attackers register them ("slopsquatting"). The
+editor's **generative mode**, `P(name | description, ecosystem)`, is trained on names harvested
+from many LLMs ([coverage.md](coverage.md#new-channels)). Its frequent outputs are stored per
+ecosystem as a **hallucination set**, a lexicon view like the protected names.
+
+`detect` and `watch` raise a dependency, or a **newly published** package, whose name matches a
+frequent hallucination. The finding is stronger when the package is new and has no history, and
+when it did not exist when the hallucination was harvested. The evidence names the task
+descriptions that produced it and how many models invented it. A match to a long-standing,
+legitimate package is not a finding.
 
 ## `scan`, `check`, `watch`
 
@@ -116,6 +165,8 @@ check without a manifest.
 
 **`watch`** follows registry **new-publish feeds** and flags newly published names that are likely
 typos of protected targets, catching a squat as it appears rather than when it lands in a lockfile.
+It also raises new publishes that match a frequent hallucination, and new public publishes of a
+protected internal name.
 
 ## Reproducibility and safety
 
@@ -148,3 +199,5 @@ design keeps the two concerns apart.
 - [data.md](data.md) — where the protected names, variant graph and embeddings come from.
 - [deployment.md](deployment.md) — the daemon, the `Backend` trait, and the offline bundle mode.
 - [temporal.md](temporal.md) — predicting where a flagged name drifts next.
+- [coverage.md](coverage.md) — identity and generative kinds, and the coverage matrix.
+- [lexicon.md](lexicon.md) — the existence roles and facts the identity checks read.

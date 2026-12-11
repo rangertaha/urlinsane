@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" role="img"
-     aria-label="The two architectures of urlinsane-rs. Left, the encoder: a class trunk over a name tree's characters with four heads, parse (gap, role, arc), confusability embedding, alignment and intent. Right, the editor: an encoder-decoder whose decoder emits a direction token (typo or correct), a kind token, then structure tags or leaf characters, decoded open or through a trie; the same editor also runs as a language model and as a sequence model over edit histories. Bottom, the row of lexical experts that the kind token routes leaf edits to, with a shared _multi fallback.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 770" role="img"
+     aria-label="The two architectures of urlinsane-rs. Left, the encoder: a class trunk over a name tree's characters with four heads, parse (gap, role, arc), confusability embedding, alignment and intent. Right, the editor: an encoder-decoder whose decoder emits a direction token (typo or correct), a kind token, then structure tags, leaf characters or identity edits to entity-record fields, decoded open or through a trie; the same editor also runs in generative mode from a description to a name (LLM hallucination), as a language model, and as a sequence model over edit histories. Bottom, the lexical experts that the kind token routes leaf edits to: keyboard, touch, misspelling, phonetic, voice, OCR, visual, transliteration, semantic and numeral, with a shared _multi fallback.">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -108,7 +108,7 @@
 
   <rect class="nn" x="600" y="94" width="470" height="54" rx="6"/>
   <text class="lab labn" x="835" y="115">Encoder = the class trunk (shared)</text>
-  <text class="m" x="835" y="134">source: a NameTree · none in LM mode · an edit history in sequence mode</text>
+  <text class="m" x="835" y="134">source: NameTree · description (generative) · none (LM) · edit history</text>
 
   <path class="arrow" d="M560,186 L580,186 L580,121 L598,121"/>
 
@@ -130,10 +130,11 @@
   <text class="m" x="921" y="244">structure tags</text>
   <text class="m" x="1016" y="244">leaf chars</text>
 
-  <text class="ml" x="614" y="268">typo: P(variant | name, kind, ctx) → generate, predict, forward check</text>
-  <text class="ml" x="614" y="286">correct: P(kind, intended | observed, ctx) → detect, correct, explain</text>
-  <text class="ml" x="614" y="308">structure: swap · same-role substitute · insert/delete role · re-attach</text>
-  <text class="ml" x="614" y="326">leaf: characters inside one token · structure first, then leaves</text>
+  <text class="ml" x="614" y="264">typo: P(variant | name, kind, ctx) → generate, predict, forward check</text>
+  <text class="ml" x="614" y="280">correct: P(kind, intended | observed, ctx) → detect, correct, explain</text>
+  <text class="ml" x="614" y="298">structure: swap · same-role substitute · insert/delete role · re-attach</text>
+  <text class="ml" x="614" y="314">leaf: characters inside one token · structure first, then leaves</text>
+  <text class="ml" x="614" y="330">identity: entity-record fields (registry, scope, owner, ref, links)</text>
 
   <path class="arrow" d="M714,340 L714,360"/>
   <path class="arrow" d="M956,340 L956,360"/>
@@ -151,15 +152,18 @@
   <text class="m" x="956" y="432">detect: the protected-name trie</text>
 
   <text class="ml" x="600" y="466">Other modes of the same editor:</text>
-  <rect class="nn" x="600" y="474" width="228" height="68" rx="6"/>
-  <text class="lab labn" x="714" y="494">LM mode (no source)</text>
-  <text class="m" x="714" y="512">char LM: rank and dedupe</text>
-  <text class="m" x="714" y="528">affix LM: learns the vocabulary</text>
-
-  <rect class="nn" x="842" y="474" width="228" height="68" rx="6"/>
-  <text class="lab labn" x="956" y="494">Sequence mode</text>
-  <text class="m" x="956" y="512">source = edit-script history</text>
-  <text class="m" x="956" y="528">→ next edit (temporal, predict)</text>
+  <rect class="nn" x="600" y="474" width="150" height="68" rx="6"/>
+  <text class="lab labn" x="675" y="494">Generative mode</text>
+  <text class="m" x="675" y="512">description → name</text>
+  <text class="m" x="675" y="528">LLM hallucination</text>
+  <rect class="nn" x="760" y="474" width="150" height="68" rx="6"/>
+  <text class="lab labn" x="835" y="494">LM mode (no source)</text>
+  <text class="m" x="835" y="512">char LM: rank, dedupe</text>
+  <text class="m" x="835" y="528">affix LM: vocabulary</text>
+  <rect class="nn" x="920" y="474" width="150" height="68" rx="6"/>
+  <text class="lab labn" x="995" y="494">Sequence mode</text>
+  <text class="m" x="995" y="512">source = edit history</text>
+  <text class="m" x="995" y="528">→ next edit (predict)</text>
 
   <!-- ============ L3 lexical experts ============ -->
   <text class="sec" x="30" y="566">L3 LEXICAL EXPERTS — same editor shape, both directions</text>
@@ -171,37 +175,40 @@
   <path class="arrow" d="M638,580 L638,596"/>
   <path class="arrow" d="M814,580 L814,596"/>
   <path class="arrow" d="M990,580 L990,596"/>
+  <rect class="nn" x="30" y="598" width="160" height="54" rx="6"/>
+  <text class="lab labn" x="110" y="619">keyboard/&lt;layout&gt;</text>
+  <text class="m" x="110" y="638">slips · double-replace</text>
+  <rect class="nn" x="206" y="598" width="160" height="54" rx="6"/>
+  <text class="lab labn" x="286" y="619">touch/&lt;layout&gt;</text>
+  <text class="m" x="286" y="638">touch · swipe · autocorrect</text>
+  <rect class="nn" x="382" y="598" width="160" height="54" rx="6"/>
+  <text class="lab labn" x="462" y="619">misspelling/&lt;lang&gt;</text>
+  <text class="m" x="462" y="638">words · vowels · letters</text>
+  <rect class="nn" x="558" y="598" width="160" height="54" rx="6"/>
+  <text class="lab labn" x="638" y="619">phonetic/&lt;lang&gt;</text>
+  <text class="m" x="638" y="638">graphemes · homophones</text>
+  <rect class="nn" x="734" y="598" width="160" height="54" rx="6"/>
+  <text class="lab labn" x="814" y="619">voice/&lt;lang&gt;</text>
+  <text class="m" x="814" y="638">dictation round trips</text>
+  <rect class="nn" x="910" y="598" width="160" height="54" rx="6"/>
+  <text class="lab labn" x="990" y="619">ocr/&lt;script&gt;</text>
+  <text class="m" x="990" y="638">misreads: rn ↔ m</text>
+  <rect class="nn" x="30" y="660" width="160" height="54" rx="6"/>
+  <text class="lab labn" x="110" y="681">visual/&lt;script&gt;</text>
+  <text class="m" x="110" y="700">homoglyphs, glyph encoder</text>
+  <rect class="nn" x="206" y="660" width="160" height="54" rx="6"/>
+  <text class="lab labn" x="286" y="681">translit/&lt;from&gt;-&lt;to&gt;</text>
+  <text class="m" x="286" y="700">romanisation</text>
+  <rect class="nn" x="382" y="660" width="160" height="54" rx="6"/>
+  <text class="lab labn" x="462" y="681">semantic/&lt;lang&gt;</text>
+  <text class="m" x="462" y="700">synonyms · abbreviations</text>
+  <rect class="nn" x="558" y="660" width="160" height="54" rx="6"/>
+  <text class="lab labn" x="638" y="681">numeral/&lt;lang&gt;</text>
+  <text class="m" x="638" y="700">words ↔ digits (trie)</text>
+  <rect class="nnd" x="734" y="660" width="160" height="54" rx="6"/>
+  <text class="lab labn" x="814" y="681">_multi fallback</text>
+  <text class="m" x="814" y="700">shared multilingual model</text>
 
-  <rect class="nn" x="30" y="598" width="160" height="62" rx="6"/>
-  <text class="lab labn" x="110" y="618">keyboard/&lt;layout&gt;</text>
-  <text class="m" x="110" y="636">substitute · insert</text>
-  <text class="m" x="110" y="651">double-replace</text>
-
-  <rect class="nn" x="206" y="598" width="160" height="62" rx="6"/>
-  <text class="lab labn" x="286" y="618">misspelling/&lt;lang&gt;</text>
-  <text class="m" x="286" y="636">words · vowels</text>
-  <text class="m" x="286" y="651">plurals · letters</text>
-
-  <rect class="nn" x="382" y="598" width="160" height="62" rx="6"/>
-  <text class="lab labn" x="462" y="618">phonetic/&lt;lang&gt;</text>
-  <text class="m" x="462" y="636">graphemes · homophones</text>
-  <text class="m" x="462" y="651">cross-language</text>
-
-  <rect class="nn" x="558" y="598" width="160" height="62" rx="6"/>
-  <text class="lab labn" x="638" y="618">numeral/&lt;lang&gt;</text>
-  <text class="m" x="638" y="636">words ↔ digits · ordinals</text>
-  <text class="m" x="638" y="651">trie-constrained</text>
-
-  <rect class="nn" x="734" y="598" width="160" height="62" rx="6"/>
-  <text class="lab labn" x="814" y="618">visual/&lt;script&gt;</text>
-  <text class="m" x="814" y="636">homoglyphs over a</text>
-  <text class="m" x="814" y="651">glyph-image encoder</text>
-
-  <rect class="nnd" x="910" y="598" width="160" height="62" rx="6"/>
-  <text class="lab labn" x="990" y="618">_multi fallback</text>
-  <text class="m" x="990" y="636">no specific model →</text>
-  <text class="m" x="990" y="651">shared multilingual one</text>
-
-  <text class="ml" x="30" y="690">Old names: confusability encoder, edit-op tagger, tokenizer, intent head = trunk + a head · char / class seq2seq, structure model = editor at leaf / structure level</text>
-  <text class="ml" x="30" y="706">char LM, affix LM = editor in LM mode · sequence model = editor with a history source</text>
+  <text class="ml" x="30" y="742">Old names: confusability encoder, edit-op tagger, tokenizer, intent head = trunk + a head · char / class seq2seq, structure model = editor at leaf / structure level</text>
+  <text class="ml" x="30" y="758">char LM, affix LM = editor in LM mode · LLM hallucination = editor in generative mode · sequence model = editor with a history source</text>
 </svg>

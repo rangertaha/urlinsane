@@ -27,6 +27,12 @@ It answers four questions:
 | `PACKAGE` | **every valid published name** per registry, not only popular ones | `packages/*.lst` (small samples) | registry indexes: crates.io index, npm, PyPI simple index, RubyGems, Go proxy, Maven Central |
 | `REPOSITORY` | owner/name of known repos | `sources/repos.lst` | forge APIs |
 | `IMAGE`, `CI_ACTION` | container images, CI actions (`owner/action`) | — | Docker Hub, GitHub Marketplace |
+| `EXTENSION` | editor and browser extensions (`publisher.name`) | — | VS Code Marketplace, Open VSX, JetBrains, Chrome Web Store, Firefox add-ons |
+| `MODEL`, `DATASET` | AI models, datasets and Spaces (`owner/name`) | — | Hugging Face, Ollama |
+| `MCP_SERVER` | MCP servers, agent plugins and skills | — | MCP registries, plugin marketplaces |
+| `CHART`, `MODULE` | Helm charts; Terraform modules and providers, Ansible and Puppet content | — | Artifact Hub, Terraform Registry, Ansible Galaxy, Puppet Forge |
+| `BUCKET` | cloud bucket names and cloud-hosted subdomains | — | existence probes, CT logs |
+| `MAINTAINER` | maintainer and publisher handles per registry | derived from `PACKAGE` facts | registry indexes |
 | `USERNAME`, `EMAIL` | known handles and mail domains | `sources/usernames.lst`, `sources/email.lst` | per scenario |
 | `SCOPE` | npm scopes, GitHub orgs, Maven groups | derived from `PACKAGE` | registry indexes |
 | `AFFIX_ECO`, `AFFIX_ROLE` | `py`, `node-`, `-js`, `-cli`, `-sdk`, … | the teacher's affix list | the affix LM, mining registry names |
@@ -54,7 +60,8 @@ shared base      entries with no class, registry or language
 ```
 
 - **Class-only roles** exist in one class: `PACKAGE` and `SCOPE` per registry; `IMAGE` for
-  `ContainerImage`; `CI_ACTION` for `CiAction`; `SUFFIX`, `SLD` and `SUBDOMAIN` for `Domain`, and
+  `ContainerImage`; `CI_ACTION` for `CiAction`; `EXTENSION`, `MODEL`, `DATASET`, `MCP_SERVER`,
+  `CHART`, `MODULE` and `BUCKET` for their classes; `SUFFIX`, `SLD` and `SUBDOMAIN` for `Domain`, and
   for the domain part of `Email` and `Repository` hosts.
 - **Per-class roles** have the same meaning everywhere but a different vocabulary per class:
   `KEYWORD` and `AFFIX_*`. A `-cli` affix is normal for a `Package`, and a `-login` keyword is a lure
@@ -99,7 +106,7 @@ are no separate vocabulary tables: every vocabulary is a view over `lex`.
   the query's result hash are frozen into the bundle ([algorithms/](algorithms/README.md)).
 - **The protected-name trie.** Built from `CORE` entries the scenario protects, per registry.
 - **Existence.** Every generated candidate and every corrected target is checked against `PACKAGE`,
-  `DOMAIN`, `IMAGE` and the other existence roles:
+  `DOMAIN`, `IMAGE`, `EXTENSION`, `MODEL` and the other existence roles:
   - `generate` marks each variant `registered` or `unregistered`. Unregistered likely squats are the
     pre-registration list.
   - `detect` uses it both ways. A dependency that exists and corrects to a different, protected name
@@ -110,6 +117,33 @@ are no separate vocabulary tables: every vocabulary is a view over `lex`.
   against the target) join `Context` and the metadata signals in `detect`.
 - **Analysis.** Queries such as "new `PACKAGE` entries this week whose tokens include a protected
   `CORE` and a `KEYWORD`" are graph queries over the lexicon and the name trees. They power `watch`.
+
+## New classes bring their view and collector
+
+Each class added for coverage ([coverage.md](coverage.md#new-classes)) brings two things with it:
+its **lexicon view** (the roles it reads, per registry) and its **existence collector** (the index
+that fills its existence role and facts). A class without an existence collector can generate, but
+cannot mark variants `registered`, and `detect` cannot discard corrections to names that do not
+exist. So the collector ships with the class, not later.
+
+## Facts for identity kinds
+
+Identity-level kinds ([detection.md](detection.md#identity-level-checks)) keep the string and change
+the entity. They are confirmed by facts, so the lexicon records them as `lex_fact` rows on the
+existence entries:
+
+| Fact | On | Read by |
+|---|---|---|
+| **registry presence**: which registries hold the name, public or private, first seen on each | `PACKAGE`, `IMAGE`, `EXTENSION`, … | `identity.registry` (dependency confusion), `identity.mirror` |
+| **ownership history**: owner renames, deletions, transfers, re-registrations | `REPOSITORY`, `SCOPE`, `CI_ACTION`, `MODEL` | `identity.owner_rename` (repojacking), `identity.scope` |
+| **ref history**: tags and where they pointed, when they moved, digests | `CI_ACTION`, `IMAGE`, `MODEL` | `identity.ref` |
+| **link facts**: repository and homepage links, and whether the repository links back | `PACKAGE`, `EXTENSION`, `MODEL` | `identity.link` (starjacking) |
+| **maintainers and publishers**, with verification status | `PACKAGE`, `EXTENSION`, `MODEL`, `MCP_SERVER` | `identity.maintainer` |
+| **domain expiry**: registration and expiry of namespace and maintainer email domains | `DOMAIN`, `SCOPE` (Maven `groupId`) | `identity.expired_domain` |
+| **hallucination frequency**: how many models invented the name, for which task descriptions | the per-ecosystem hallucination view | the hallucination check |
+
+Facts are time-stamped, so a check can ask what was true when a dependency was first pinned. Some
+registries do not expose history; then the fact is absent, and the check reports `unknown`.
 
 ## Scale and bundles
 
@@ -140,6 +174,8 @@ approves it; it reaches a detection bundle only through `promote`
 - Whether `KEYWORD` and `AFFIX_*` entries learned by the affix LM need human review before promotion.
 - FST size budget per bundle, and whether bundles carry full existence roles or only a ranked
   top-N with a Bloom filter for the rest.
+- Where to get ownership and ref history for registries that do not expose it, and how often to
+  refresh it.
 
 ## Related data
 

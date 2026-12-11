@@ -41,6 +41,14 @@ The client is **thin**. It parses inputs, calls a backend, and formats results:
 - `parse` — print a name's tree; `teach parse` submits a correction (proxied to the daemon).
 - `analyze` — saved queries (quality, coverage, trends).
 - `watch` — follow new-publish feeds.
+- `exec <component>`, `bench`, `replay <run>` — run one operator or network alone, benchmark a
+  component or task, or re-run a recorded run; `--profile` on any verb prints the plan with time
+  and item counts per node ([performance.md](performance.md#running-components-alone)). These are
+  read-only and work against a pinned bundle or, chosen explicitly, the daemon's live models.
+- `inspect <run> [--node <id>]`, `diff <runA> <runB>` — review a run's inputs and outputs per
+  node, or compare two runs or bundles node by node. Inputs and outputs are kept only for runs
+  made with `--capture` or sampled, with a retention limit
+  ([performance.md](performance.md#reviewing-inputs-and-outputs)).
 
 Two flags steer every verb:
 

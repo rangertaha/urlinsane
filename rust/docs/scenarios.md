@@ -50,6 +50,25 @@ Three further scenarios ride the same core:
   acknowledgement, never targets a named individual, and is absent from the default
   supply-chain build. See the guardrails in [temporal prediction](temporal.md#credential-application-gated-scoped).
 
+## More scenarios on the same engine
+
+The plan covers many more classes than the Go version
+([coverage.md](coverage.md#new-classes)). Each scenario below is **data**: classes, collectors,
+context, task, policy and gold set, as in the table above. None needs an engine change. Each new
+class brings its split grammar, roles, lexicon view, existence collector and seed names.
+
+| Scenario | Classes | Kinds that matter most | Sources |
+| --- | --- | --- | --- |
+| **AI supply chain** | Hugging Face models, datasets and Spaces; Ollama models; MCP servers and registries; agent plugins and skills | leaf and structure squats of `owner/model`; `identity.owner_rename`, `identity.link`; LLM hallucination | hub indexes, MCP registries, takedown lists |
+| **Extensions** | VS Code Marketplace, Open VSX, JetBrains, Chrome Web Store, Firefox add-ons | publisher lookalikes (`identity.maintainer`); `identity.mirror` between Marketplace and Open VSX | marketplace indexes and publisher data |
+| **IaC, containers and CI** | Docker Hub, GHCR, Quay, ECR Public images; Helm charts; Terraform modules and providers; Ansible Galaxy; GitHub Actions, GitLab CI components, CircleCI orbs, pre-commit hooks | `identity.ref` (moved tags, `latest`); `identity.mirror`; `identity.owner_rename` for actions | registry and Artifact Hub indexes, tag and ref history |
+| **Cloud buckets and hosting** | S3, GCS and Azure bucket names; cloud-hosted subdomains; CDN hostnames | leaf and structure squats; unclaimed names a config still points at | existence probes, CT logs |
+| **Identity and brand** | usernames per platform, emails, organisation and display names, maintainer handles, brand names, app names and bundle IDs | lookalike handles; brand-adjacent generative names (`paypal-checkout-sdk`) | profile feeds, app stores, CT logs |
+
+The supply-chain scenario stays the **flagship**. It takes the package registries first, then the
+container, CI and IaC classes, because those are the names a build pulls in. The others follow in
+waves ([roadmap.md](roadmap.md)).
+
 ## String classes
 
 The engine's class catalogue — any scenario draws from this set:
@@ -59,6 +78,9 @@ The engine's class catalogue — any scenario draws from this set:
 - **`Repository`** — `owner/name`.
 - **`ContainerImage`** — registry/repository/tag.
 - **`CiAction`** — `owner/action@ref`.
+- **`Extension`**, **`Model`**, **`Dataset`**, **`McpServer`**, **`Bucket`**, **`Chart`**,
+  **`Module`** (IaC) — the classes added by the scenarios above
+  ([coverage.md](coverage.md#new-classes)).
 - **`Domain`** — labels + public suffix.
 - **`Username`** — handles.
 - **`Email`** — `local@domain`.

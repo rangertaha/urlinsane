@@ -178,4 +178,4 @@ registry identities and `canonical_equal`, and for `Domain` both registrable dom
 - [di](di.md), [dhs](dhs.md), [ho](ho.md), [sep](sep.md).
 - [../tokenizer.md](../tokenizer.md), [../lexicon.md](../lexicon.md): the name tree and known tokens.
 - [../networks.md](../networks.md), [../kernel.md](../kernel.md),
-  [../data.md](../data.md#l0--teacher-go), [../detection.md](../detection.md).
+  [../data.md](../data.md#the-go-teacher), [../detection.md](../detection.md).

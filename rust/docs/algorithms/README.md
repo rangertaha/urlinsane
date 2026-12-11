@@ -14,6 +14,10 @@ more.
 No algorithm is a hand-written enumerator in the request path. Closed lists such as domain suffixes
 or bit positions survive only as **constraints** on what a network may output, and as a test oracle.
 
+These 32 are the **seed** of a much larger kind catalogue. The Rust plan adds channels (touch,
+voice, OCR, transliteration, semantic, LLM hallucination), identity-level and generative kinds, and
+many more classes, all as data. See [coverage.md](../coverage.md).
+
 This folder has one page per algorithm. Each page explains how the Rust engine generates that kind
 in both directions, and how detection uses it.
 
@@ -170,7 +174,7 @@ These were settled on 2026-12-11.
 - **Whole-host data comes from the Go exporter.** `datasets corpus` gains an additive
   `--whole-host` mode that varies the full host, subdomain labels included, so cases like
   `wwwexample.com` and `login-example.com` have teacher data. The Go CLI, its output, hashes and
-  stores do not change. See [data.md](../data.md#l0--teacher-go).
+  stores do not change. See [data.md](../data.md#the-go-teacher).
 - **Missing language data is added under `datasets/`,** additively, shared by Go and Rust, with each
   source's licence checked before import:
   - `datasets/phonetics/homophone` gains a per-spelling language (and IPA) tag, for [xhs](xhs.md).

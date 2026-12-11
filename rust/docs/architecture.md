@@ -27,6 +27,9 @@ The tasks differ only in their direction and their targets:
 | `correct` | correct | open | rank |
 | `predict` | typo over a history of edit scripts | open | rank |
 | `explain` | none (tree diff of a pair) | — | evidence |
+| `generate --from <description>` | generative | open | lexicon existence → unregistered names first |
+| `detect` (identity) | identity edits on the entity | lexicon facts | existence and fact checks |
+| `analyze coverage` | none | — | the coverage matrix |
 | `train` | both | teacher forcing | loss |
 
 This is the unification: the services are configurations of one pipeline, not separate engines. See
@@ -52,8 +55,10 @@ never reach upward.
   decoding), plus the training loop. Knows nothing of particular kinds, classes or languages: the
   trained instances are the L3 experts and the L4 class models.
 - **L3 — Lexical experts.** Small editors for leaf edits that depend on a resource:
-  `keyboard/<layout>`, `misspelling/<lang>`, `phonetic/<lang>`, `numeral/<lang>`,
-  `visual/<script>`, each with a `_multi` fallback.
+  `keyboard/<layout>`, `touch/<layout>`, `misspelling/<lang>`, `phonetic/<lang>`,
+  `voice/<lang>`, `numeral/<lang>`, `semantic/<lang>`, `visual/<script>`, `ocr/<script>` and
+  `translit/<from>-<to>`, each with a `_multi` fallback. One per channel in the
+  [coverage model](coverage.md#new-channels).
 - **L4 — Classes.** Per string class (`Package`, `Repository`, `ContainerImage`, `CiAction`,
   `Domain`, `Username`, `Email`, … `Entity`): one trunk with parse, confusability, alignment and
   intent heads; one editor; the class vocabularies (tries); and per-registry rules.

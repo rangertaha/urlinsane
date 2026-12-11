@@ -51,6 +51,21 @@ JUDGE  reassemble → identity filter → score · intent → tree diff → poli
 - **Agent-first.** The MCP server lets agents use and teach the engine; teaching flows through a
   gated `promote`, never into a live model.
 
+## Coverage beyond the Go version
+The Go version covers 5 classes and 32 single-string edits. The Rust plan treats that as the seed:
+- **Kinds are data** on five axes (class, channel, level, resource, intent), so adding one is a
+  catalogue row, not code.
+- **New channels**: touch, voice, OCR, transliteration, semantic, Unicode folds, and LLM
+  hallucination, each with an expert and offline simulators.
+- **New levels**: identity edits on the entity (dependency confusion, mirrors, repojacking, mutable
+  refs, starjacking, maintainer lookalikes) and generative names with no source.
+- **New classes**: every major package registry, containers, CI, infrastructure as code, editor and
+  browser extensions, the AI supply chain (models, datasets, MCP servers), cloud buckets, identity.
+- **Many teachers** and a measured **coverage matrix** whose gaps drive collection.
+
+See [coverage](coverage.md). Every run is measured per operator, which drives a cost model and
+catches regressions ([performance](performance.md)).
+
 ## The documents
 | Doc | What it covers |
 |---|---|
@@ -60,6 +75,8 @@ JUDGE  reassemble → identity filter → score · intent → tree diff → poli
 | [networks](networks.md) | the two architectures (encoder, editor), lexical experts, context |
 | [tokenizer](tokenizer.md) | tokenizer, part-of-string tagger, name tree and tag permutations |
 | [lexicon](lexicon.md) | the tag database: known subdomains, suffixes, domains, package names, affixes, keywords |
+| [coverage](coverage.md) | far beyond Go: kind catalogue, channels, identity and generative levels, classes, teachers, coverage matrix |
+| [performance](performance.md) | measurements per operator, budgets, cost model, replay, fuzzing, shadow runs |
 | [algorithms](algorithms/README.md) | one page per teacher algorithm, walked through from its Go test case |
 | [data](data.md) | the teacher, mined human typos, and the SurrealDB store |
 | [orchestration](orchestration.md) | collectors, the job queue, and the closed learning loop |

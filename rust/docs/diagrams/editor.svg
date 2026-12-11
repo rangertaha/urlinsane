@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" role="img"
-     aria-label="The editor. A name tree with Context enters the class trunk encoder. The decoder emits a direction token, a kind token, then either structure tokens over tags or leaf characters. Each step's logits pass through a mask: the class charset for open decoding, or a trie for constrained decoding, such as the protected-name trie on detect. The kind token routes leaf edits to lexical experts for keyboard, misspelling, phonetic, numeral and visual edits. The output is edit scripts with log-probs. The same editor runs in language-model mode with no source, and in sequence mode with a history of edit scripts as source.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 850" role="img"
+     aria-label="The editor. A name tree with Context enters the class trunk encoder. The decoder emits a direction token, a kind token, then structure tokens over tags, leaf characters, or identity edits to fields of the entity record. Each step's logits pass through a mask: the class charset for open decoding, or a trie for constrained decoding, such as the protected-name trie on detect. The kind token routes leaf edits to ten lexical experts: keyboard, touch, misspelling, phonetic, voice, OCR, visual, transliteration, semantic and numeral. The output is edit scripts with log-probs. The same editor has five uses: typo, correct, generative mode from a description to a name (LLM hallucination), language-model mode with no source, and sequence mode with a history of edit scripts as source.">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -41,7 +41,7 @@
   </defs>
 
   <text class="title" x="30" y="32">urlinsane-rs — the editor</text>
-  <text class="s" x="30" y="52">One encoder–decoder per class generates edit scripts on a name tree, in either direction. Neural in blue · masks and tries in green · control tokens in accent.</text>
+  <text class="s" x="30" y="52">One encoder–decoder per class generates edit scripts on a name tree or entity record, in either direction. Neural in blue · masks and tries in green · control tokens in accent.</text>
 
   <!-- ===== Row 1: encoder → decoder → output ===== -->
   <rect class="band" x="20" y="70" width="1060" height="300" rx="10"/>
@@ -61,8 +61,8 @@
 
   <rect class="io" x="35" y="290" width="200" height="62" rx="8"/>
   <text class="lab" x="49" y="312">Source by mode</text>
-  <text class="k" x="49" y="330">name tree · none (LM) ·</text>
-  <text class="k" x="49" y="345">history of edit scripts</text>
+  <text class="k" x="49" y="330">name tree · description (gen) ·</text>
+  <text class="k" x="49" y="345">none (LM) · edit history</text>
 
   <!-- encoder -->
   <rect class="nn" x="275" y="120" width="160" height="130" rx="8"/>
@@ -96,9 +96,9 @@
   <rect class="chip" x="703" y="226" width="138" height="22" rx="4"/><text class="t" x="772" y="241">d a t e u t i l</text>
   <text class="k" x="489" y="268">reads dateuti1 · emits the kind first, then the intended leaf</text>
 
-  <text class="k" x="489" y="296">direction token · kind token · then tags/ops (structure)</text>
-  <text class="k" x="489" y="312">or characters (leaf). Structure runs first, then leaves,</text>
-  <text class="k" x="489" y="328">so combined edits come out of one decode.</text>
+  <text class="k" x="489" y="296">direction · kind · then tags/ops (structure), characters (leaf),</text>
+  <text class="k" x="489" y="312">or entity-record fields (identity: registry, owner, ref).</text>
+  <text class="k" x="489" y="328">Structure first, then leaves: combined edits in one decode.</text>
 
   <!-- output -->
   <rect class="io" x="895" y="120" width="170" height="150" rx="8"/>
@@ -139,35 +139,58 @@
 
   <!-- ===== Row 3: experts ===== -->
   <text class="h" x="30" y="548">The kind token routes leaf edits to lexical experts</text>
-  <rect class="nn" x="35" y="562" width="198" height="56" rx="8"/>
+  <rect class="nn" x="35" y="562" width="198" height="54" rx="8"/>
   <text class="labn" x="49" y="584">keyboard/&lt;layout&gt;</text>
   <text class="k" x="49" y="602">keyboard.*</text>
-  <rect class="nn" x="243" y="562" width="198" height="56" rx="8"/>
-  <text class="labn" x="257" y="584">misspelling/&lt;lang&gt;</text>
-  <text class="k" x="257" y="602">misspelling.*, edit.letter_*</text>
-  <rect class="nn" x="451" y="562" width="198" height="56" rx="8"/>
-  <text class="labn" x="465" y="584">phonetic/&lt;lang&gt;</text>
-  <text class="k" x="465" y="602">phonetic.*</text>
-  <rect class="nn" x="659" y="562" width="198" height="56" rx="8"/>
-  <text class="labn" x="673" y="584">numeral/&lt;lang&gt;</text>
-  <text class="k" x="673" y="602">numeral.* (trie)</text>
-  <rect class="nn" x="867" y="562" width="198" height="56" rx="8"/>
-  <text class="labn" x="881" y="584">visual/&lt;script&gt;</text>
-  <text class="k" x="881" y="602">visual.homoglyph</text>
-  <text class="k" x="35" y="636">Same shape and both directions; (expert, lang | layout | script) resolves to a specific model or the shared _multi fallback.</text>
+  <rect class="nn" x="243" y="562" width="198" height="54" rx="8"/>
+  <text class="labn" x="257" y="584">touch/&lt;layout&gt;</text>
+  <text class="k" x="257" y="602">touch.*, swipe, autocorrect</text>
+  <rect class="nn" x="451" y="562" width="198" height="54" rx="8"/>
+  <text class="labn" x="465" y="584">misspelling/&lt;lang&gt;</text>
+  <text class="k" x="465" y="602">misspelling.*, edit.letter_*</text>
+  <rect class="nn" x="659" y="562" width="198" height="54" rx="8"/>
+  <text class="labn" x="673" y="584">phonetic/&lt;lang&gt;</text>
+  <text class="k" x="673" y="602">phonetic.*</text>
+  <rect class="nn" x="867" y="562" width="198" height="54" rx="8"/>
+  <text class="labn" x="881" y="584">voice/&lt;lang&gt;</text>
+  <text class="k" x="881" y="602">voice.* (dictation)</text>
+  <rect class="nn" x="35" y="626" width="198" height="54" rx="8"/>
+  <text class="labn" x="49" y="648">ocr/&lt;script&gt;</text>
+  <text class="k" x="49" y="666">ocr.* (rn ↔ m)</text>
+  <rect class="nn" x="243" y="626" width="198" height="54" rx="8"/>
+  <text class="labn" x="257" y="648">visual/&lt;script&gt;</text>
+  <text class="k" x="257" y="666">visual.homoglyph</text>
+  <rect class="nn" x="451" y="626" width="198" height="54" rx="8"/>
+  <text class="labn" x="465" y="648">translit/&lt;from&gt;-&lt;to&gt;</text>
+  <text class="k" x="465" y="666">translit.*</text>
+  <rect class="nn" x="659" y="626" width="198" height="54" rx="8"/>
+  <text class="labn" x="673" y="648">semantic/&lt;lang&gt;</text>
+  <text class="k" x="673" y="666">semantic.* (synonyms, abbrev.)</text>
+  <rect class="nn" x="867" y="626" width="198" height="54" rx="8"/>
+  <text class="labn" x="881" y="648">numeral/&lt;lang&gt;</text>
+  <text class="k" x="881" y="666">numeral.* (trie)</text>
+  <text class="k" x="35" y="704">Same shape and both directions; (expert, lang | layout | script) resolves to a specific model or the shared _multi fallback.</text>
 
-  <!-- ===== Row 4: modes ===== -->
-  <text class="h" x="30" y="672">One editor, four uses</text>
-  <rect class="io" x="35" y="684" width="250" height="56" rx="8"/>
-  <text class="lab" x="49" y="705">typo · P(variant | name)</text>
-  <text class="k" x="49" y="724">generate, forward check, predict</text>
-  <rect class="io" x="295" y="684" width="250" height="56" rx="8"/>
-  <text class="lab" x="309" y="705">correct · P(kind, intended | obs)</text>
-  <text class="k" x="309" y="724">detect, correct, explain</text>
-  <rect class="io" x="555" y="684" width="250" height="56" rx="8"/>
-  <text class="lab" x="569" y="705">LM mode (no source)</text>
-  <text class="k" x="569" y="724">char LM ranking · affix LM vocabulary</text>
-  <rect class="io" x="815" y="684" width="250" height="56" rx="8"/>
-  <text class="lab" x="829" y="705">sequence mode</text>
-  <text class="k" x="829" y="724">history of edits → next edits (predict)</text>
+  <!-- ===== Row 4: uses ===== -->
+  <text class="h" x="30" y="740">One editor, five uses</text>
+  <rect class="io" x="35" y="752" width="198" height="72" rx="8"/>
+  <text class="lab" x="49" y="774">typo</text>
+  <text class="k" x="49" y="794">P(variant | name)</text>
+  <text class="k" x="49" y="810">generate · check · predict</text>
+  <rect class="io" x="243" y="752" width="198" height="72" rx="8"/>
+  <text class="lab" x="257" y="774">correct</text>
+  <text class="k" x="257" y="794">P(kind, intended | obs)</text>
+  <text class="k" x="257" y="810">detect · correct · explain</text>
+  <rect class="io" x="451" y="752" width="198" height="72" rx="8"/>
+  <text class="lab" x="465" y="774">generative mode</text>
+  <text class="k" x="465" y="794">description → name</text>
+  <text class="k" x="465" y="810">(LLM hallucination)</text>
+  <rect class="io" x="659" y="752" width="198" height="72" rx="8"/>
+  <text class="lab" x="673" y="774">LM mode (no source)</text>
+  <text class="k" x="673" y="794">char LM ranking</text>
+  <text class="k" x="673" y="810">affix LM vocabulary</text>
+  <rect class="io" x="867" y="752" width="198" height="72" rx="8"/>
+  <text class="lab" x="881" y="774">sequence mode</text>
+  <text class="k" x="881" y="794">history of edits →</text>
+  <text class="k" x="881" y="810">next edits (predict)</text>
 </svg>

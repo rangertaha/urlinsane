@@ -155,6 +155,41 @@ gazetteer features and existence checks are all queries over it; bundles carry F
 *Why:* one source of truth for "what is this token" and "does this name exist", instead of lists
 scattered across kinds. See [lexicon](lexicon.md).
 
+## 24. Kinds are a data catalogue on five axes — *adopted*
+A kind is a row of a `kind` table: channel, level, operation, roles, intent prior, expert,
+constraint query, identity field, classes, teachers, status. The Go version's 32 algorithms are the
+seed rows; new kinds start `experimental` and become `active` through evaluate and promote. *Why:*
+coverage must grow far beyond the teacher without code changes. See [coverage](coverage.md).
+
+## 25. Edits act on an entity, at identity, structure and leaf levels — *adopted, extends 18*
+The name tree is the core of an `Entity` record (registry, namespace, owner, ref, links,
+maintainers). Identity-level edits cover dependency confusion, mirrors, repojacking, scopes, mutable
+refs, starjacking, maintainer lookalikes and expired domains; the judge stage confirms them against
+lexicon facts. *Why:* many supply-chain attacks keep the string and change what it points at.
+
+## 26. Channels have experts; simulators are offline teachers — *adopted*
+Each channel (keyboard, touch, voice, OCR, transliteration, semantic, spelling, sound, visual,
+machine, LLM hallucination, adversarial) has an expert with the editor's shape. Simulators (touch,
+speech round trips, OCR round trips, Unicode folds, LLM harvesting) generate training pairs offline
+and are never on the request path. *Why:* one runtime mechanism; new channels are data and training.
+
+## 27. A generative mode for names with no source — *adopted*
+The editor with a task description as source generates whole names: `P(name | description,
+ecosystem)`. It covers LLM-hallucinated packages and brand-adjacent names. *Why:* slopsquatting has
+no source name to edit, and needs its own generate and detect path.
+
+## 28. Many teachers, and a measured coverage matrix — *adopted*
+Every training pair records its teacher: the Go teacher, other open tools where licences allow,
+simulators, observed typos, real attacks, LLM harvesting, people and agents. A coverage matrix
+(class × kind × resource) in L1 records data, quality and Go coverage per cell, and its gaps drive
+collection and review. *Why:* coverage is measured, not claimed, and the loop goes where it is weak.
+
+## 29. Performance and correctness are measured by the kernel — *adopted*
+The scheduler emits a span per operator, writes run records, checks operator contracts, and feeds a
+cost model back to the planner. Benchmarks, property tests, fuzzing, differential tests against the
+teacher, deterministic replay and shadow runs before promote catch regressions. *Why:* every task is
+a DAG, so one instrumentation point covers all of them. See [performance](performance.md).
+
 ## Version notes (as of 2026-12)
 - **SurrealDB:** current major is **3.x** (embedded via the `kv-surrealkv` feature). "4+" was the
   original ask but 4.x is not yet released; the docs target 3.x.
