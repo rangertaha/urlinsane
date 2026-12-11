@@ -311,7 +311,7 @@ func decodeSide(block []byte) (*Side, error) {
 		s.Status = append(s.Status, StatusRow{
 			Node:     graph.NodeID(r.at(0).id32()),
 			Operator: r.at(1).str(),
-			Status:   graph.Status(r.at(2).i64()),
+			Status:   graph.Status(r.at(2).u8()),
 		})
 	})
 	d.at(4).each(func(r *dec) {
@@ -337,14 +337,14 @@ func decodeSide(block []byte) (*Side, error) {
 			Key:    r.at(1).str(),
 			Depth:  int(r.at(2).i64()),
 			Belief: r.at(3).f64(),
-			Reason: graph.Reason(r.at(4).i64()),
+			Reason: graph.Reason(r.at(4).u8()),
 			By:     graph.Provenance{Operator: r.at(5).str(), Round: int(r.at(6).i64())},
 		})
 	})
 	d.at(7).each(func(r *dec) {
 		r.expect("truncation row", 3)
 		s.Truncations = append(s.Truncations, graph.RunTruncation{
-			Reason: graph.Reason(r.at(0).i64()),
+			Reason: graph.Reason(r.at(0).u8()),
 			Round:  int(r.at(1).i64()),
 			Detail: r.at(2).str(),
 		})
@@ -363,7 +363,7 @@ func decodePropRow(d *dec) PropRow {
 	r := PropRow{
 		Subject: d.at(0).id32(),
 		Field:   d.at(1).str(),
-		Kind:    graph.Kind(d.at(2).i64()),
+		Kind:    graph.Kind(d.at(2).u8()),
 	}
 	r.Value = decodeTypedValue(d.at(3), r.Kind)
 	r.Operator = d.at(4).str()
@@ -379,7 +379,7 @@ func decodeEdgePropRow(d *dec) EdgePropRow {
 		Rel:   d.at(1).str(),
 		To:    graph.NodeID(d.at(2).id32()),
 		Field: d.at(3).str(),
-		Kind:  graph.Kind(d.at(4).i64()),
+		Kind:  graph.Kind(d.at(4).u8()),
 	}
 	r.Value = decodeTypedValue(d.at(5), r.Kind)
 	r.Operator = d.at(6).str()
@@ -390,7 +390,7 @@ func decodeEdgePropRow(d *dec) EdgePropRow {
 
 func decodeFinding(d *dec) graph.Finding {
 	d.expect("finding row", 6)
-	f := graph.Finding{Kind: d.at(0).str(), Severity: graph.Severity(d.at(1).i64())}
+	f := graph.Finding{Kind: d.at(0).str(), Severity: graph.Severity(d.at(1).u8())}
 	d.at(2).each(func(v *dec) { f.Nodes = append(f.Nodes, graph.NodeID(v.id32())) })
 	d.at(3).each(func(v *dec) {
 		v.expect("ledger ref", 2)
