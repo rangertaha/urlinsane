@@ -146,8 +146,12 @@ func recordsFrom(entries []crtEntry, f Filter) []Record {
 				seen = seen[:10]
 			}
 			// Keep the earliest observation, which is the useful one: it dates
-			// the registration rather than the most recent renewal.
-			if prev, ok := firstSeen[name]; !ok || (seen != "" && seen < prev) {
+			// the registration rather than the most recent renewal. An undated
+			// entry never beats a dated one, and a dated one replaces an undated
+			// one: "" sorts below every date, so a plain `seen < prev` would let
+			// an undated first entry hide every date that follows it, and the
+			// result would depend on crt.sh's response order.
+			if prev, ok := firstSeen[name]; !ok || (seen != "" && (prev == "" || seen < prev)) {
 				firstSeen[name] = seen
 			}
 		}
