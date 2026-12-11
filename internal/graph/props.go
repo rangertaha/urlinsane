@@ -229,24 +229,30 @@ func (p Props) Each(fn func(Field, Value)) {
 
 // assert applies one operator's assertion under the field's merge policy and
 // reports whether the materialized value changed.
-func (p *Props) assert(f Field, v Value, op string) (bool, error) {
+// assert offers a claim for a field. took reports whether the claim now holds
+// the slot -- the only honest basis for an Assertion's Won -- and changed
+// whether the materialized value moved.
+//
+// took is not "the slot's setter is this operator": a second, losing claim by
+// the operator already holding the slot has the same setter and did not win.
+func (p *Props) assert(f Field, v Value, op string) (took, changed bool, err error) {
 	if p.sch == nil || !f.valid() || f.sch != p.sch {
-		return false, fmt.Errorf("graph: field %q does not belong to %s", f.name, p.owner())
+		return false, false, fmt.Errorf("graph: field %q does not belong to %s", f.name, p.owner())
 	}
 	if v.Kind() != f.kind {
-		return false, fmt.Errorf("graph: field %s.%s is %s, got %s", p.owner(), f.name, f.kind, v.Kind())
+		return false, false, fmt.Errorf("graph: field %s.%s is %s, got %s", p.owner(), f.name, f.kind, v.Kind())
 	}
 	sl := &p.slots[f.index]
 	if !sl.set {
 		*sl = slot{set: true, val: v, op: op}
-		return true, nil
+		return true, true, nil
 	}
 	if !f.merge.wins(sl.op, op) {
-		return false, nil
+		return false, false, nil
 	}
-	changed := !sl.val.equal(v)
+	changed = !sl.val.equal(v)
 	sl.val, sl.op = v, op
-	return changed, nil
+	return true, changed, nil
 }
 
 func (p Props) owner() string {

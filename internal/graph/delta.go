@@ -492,7 +492,7 @@ func (g *Graph) applyProp(ps PropSet, admit func(NodeRef) (NodeID, bool), by Pro
 			})
 			return
 		}
-		changed, err := n.Props.assert(f, ps.Value, by.Operator)
+		took, changed, err := n.Props.assert(f, ps.Value, by.Operator)
 		if err != nil {
 			res.Rejected = append(res.Rejected, Rejection{
 				Kind: RejectKindMismatch, Type: n.Type.name, Key: n.Key, Field: ps.Field,
@@ -500,9 +500,8 @@ func (g *Graph) applyProp(ps PropSet, admit func(NodeRef) (NodeID, bool), by Pro
 			})
 			return
 		}
-		won, _ := n.Props.Setter(f)
-		g.assertions[id] = append(g.assertions[id], Assertion{
-			Field: ps.Field, Value: ps.Value, By: by, Won: won == by.Operator,
+		g.assertions[id] = recordClaim(g.assertions[id], Assertion{
+			Field: ps.Field, Value: ps.Value, By: by, Won: took,
 		})
 		if changed {
 			res.Changed = append(res.Changed, id)
@@ -520,21 +519,36 @@ func (g *Graph) applyProp(ps PropSet, admit func(NodeRef) (NodeID, bool), by Pro
 			})
 			return
 		}
-		if _, err := e.Props.assert(f, ps.Value, by.Operator); err != nil {
+		took, _, err := e.Props.assert(f, ps.Value, by.Operator)
+		if err != nil {
 			res.Rejected = append(res.Rejected, Rejection{
 				Kind: RejectKindMismatch, Rel: e.Rel.name, Field: ps.Field, Detail: err.Error(), By: by,
 			})
 			return
 		}
-		won, _ := e.Props.Setter(f)
-		g.eassert[eid] = append(g.eassert[eid], Assertion{
-			Field: ps.Field, Value: ps.Value, By: by, Won: won == by.Operator,
+		g.eassert[eid] = recordClaim(g.eassert[eid], Assertion{
+			Field: ps.Field, Value: ps.Value, By: by, Won: took,
 		})
 	default:
 		res.Rejected = append(res.Rejected, Rejection{
 			Kind: RejectMissingNode, Field: ps.Field, Detail: "PropSet names neither node nor edge", By: by,
 		})
 	}
+}
+
+// recordClaim appends a claim, keeping exactly one winner per field: a claim
+// that takes the slot unseats whichever earlier claim held it. Without that,
+// a lower-precedence claim kept Won after a higher one replaced it, and a report
+// showed two winners for one value.
+func recordClaim(claims []Assertion, a Assertion) []Assertion {
+	if a.Won {
+		for i := range claims {
+			if claims[i].Field == a.Field {
+				claims[i].Won = false
+			}
+		}
+	}
+	return append(claims, a)
 }
 
 // SetObservers names the operators whose status attests to a node's existence
