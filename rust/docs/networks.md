@@ -1,139 +1,186 @@
 # The networks and how they work
 
-This is the L2 layer of urlinsane-rs: the neural models that learn variants of named
-strings, and the L3/L4 structure that instances them per algorithm, language and class.
-L2 knows nothing of typos, classes or languages — it is architectures and a training
-loop. The meaning is layered on above it.
+urlinsane-rs has **two architectures**, and every network in the system is an instance of one of
+them:
+
+- an **encoder**: a shared trunk over a name's characters and its tree, with small task heads;
+- an **editor**: an encoder–decoder that generates **edit scripts** on a name tree, in either
+  direction.
+
+What the many networks have in common is one input type, the **name tree** (see
+[tokenizer.md](tokenizer.md)), and one output type, the **edit**. That shared shape is what lets one
+engine generate, correct, detect and predict for any class of string.
 
 ![Model types](diagrams/networks.svg)
 
-## The five architectures
+## The core types
 
-### Confusability encoder (the backbone)
+These live in the `kernel` crate, so every module speaks them.
 
-A contrastive encoder that maps a name to an embedding, trained on the variant graph so
-that visually, phonetically or typo-confusable names land close together and unrelated
-names land apart. It is the backbone of the system: the same embedding powers both
-**retrieval** (approximate-nearest-neighbour search for the protected targets a candidate
-might imitate) and **scoring** (a similarity signal inside detection). Its vectors are
-written to L1 storage and indexed there (HNSW / cosine over `name.embedding`), so retrieval
-is a store query rather than a re-inference. Shape: `chars → d-model → embedding`,
-L2-normalised.
+- **`NameTree`**: the parsed name. Tokens with spans, roles and separators are the leaves; phrases
+  (`NAME`, `HOST`, `REGISTRABLE`, `CORE_PHRASE`, `SUFFIX`, …) are the nodes; labelled edges
+  (`part_of`, `attaches_to`, `modifies`, `compound`) join them.
+- **`Edit`**: one change to a tree: `{ level: structure | leaf, op, node, kind, before, after }`.
+  For example, `{ structure, insert, CORE_PHRASE, namespace.affix, —, AFFIX_ROLE "cli" }`, or
+  `{ leaf, transpose, CORE "requests", edit.transpose, "ue", "eu" }`.
+- **`Variant`**: a tree, the edit script that produced it from its source, the direction, the
+  log-prob, and the evidence.
+- **`Context`**: ecosystem and registry, target embedding, co-occurring names, language and script,
+  requested kind, and the name tree's role sequence.
 
-### Char seq2seq
+## Architecture 1: the encoder
 
-A character-level transformer encoder-decoder. It takes an input string plus a `Context`
-embedding and samples N candidate variants, each with a log-probability. This is the
-generative workhorse for `generate` and for a class model's own proposals. Shape:
-`string + Context → sampled variants + log-probs`.
+A bidirectional transformer over characters. Each character's input is its char embedding, plus
+its leaf **role**, its **path** to the tree root, the separator before it, its **gazetteer
+features** (which [lexicon](lexicon.md) roles its span matches), and position. `Context`
+is a prefix token. Shape: `[B, L] chars (+ tree features) → [B, L, d]`, with a pooled `[B, d]`.
 
-### Edit-op tagger
+One **trunk per class** (`models/class/<class>/trunk`) is shared by these heads:
 
-A bidirectional char encoder with a per-position classifier that labels each position with
-an edit operation — substitute, insert, delete, transpose or swap. It is fast and
-explainable: the labels *are* the edit path, which feeds directly into structured evidence.
-Shape: `chars → per-position edit labels`.
+| Head | Output | Shape | Used for |
+|---|---|---|---|
+| **Parse** (gap, role, arc) | boundaries and separators, roles, a dependency tree | `[B, L−1, 5]`, `[B, T, R]`, `[B, T, T+1, E]` | building the `NameTree` ([tokenizer.md](tokenizer.md)) |
+| **Confusability** | an L2-normalised embedding, trained contrastively | `[B, e]` | ANN retrieval, `similar`, the confusability score |
+| **Alignment** (the edit-op tagger) | edit op per position of an aligned pair | `[B, L, ops]` | tree-diff evidence and `explain` |
+| **Intent** | `P(intentional \| variant, target, context)` | `[B, 1]` | risk scoring |
 
-### Char LM
+Sharing one trunk means the parse, the embedding and the intent judgement all see the same
+representation of a name. It also means a class costs one encoder pass, not four.
 
-An autoregressive character language model that returns a length-normalised log-probability
-— a plausibility score for a string. It does not generate; it ranks and dedupes the
-candidates the other models produce, so implausible constructions fall away. Shape:
-`string → plausibility score`.
+## Architecture 2: the editor
 
-### Sequence (temporal)
+![The editor](diagrams/editor.svg)
 
-An autoregressive model over an ordered history of a name's variants that predicts the next
-likely ones. It drives `predict` — for example package name-drift, so a likely next squat
-can be pre-registered or pre-blocked. Shape: `ordered history → next variants`.
+An encoder–decoder that generates edit scripts. Its encoder is the class trunk. Its decoder emits a
+sequence of tokens: a **direction** token, a **kind** token, then the edit as either tag tokens
+(structure level) or characters (leaf level). One editor per class sits at
+`models/class/<class>/editor`.
 
-## Context conditioning
+**Two directions, trained from the same pairs:**
 
-Every architecture takes an optional `Context` embedding, because a name is judged in
-context, not in isolation — the same string can be innocent in one project and a squat in
-another. `Context` carries:
+- `typo`: `P(variant | name, kind, context)`. Sample the likely variants of a name. Used by
+  `generate`, by `predict`, and by the forward check in `detect`.
+- `correct`: `P(kind, intended | observed, context)`. Sample what an observed name was meant to be.
+  The kind comes first, so a correction also says which kind of variant it was. Used by `detect`,
+  `correct` and `explain`.
 
-- **ecosystem / registry** — npm, PyPI, crates, and the registry's own rules;
-- **target embedding** — the protected name a candidate may be imitating;
-- **co-occurring dependencies** — what else is declared alongside it;
-- **language / script** — the writing system and language in play;
-- **requested kind** — on the generate path, the edit kind to produce (for example
-  `misspelling.vowel`), so one network can serve several kinds. See
-  [algorithms/](algorithms/README.md).
+A teacher pair `name → variant` is a typo example and, flipped, a correction example. An observed
+human `typo → fix` pair is a correction example and, flipped, a typo example.
 
-Context conditions the encoder, the seq2seq encoder and decoder, the tagger, the char LM
-and the sequence model alike. It is an input, never a hard switch.
+**Two levels:**
 
-## Instancing: per language, per layout, per class
+- **Structure:** the decoder's vocabulary is tags and edit operations over the tree: swap siblings,
+  substitute a same-role token, insert or delete a role, re-attach a subtree.
+- **Leaf:** the decoder's vocabulary is characters, for edits inside one token.
 
-A single architecture becomes many concrete networks. Two axes do the instancing.
+A request runs structure first, then leaves, so combined variants (an inserted affix plus a slip in
+the core) come out of one model.
 
-![Model composition](diagrams/model-composition.svg)
+**Two decoding modes:**
 
-### L3 — one network per algorithm skill, keyed by language or layout
+- **Open:** free sampling or beam search, masked by the class charset.
+- **Constrained:** the slot being generated is decoded through a **trie**. The trie holds the PSL
+  suffixes, second-level labels, delegating providers, subdomain labels, the class's affix and
+  keyword vocabulary, numeral words, or one-bit neighbours. On `detect` it holds the **protected
+  names** themselves. The network's probabilities rank the trie's entries, and it cannot emit
+  anything outside it.
 
-Each L3 algorithm exposes one trait,
-`Algorithm::propose(span, &Context) -> Vec<Rewrite>`, backed by its own networks:
+**Other modes of the same editor:**
 
-- **keyboard** — one network per layout; a new layout is just data (geometry), not code.
-- **phonetic** — one model per language (grapheme ↔ phoneme); cross-language homophones by
-  chaining two languages.
-- **misspelling** — one model per language.
-- **visual (homoglyph)** — lookalikes across scripts, per-script where it matters.
+- **Language model (no source):** the decoder alone scores a string's plausibility. This is the
+  **char LM** that ranks and dedupes candidates. Over token sequences it is the **affix LM** that
+  learns the affix and keyword vocabulary from registry names.
+- **Sequence (history as source):** the source is a name's ordered history of edit scripts, and
+  the target is the next one. This is the temporal model behind `predict` ([temporal.md](temporal.md)).
 
-`(algo, lang | layout)` **resolves** to that language's or layout's network, or to the
-shared **`_multi`** fallback when no specific one exists — so coverage degrades gracefully
-rather than failing. Weights live at `models/algo/<name>/<lang-or-layout>` (for example
-`models/algo/phonetic/de`, `models/algo/keyboard/azerty`, `models/algo/phonetic/_multi`).
+## Lexical experts (L3)
 
-### L4 — one set of networks per string class
+Leaf edits that depend on a keyboard, a language or a script are delegated to small **expert
+editors**. Each has the same encoder–decoder shape and both directions, and is keyed by its
+resource:
 
-Each class (`Package`, `Repository`, `ContainerImage`, `CiAction`, `Domain`, `Username`,
-`Email`, … `Entity`) owns its own seq2seq / edit-op / char-LM instances from L2, trained on
-its slice of the variant graph. A class model **composes** the L3 algorithm proposals with
-its own generation and applies per-registry structure (npm scopes, PyPI PEP 503, Go module
-paths, Maven `group:artifact`), then the candidates are merged, deduped and ranked by the
-char LM. Weights live at `models/class/<class>/<arch>`.
+| Expert | Weights | Kinds |
+|---|---|---|
+| keyboard | `models/algo/keyboard/<layout>` | slips: substitute, insert, double-replace |
+| misspelling | `models/algo/misspelling/<lang>` | word misspellings, vowels, plural forms, arbitrary letters |
+| phonetic | `models/algo/phonetic/<lang>` | grapheme edits that keep the sound, homophones; cross-language by chaining two languages |
+| numeral | `models/algo/numeral/<lang>` | numbers as words, digits, ordinals (constrained) |
+| visual | `models/algo/visual/<script>` | homoglyphs, over a glyph-image encoder |
 
-A class also carries a few small heads that are instances of the five architectures, not new
-ones. The [algorithm pages](algorithms/README.md#class-heads) define them: `segmenter` and
-`permuter` (token structure), `ranker` (hybrid kinds), `affix_lm` (affix vocabulary) and the kind
-head.
+The class editor's kind token **routes** each leaf edit to an expert, as in a mixture of experts:
+`keyboard.substitute` goes to `keyboard/<layout>`, and `phonetic.homophone` goes to
+`phonetic/<lang>`. `(expert, lang | layout | script)` resolves to that model or to the shared
+`_multi` fallback, so coverage degrades gracefully. A new layout is a geometry table, not a new
+model architecture.
+
+The kinds, and which expert or level each uses, are listed per algorithm in
+[algorithms/](algorithms/README.md).
+
+## How the old names map
+
+Earlier drafts named five architectures. Each is now a named instance:
+
+| Name used in the docs | What it is |
+|---|---|
+| confusability encoder | trunk + confusability head |
+| edit-op tagger | trunk + alignment head |
+| tokenizer / part-of-string tagger | trunk + parse heads |
+| intent classifier head | trunk + intent head |
+| char seq2seq, class seq2seq | editor, leaf level |
+| structure model | editor, structure level |
+| char LM, affix LM | editor in language-model mode |
+| sequence model | editor with a history source |
 
 ## The intent classifier head
 
-Each class model carries an **intent classifier** head that scores
-`P(intentional | variant, target, context)` — the main lever against false positives. It
-separates an accidental human slip (fat-finger, misspelling, mis-hearing — clustered at
-keyboard or phonetic distance 1) from an intentional construction (homoglyph, combosquat,
-a `-js` / `-cli` affix, a semantic swap). It is trained with mined accidental pairs as
-negatives and adversarial / known-squat pairs as positives. Each L3 algorithm also declares
-an intent **prior** (accidental- or intentional-leaning edits); the learned head can
-override that prior from context.
+The intent head scores `P(intentional | variant, target, context)`, which is the main lever against
+false positives. It separates an accidental human slip (a fat-finger, a misspelling, a mis-hearing)
+from an intentional construction (a homoglyph, a combosquat, a `-js` or `-cli` affix, a graft under
+another domain). Its strongest features come from the unified model: the kind of the edit, its level
+(structure or leaf), and the **role** of the part it changed. An edit inside a `CORE` leaf at
+distance 1 leans accidental; an inserted `KEYWORD` or `AFFIX_ECO` leans intentional. Each kind
+declares an intent prior, which the head can override from context. It trains with mined
+accidental pairs as negatives and known squats as positives.
+
+## Context conditioning
+
+`Context` enters every network as a prefix token on the encoder side. A name is judged in context:
+the same string can be innocent in one project and a squat in another. It carries:
+
+- **ecosystem / registry**: npm, PyPI, crates, and the registry's rules;
+- **target embedding**: the protected name a candidate may be imitating;
+- **co-occurring names**: what else is declared alongside it;
+- **language / script**: the writing system and language in play;
+- **requested kind and direction**, on the generate path;
+- **structure**: the name tree's role sequence;
+- **facts**: lexicon facts for the matched tokens, such as a suffix's cost and abuse rate, or a
+  package's age and download gap ([lexicon.md](lexicon.md)).
+
+Context is an input, never a hard switch.
 
 ## Backends and the ModelStore
 
-Training and inference run on **`burn` 0.22.x**. On CPU the backend is **`burn-flex`** (or a
-CubeCL CPU backend); accelerated backends go through **CubeCL (wgpu / cuda)**, with Fusion
-on by default. A GPU is optional — the default supply-chain build targets batched,
-multithreaded CPU inference. The training loop and metrics are generic over the architecture,
-behind the `train` feature.
+Training and inference run on **`burn` 0.22.x**. On CPU the backend is **`burn-flex`**; GPUs go
+through **CubeCL (wgpu / cuda)**, with Fusion on by default. A GPU is optional; the default build
+targets batched, multithreaded CPU inference. The training loop is generic over the two
+architectures, behind the `train` feature. Constrained decoding (trie masks over the logits) is one
+shared decoding routine in `nn`, used by every editor.
 
-Weights are served by a **`ModelStore`**:
+A **`ModelStore`** serves the weights:
 
-- **embedded defaults** compiled in with `include_bytes!` from `rust/models/`, so a build
-  ships ready to run with no download;
-- **disk / DB overrides** layered on top, so a promoted bundle or a local experiment can
-  replace a default without a rebuild.
+- **embedded defaults** compiled in with `include_bytes!` from `rust/models/`;
+- **disk or DB overrides** layered on top, so a promoted bundle replaces a default without a
+  rebuild.
 
-Every weight file carries a **`ModelId = (layer, name, lang-or-layout?, class?, version)`**
-plus the **hash of the data it was trained on**, so a served model traces back to exact
-inputs. A model card stores the training-set query and that data hash together; `promote`
-publishes a new immutable version.
+Each weight file carries a **`ModelId = (layer, name, lang-or-layout?, class?, version)`** and the
+hash of its training data. A **detection bundle** freezes the trunk, editor, experts, tries
+(vocabularies and the protected names) and thresholds for one scenario, so a pinned bundle
+generates and detects deterministically.
 
 ## See also
 
-- [algorithms/](algorithms/README.md) — one page per teacher algorithm: which network learns it, forward and inverse.
-- [kernel.md](kernel.md) — how a request compiles to a hybrid ANN+DAG plan that invokes these networks.
-- [architecture.md](architecture.md) — the layer model and crate layout these networks sit in.
-- [data.md](data.md) — the corpora and SurrealDB store the networks learn from and write to.
+- [tokenizer.md](tokenizer.md): the name tree, part-of-string roles and tag permutations.
+- [algorithms/](algorithms/README.md): one page per teacher algorithm, as a kind of edit.
+- [kernel.md](kernel.md): how a request compiles to a plan that runs these networks.
+- [detection.md](detection.md): correct-then-match.
+- [data.md](data.md): what the networks learn from.

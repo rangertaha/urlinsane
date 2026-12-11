@@ -7,6 +7,31 @@ The kernel sits beside the layers as the execution spine — it compiles each re
 dataflow DAG of neural and data operators and schedules it; the layers are *what* the
 modules do.
 
+## One pipeline for every task
+
+Every task runs the same three stages over the same two types, the **name tree** and the **edit**:
+
+```
+PARSE                         EDIT                               JUDGE
+canonicalise (D)              structure edits (NN, editor)       reassemble (D)
+split (D)              →      leaf edits (NN, editor + experts)  →  identity filter (D)
+tokenize·tag·parse (NN)       typo | correct · open | trie       score · intent (NN) · policy (D)
+```
+
+The tasks differ only in their direction and their targets:
+
+| Task | Edit direction | Decoding | Judge |
+|---|---|---|---|
+| `generate` | typo | open, or tries for constrained kinds | char LM rank, top N |
+| `detect` | correct, then a typo forward check | trie of protected names, plus a backstop | score × intent × metadata → policy |
+| `correct` | correct | open | rank |
+| `predict` | typo over a history of edit scripts | open | rank |
+| `explain` | none (tree diff of a pair) | — | evidence |
+| `train` | both | teacher forcing | loss |
+
+This is the unification: the services are configurations of one pipeline, not separate engines. See
+[networks.md](networks.md) for the two architectures and [tokenizer.md](tokenizer.md) for the tree.
+
 ## Layers as dependency order
 
 ![Layers](diagrams/layers.svg)
@@ -22,16 +47,17 @@ never reach upward.
   keystroke data (later), in the same corpus format.
 - **L1 — Storage.** SurrealDB 4+ (embedded by default): names, packages, the variant graph,
   scans and findings, per-language data, model cards, and the vector index over embeddings.
-- **L2 — Neural (`burn`).** The confusability encoder, char seq2seq, edit-op tagger, char
-  LM and sequence model, plus the training loop. Knows nothing of typos, classes or
-  languages.
-- **L3 — Algorithms.** Shared skills with their own networks: keyboard/`<layout>`,
-  phonetic/`<lang>`, misspelling/`<lang>`, visual, and later semantic, numeral, transliteration.
-- **L4 — Classes.** A network set per string class: `Package`, `Repository`,
-  `ContainerImage`, `CiAction`, `Domain`, `Username`, `Email`, … `Entity`, each with an
-  intent classifier head.
-- **L5 — Services.** `detect`, `scan`, `watch`, `generate`, `predict`, `train`, `evaluate`,
-  `promote`, `analyze`, `similar`.
+- **L2 — Neural (`burn`).** Two architectures: the **encoder** (a trunk with heads) and the
+  **editor** (an encoder–decoder over edit scripts, both directions, open or trie-constrained
+  decoding), plus the training loop. Knows nothing of typos, classes or languages.
+- **L3 — Lexical experts.** Small editors for leaf edits that depend on a resource:
+  `keyboard/<layout>`, `misspelling/<lang>`, `phonetic/<lang>`, `numeral/<lang>`,
+  `visual/<script>`, each with a `_multi` fallback.
+- **L4 — Classes.** Per string class (`Package`, `Repository`, `ContainerImage`, `CiAction`,
+  `Domain`, `Username`, `Email`, … `Entity`): one trunk with parse, confusability, alignment and
+  intent heads; one editor; the class vocabularies (tries); and per-registry rules.
+- **L5 — Services.** Configurations of the one pipeline: `generate`, `detect`, `correct`,
+  `predict`, `explain`, `scan`, `watch`, `train`, `evaluate`, `promote`, `analyze`, `similar`.
 - **L5b — Orchestration.** Collectors, scheduler, job queue and the lifecycle pipeline
   (collect → ingest → train → evaluate → promote).
 - **L6 — Interfaces.** The daemon, the client, MCP and the offline bundle, selected per
@@ -47,13 +73,16 @@ rust/
 ├── Cargo.toml                  workspace
 ├── crates/
 │   ├── kernel/                 registry · planner · scheduler (DAG) · bus · capabilities · lifecycle
-│   │                           · Operator/module traits · core types (Class, Context, Variant)
+│   │                           · Operator/module traits · core types (Class, Context, NameTree,
+│   │                             Edit, Variant)
 │   │                           · canonicalisation — no heavy deps
-│   ├── nn/          (L2)       burn: confusability encoder, seq2seq, editop, charlm, sequence, training
+│   ├── nn/          (L2)       burn: encoder (trunk + heads), editor, trie-constrained decoding,
+│   │                           training
 │   ├── store/       (L1)       SurrealDB schema, ingest, queries, vector index
 │   ├── collect/     (L5b)      collectors, scheduler, job queue, lifecycle pipeline
-│   ├── engine/      (L3–L5)    algorithms, class models, retrieval, detect, generate, predict,
-│   │                           evaluate, promote — generic over Scenario
+│   ├── engine/      (L3–L5)    parse · edit · judge stages; lexical experts; class models and
+│   │                           vocabularies; services as pipeline configurations — generic over
+│   │                           Scenario
 │   ├── scenarios/              built-in bundles: supply-chain, domains, usernames, credential (gated)
 │   ├── proto/                  client↔daemon API types + Backend trait (remote | bundle)
 │   ├── daemon/                 urlinsaned

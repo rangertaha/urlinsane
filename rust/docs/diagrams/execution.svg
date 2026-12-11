@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" role="img"
-     aria-label="A detect request compiled into a hybrid ANN+DAG plan: data and neural operators scheduled left to right with a parallel fan-out and a stage barrier.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 530" role="img"
+     aria-label="A detect request compiled by the kernel into a hybrid ANN plus DAG plan in three stage bands with a barrier between each. PARSE: canonicalise and split (data), then tokenize, tag and parse (neural) into a name tree. EDIT: parallel fan-out of the correction beam over the protected-name trie (neural) and the backstop, ANN retrieval (neural) and exact structural keys (data). JUDGE: merge targets (data), the typo forward check and the intent head in parallel (neural), then tree diff, existence and metadata, apply policy and emit (all data).">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -10,86 +10,153 @@
              --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
     }
     text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
-    .t{ font-size:13px; font-weight:600; text-anchor:middle; }
-    .s{ font-size:11px; fill:var(--muted); text-anchor:middle; }
     .title{ font-size:18px; font-weight:700; }
-    .neural{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .s{ font-size:12px; fill:var(--muted); }
+    .sec{ font-size:12px; font-weight:700; fill:var(--muted); letter-spacing:0.04em; }
+    .band{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .io{ fill:var(--surface); stroke:var(--muted); stroke-width:1.5; }
+    .nn{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .nnd{ fill:var(--surface); stroke:var(--neural); stroke-width:2; stroke-dasharray:5 4; }
     .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
-    .edge{ stroke:var(--edge); stroke-width:1.6; marker-end:url(#a); fill:none; }
-    .barrier{ stroke:var(--accent); stroke-width:1.6; stroke-dasharray:5 5; }
+    .ctx{ fill:var(--surface); stroke:var(--accent); stroke-width:1.5; }
+    .tok{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .lab{ font-size:12px; font-weight:600; text-anchor:middle; }
+    .labl{ font-size:12px; font-weight:600; }
+    .labn{ fill:var(--neural); }
+    .labd{ fill:var(--data); }
+    .labi{ fill:var(--ink); }
+    .labc{ fill:var(--accent); }
+    .m{ font-size:11px; text-anchor:middle; fill:var(--muted); }
+    .ml{ font-size:11px; fill:var(--muted); }
+    .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .line{ stroke:var(--edge); stroke-width:1.5; fill:none; }
+    .carrow{ stroke:var(--accent); stroke-width:1.5; marker-end:url(#ca); fill:none; stroke-dasharray:4 3; }
+    .barrier{ stroke:var(--muted); stroke-width:2; stroke-dasharray:2 4; fill:none; }
   </style>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
     </marker>
+    <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
   </defs>
 
-  <text class="title" x="30" y="34">Hybrid ANN+DAG execution — the detect path</text>
-  <text class="s" x="30" y="56" text-anchor="start">one plan: typed operators in topological order; neural (ANN) nodes and deterministic data nodes; parallel fan-out</text>
+  <text class="title" x="30" y="30">urlinsane-rs — a detect request as a hybrid ANN+DAG plan</text>
+  <text class="s" x="30" y="50">The planner wires neural (blue) and deterministic data (green) operators into one DAG; the scheduler runs it with parallel fan-out and a barrier between stages.</text>
 
-  <!-- edges (drawn first, under the nodes) -->
-  <path class="edge" d="M140,210 L160,210"/>            <!-- canon -> split -->
-  <path class="edge" d="M270,210 L290,210"/>            <!-- split -> encode -->
-  <path class="edge" d="M400,210 L420,210"/>            <!-- encode -> ANN -->
-  <path class="edge" d="M540,200 C575,180 575,160 600,145"/>  <!-- ANN -> score -->
-  <path class="edge" d="M540,220 C575,240 575,260 600,275"/>  <!-- ANN -> intent head -->
-  <path class="edge" d="M710,140 C745,160 745,185 770,200"/>  <!-- score -> merge -->
-  <path class="edge" d="M710,280 C745,260 745,235 770,220"/>  <!-- intent head -> merge -->
-  <path class="edge" d="M880,210 L900,210"/>            <!-- merge -> policy -->
-  <path class="edge" d="M1010,210 L1030,210"/>          <!-- policy -> emit -->
+  <!-- stage bands -->
+  <rect class="band" x="165" y="72" width="230" height="368" rx="8"/>
+  <text class="sec" x="185" y="96">PARSE</text>
+  <rect class="band" x="425" y="72" width="300" height="368" rx="8"/>
+  <text class="sec" x="445" y="96">EDIT (correct direction)</text>
+  <rect class="band" x="755" y="72" width="425" height="368" rx="8"/>
+  <text class="sec" x="770" y="96">JUDGE</text>
 
-  <!-- stage barrier -->
-  <line class="barrier" x1="745" y1="90" x2="745" y2="335"/>
-  <text class="s" x="745" y="355" fill="var(--accent)">stage barrier</text>
-  <text class="s" x="745" y="80" fill="var(--accent)">(fan-out joins)</text>
+  <path class="barrier" d="M410,72 L410,440"/>
+  <path class="barrier" d="M740,72 L740,440"/>
+  <text class="m" x="410" y="456">barrier</text>
+  <text class="m" x="740" y="456">barrier</text>
 
-  <!-- stage 1: canonicalise (data) -->
-  <rect class="data" x="30" y="188" width="110" height="44" rx="8"/>
-  <text class="t" x="85" y="208">canonicalise</text>
-  <text class="s" x="85" y="224">data</text>
+  <!-- request -->
+  <rect class="io" x="12" y="116" width="140" height="72" rx="6"/>
+  <text class="lab labi" x="82" y="138">detect request</text>
+  <text class="m" x="82" y="156">pypi:</text>
+  <text class="mono" x="82" y="174" text-anchor="middle">python-dateuti1-cli</text>
+  <path class="arrow" d="M152,142 L183,142"/>
 
-  <!-- stage 2: split (data) -->
-  <rect class="data" x="160" y="188" width="110" height="44" rx="8"/>
-  <text class="t" x="215" y="208">split</text>
-  <text class="s" x="215" y="224">data</text>
+  <!-- PARSE -->
+  <rect class="data" x="185" y="116" width="190" height="52" rx="6"/>
+  <text class="lab labd" x="280" y="138">canonicalise (D)</text>
+  <text class="m" x="280" y="156">Unicode · punycode · rules</text>
+  <path class="arrow" d="M280,168 L280,194"/>
+  <rect class="data" x="185" y="196" width="190" height="52" rx="6"/>
+  <text class="lab labd" x="280" y="218">split (D)</text>
+  <text class="m" x="280" y="236">registry · scope · labels · PSL</text>
+  <path class="arrow" d="M280,248 L280,274"/>
+  <rect class="nn" x="185" y="276" width="190" height="62" rx="6"/>
+  <text class="lab labn" x="280" y="298">tokenize · tag · parse (NN)</text>
+  <text class="m" x="280" y="316">trunk parse heads</text>
+  <text class="m" x="280" y="331">+ gazetteer features</text>
+  <path class="arrow" d="M280,338 L280,364"/>
+  <rect class="io" x="185" y="366" width="190" height="52" rx="6"/>
+  <text class="lab labi" x="280" y="388">NameTree</text>
+  <text class="mono" x="280" y="406" text-anchor="middle">ECO · CORE · AFFIX_ROLE</text>
 
-  <!-- stage 3: encode (neural) -->
-  <rect class="neural" x="290" y="188" width="110" height="44" rx="8"/>
-  <text class="t" x="345" y="205">encode</text>
-  <text class="s" x="345" y="221">confusability · ANN</text>
+  <!-- fan-out into EDIT -->
+  <path class="line" d="M375,392 L392,392 L392,171"/>
+  <path class="arrow" d="M392,171 L443,171"/>
+  <path class="arrow" d="M392,296 L443,296"/>
+  <path class="arrow" d="M392,373 L443,373"/>
 
-  <!-- stage 4: ANN retrieval (neural) -->
-  <rect class="neural" x="420" y="188" width="120" height="44" rx="8"/>
-  <text class="t" x="480" y="205">ANN retrieval</text>
-  <text class="s" x="480" y="221">neural</text>
+  <!-- EDIT -->
+  <rect class="nn" x="445" y="116" width="260" height="110" rx="6"/>
+  <text class="lab labn" x="575" y="138">Correction beam (NN)</text>
+  <text class="m" x="575" y="158">class editor, direction correct</text>
+  <text class="m" x="575" y="174">structure edits, then leaf edits</text>
+  <text class="m" x="575" y="190">leaf edits → lexical experts</text>
+  <text class="m" x="575" y="210">trie-constrained: protected names</text>
 
-  <!-- stage 5 (fan-out): score (data) + intent head (neural) -->
-  <rect class="data" x="600" y="118" width="110" height="44" rx="8"/>
-  <text class="t" x="655" y="138">score</text>
-  <text class="s" x="655" y="154">data · P(dep|target)</text>
+  <text class="m" x="575" y="252">∥ runs in parallel with the backstop</text>
 
-  <rect class="neural" x="600" y="258" width="110" height="44" rx="8"/>
-  <text class="t" x="655" y="278">intent head</text>
-  <text class="s" x="655" y="294">neural</text>
+  <rect class="nn" x="445" y="270" width="260" height="52" rx="6"/>
+  <text class="lab labn" x="575" y="292">ANN retrieval (NN)</text>
+  <text class="m" x="575" y="310">confusability embedding → top-k</text>
+  <rect class="data" x="445" y="342" width="260" height="62" rx="6"/>
+  <text class="lab labd" x="575" y="364">Exact structural keys (D)</text>
+  <text class="m" x="575" y="382">affix strip · separator skeleton</text>
+  <text class="m" x="575" y="397">token bag · numerals → digits</text>
+  <text class="ml" x="445" y="426">backstop: lookups, never generates</text>
 
-  <!-- stage 6: merge (data) -->
-  <rect class="data" x="770" y="188" width="110" height="44" rx="8"/>
-  <text class="t" x="825" y="208">merge</text>
-  <text class="s" x="825" y="224">data</text>
+  <!-- join into JUDGE -->
+  <path class="line" d="M705,171 L732,171"/>
+  <path class="line" d="M705,296 L732,296"/>
+  <path class="line" d="M705,373 L732,373 L732,142"/>
+  <path class="arrow" d="M732,142 L768,142"/>
 
-  <!-- stage 7: apply-policy (data) -->
-  <rect class="data" x="900" y="188" width="110" height="44" rx="8"/>
-  <text class="t" x="955" y="205">apply-policy</text>
-  <text class="s" x="955" y="221">data</text>
+  <!-- JUDGE col a -->
+  <rect class="data" x="770" y="116" width="190" height="52" rx="6"/>
+  <text class="lab labd" x="865" y="138">merge targets (D)</text>
+  <text class="m" x="865" y="156">union · dedupe</text>
+  <path class="arrow" d="M865,168 L865,194"/>
+  <path class="line" d="M865,180 L763,180 L763,317"/>
+  <path class="arrow" d="M763,317 L768,317"/>
+  <rect class="nn" x="770" y="196" width="190" height="62" rx="6"/>
+  <text class="lab labn" x="865" y="218">forward check (NN)</text>
+  <text class="m" x="865" y="236">editor, direction typo</text>
+  <text class="m" x="865" y="251">P(name | target, kind)</text>
+  <rect class="nn" x="770" y="286" width="190" height="62" rx="6"/>
+  <text class="lab labn" x="865" y="308">intent head (NN)</text>
+  <text class="m" x="865" y="326">P(intentional | …)</text>
+  <text class="m" x="865" y="341">role of the changed part</text>
+  <text class="m" x="865" y="276">∥</text>
 
-  <!-- stage 8: emit (data) -->
-  <rect class="data" x="1030" y="188" width="80" height="44" rx="8"/>
-  <text class="t" x="1070" y="208">emit</text>
-  <text class="s" x="1070" y="224">data</text>
+  <!-- join to col b -->
+  <path class="line" d="M960,227 L967,227"/>
+  <path class="line" d="M960,317 L967,317 L967,142"/>
+  <path class="arrow" d="M967,142 L973,142"/>
 
-  <!-- legend -->
-  <rect class="neural" x="30" y="392" width="22" height="16" rx="4"/>
-  <text class="s" x="63" y="405" text-anchor="start">neural / ANN operator (encode, seq2seq, intent head, ANN retrieval)</text>
-  <rect class="data" x="470" y="392" width="22" height="16" rx="4"/>
-  <text class="s" x="503" y="405" text-anchor="start">data operator (canonicalise, split, retrieve-candidates, merge, dedupe, score, apply-policy, emit)</text>
+  <!-- JUDGE col b -->
+  <rect class="data" x="975" y="116" width="190" height="52" rx="6"/>
+  <text class="lab labd" x="1070" y="138">tree diff (D)</text>
+  <text class="m" x="1070" y="156">smallest edit script</text>
+  <path class="arrow" d="M1070,168 L1070,194"/>
+  <rect class="data" x="975" y="196" width="190" height="62" rx="6"/>
+  <text class="lab labd" x="1070" y="218">existence + metadata (D)</text>
+  <text class="m" x="1070" y="236">lexicon: registered?</text>
+  <text class="m" x="1070" y="251">age · downloads · scripts</text>
+  <path class="arrow" d="M1070,258 L1070,284"/>
+  <rect class="data" x="975" y="286" width="190" height="52" rx="6"/>
+  <text class="lab labd" x="1070" y="308">apply-policy (D)</text>
+  <text class="m" x="1070" y="326">thresholds · allowlists</text>
+  <path class="arrow" d="M1070,338 L1070,364"/>
+  <rect class="data" x="975" y="366" width="190" height="52" rx="6"/>
+  <text class="lab labd" x="1070" y="388">emit (D)</text>
+  <text class="m" x="1070" y="406">finding · SARIF · JSON</text>
+
+  <!-- store strip -->
+  <rect class="band" x="165" y="472" width="1015" height="42" rx="6"/>
+  <text class="ml" x="181" y="490">L1 store feeds the plan: Context · lexicon (gazetteers, constraint tries, existence) · protected-name trie · embedding index</text>
+  <text class="ml" x="181" y="506">and receives the finding, the name trees and a signal record. Operators never mutate shared state; each emits typed records on the bus.</text>
 </svg>

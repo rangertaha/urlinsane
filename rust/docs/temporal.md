@@ -13,8 +13,9 @@ axis rather than across a single name.
 ## The `predict` service
 
 `predict` takes a name's ordered variant history (the L1 `history` relation) and returns the **next
-likely variants with probabilities**. It reads the sequence model's `P(next variant | history)` and
-ranks the candidates. Two applications sit on top of it — one in the default supply-chain build, one a
+likely variants with probabilities**. It runs the class editor with the history of
+**edit scripts** as its source (the sequence mode, see [networks](networks.md#architecture-2-the-editor)),
+reads `P(next edit | history)`, applies the edits to the latest name tree, and ranks the results. Two applications sit on top of it — one in the default supply-chain build, one a
 gated capability.
 
 ## Supply-chain application: name-drift

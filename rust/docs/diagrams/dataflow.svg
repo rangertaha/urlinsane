@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" role="img"
-     aria-label="End-to-end data flow through the urlinsane-rs engine: a request enters, the kernel compiles it to a DAG of neural and data operators across the layers, the store feeds context and retrieval, and a result leaves.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 610" role="img"
+     aria-label="End-to-end data flow of a detect request for python-dateuti1-cli. A client or MCP agent sends the request across the Backend boundary to the kernel, which compiles it into the PARSE, EDIT, JUDGE pipeline. PARSE canonicalises, splits and parses the name into a name tree. EDIT runs the correction beam over the protected-name trie in parallel with the ANN and exact-key backstop, giving python-dateutil. JUDGE merges targets, checks forward, scores intent, diffs the trees, checks existence and policy, and emits a finding. The L1 store, including the lexicon, feeds gazetteer features, tries, embeddings and Context, and receives the finding, name trees and a signal.">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -10,128 +10,151 @@
              --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
     }
     text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
-    .t{ font-size:13px; } .s{ font-size:11px; fill:var(--muted); }
     .title{ font-size:18px; font-weight:700; }
-    .lane{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
-    .n{ fill:var(--surface); stroke:var(--neural); stroke-width:2; rx:7; }
-    .d{ fill:var(--surface); stroke:var(--data); stroke-width:2; rx:7; }
-    .k{ fill:none; stroke:var(--accent); stroke-width:2; stroke-dasharray:4 4; }
-    .flow{ stroke:var(--edge); stroke-width:1.6; marker-end:url(#a); fill:none; }
-    .feed{ stroke:var(--accent); stroke-width:1.4; stroke-dasharray:5 4; marker-end:url(#b); fill:none; }
-    .nlab{ font-size:11px; font-weight:600; fill:var(--neural); }
-    .dlab{ font-size:11px; font-weight:600; fill:var(--data); }
-    .art{ font-size:10.5px; fill:var(--accent); font-style:italic; }
+    .s{ font-size:12px; fill:var(--muted); }
+    .sec{ font-size:12px; font-weight:700; fill:var(--muted); letter-spacing:0.04em; }
+    .band{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .io{ fill:var(--surface); stroke:var(--muted); stroke-width:1.5; }
+    .nn{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .nnd{ fill:var(--surface); stroke:var(--neural); stroke-width:2; stroke-dasharray:5 4; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .ctx{ fill:var(--surface); stroke:var(--accent); stroke-width:1.5; }
+    .tok{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .lab{ font-size:12px; font-weight:600; text-anchor:middle; }
+    .labl{ font-size:12px; font-weight:600; }
+    .labn{ fill:var(--neural); }
+    .labd{ fill:var(--data); }
+    .labi{ fill:var(--ink); }
+    .labc{ fill:var(--accent); }
+    .m{ font-size:11px; text-anchor:middle; fill:var(--muted); }
+    .ml{ font-size:11px; fill:var(--muted); }
+    .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .line{ stroke:var(--edge); stroke-width:1.5; fill:none; }
+    .carrow{ stroke:var(--accent); stroke-width:1.5; marker-end:url(#ca); fill:none; stroke-dasharray:4 3; }
+    .barrier{ stroke:var(--muted); stroke-width:2; stroke-dasharray:2 4; fill:none; }
   </style>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/></marker>
-    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+    <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
   </defs>
 
-  <text class="title" x="24" y="32">How data flows through the engine (a detect request, end to end)</text>
+  <text class="title" x="30" y="30">urlinsane-rs — end-to-end data flow (detect python-dateuti1-cli)</text>
+  <text class="s" x="30" y="50">One pipeline for every task: PARSE → EDIT → JUDGE. Neural in blue · deterministic data in green · dashed = written back / feedback.</text>
 
-  <!-- ingress -->
-  <rect class="d" x="24" y="70" width="150" height="70" rx="7"/>
-  <text class="t" x="34" y="98">Request in</text>
-  <text class="s" x="34" y="116">urlinsane client</text>
-  <text class="s" x="34" y="130">or MCP agent</text>
+  <!-- request path -->
+  <rect class="io" x="30" y="76" width="210" height="54" rx="6"/>
+  <text class="lab labi" x="135" y="98">urlinsane client · MCP agent</text>
+  <text class="m" x="135" y="116">a name, or a manifest of them</text>
+  <path class="arrow" d="M240,103 L288,103"/>
+  <rect class="io" x="290" y="76" width="260" height="54" rx="6"/>
+  <text class="lab labi" x="420" y="98">Backend / proto</text>
+  <text class="m" x="420" y="116">urlinsaned daemon or pinned bundle</text>
+  <path class="arrow" d="M550,103 L608,103"/>
+  <rect class="ctx" x="610" y="76" width="560" height="54" rx="6"/>
+  <text class="lab labc" x="890" y="98">Kernel: planner → DAG · scheduler · bus (dispatch by capability)</text>
+  <text class="m" x="890" y="116">compiles the request into one plan: PARSE → EDIT → JUDGE, barrier between stages</text>
+  <path class="line" d="M890,130 L890,150 M200,150 L980,150"/>
+  <path class="arrow" d="M200,150 L200,170"/>
+  <path class="arrow" d="M580,150 L580,170"/>
+  <path class="arrow" d="M980,150 L980,170"/>
 
-  <!-- backend/proto -->
-  <rect class="d" x="24" y="170" width="150" height="56" rx="7"/>
-  <text class="t" x="34" y="194">Backend / proto</text>
-  <text class="s" x="34" y="212">daemon  |  bundle</text>
+  <!-- PARSE -->
+  <rect class="band" x="30" y="172" width="340" height="282" rx="8"/>
+  <text class="sec" x="46" y="192">PARSE</text>
+  <rect class="data" x="46" y="202" width="308" height="44" rx="6"/>
+  <text class="lab labd" x="200" y="220">canonicalise (D)</text>
+  <text class="m" x="200" y="237">Unicode · punycode · registry rules · skeleton</text>
+  <path class="arrow" d="M200,246 L200,256"/>
+  <rect class="data" x="46" y="258" width="308" height="44" rx="6"/>
+  <text class="lab labd" x="200" y="276">split (D)</text>
+  <text class="m" x="200" y="293">pypi: · scope · labels · public suffix</text>
+  <path class="arrow" d="M200,302 L200,312"/>
+  <rect class="nn" x="46" y="314" width="308" height="44" rx="6"/>
+  <text class="lab labn" x="200" y="332">tokenize · tag · parse (NN)</text>
+  <text class="m" x="200" y="349">class trunk parse heads + gazetteer features</text>
+  <path class="arrow" d="M200,358 L200,368"/>
+  <rect class="io" x="46" y="370" width="308" height="70" rx="6"/>
+  <text class="lab labi" x="200" y="388">name tree</text>
+  <text class="mono" x="200" y="407" text-anchor="middle">AFFIX_ECO(python) · CORE(date util)</text>
+  <text class="mono" x="200" y="425" text-anchor="middle">[dateuti1] · AFFIX_ROLE(cli)</text>
 
-  <!-- kernel planner -->
-  <rect class="k" x="210" y="62" width="150" height="180" rx="10"/>
-  <text class="t" x="222" y="84" fill="var(--accent)">Kernel</text>
-  <text class="s" x="222" y="104">planner compiles</text>
-  <text class="s" x="222" y="120">the request into</text>
-  <text class="s" x="222" y="136">a DAG, scheduler</text>
-  <text class="s" x="222" y="152">dispatches each</text>
-  <text class="s" x="222" y="168">node by capability</text>
-  <text class="s" x="222" y="196">over the bus;</text>
-  <text class="s" x="222" y="212">operators never</text>
-  <text class="s" x="222" y="228">mutate state</text>
+  <path class="arrow" d="M370,313 L398,313"/>
 
-  <!-- DAG of operators (the plan) -->
-  <text class="s" x="400" y="58">compiled DAG of operators  (neural = ANN inference,  data = deterministic)</text>
+  <!-- EDIT -->
+  <rect class="band" x="400" y="172" width="360" height="282" rx="8"/>
+  <text class="sec" x="416" y="192">EDIT (correct direction)</text>
+  <rect class="nn" x="416" y="202" width="328" height="110" rx="6"/>
+  <text class="lab labn" x="580" y="222">correct (NN): class editor</text>
+  <text class="m" x="580" y="240">beam: structure edits, then leaf edits via experts</text>
+  <text class="m" x="580" y="256">trie-constrained to the protected names (pypi)</text>
+  <text class="mono" x="580" y="278" text-anchor="middle">→ python-dateutil</text>
+  <text class="m" x="580" y="298">namespace.affix + visual.homoglyph · log-prob −0.4</text>
+  <text class="m" x="580" y="330">∥ backstop adds targets the beam missed</text>
+  <rect class="nn" x="416" y="340" width="328" height="44" rx="6"/>
+  <text class="lab labn" x="580" y="358">ANN retrieval (NN)</text>
+  <text class="m" x="580" y="375">confusability embedding → nearest protected names</text>
+  <rect class="data" x="416" y="394" width="328" height="46" rx="6"/>
+  <text class="lab labd" x="580" y="412">exact structural keys (D)</text>
+  <text class="m" x="580" y="429">affix strip · separator skeleton · token bag · numerals</text>
 
-  <!-- row of operator nodes -->
-  <rect class="d" x="400" y="70" width="104" height="46"/>
-  <text class="dlab" x="412" y="92">canonicalise</text>
-  <text class="s" x="412" y="108">+ split</text>
+  <path class="arrow" d="M760,313 L788,313"/>
 
-  <rect class="n" x="524" y="70" width="104" height="46"/>
-  <text class="nlab" x="536" y="92">encode</text>
-  <text class="s" x="536" y="108">confusability</text>
+  <!-- JUDGE -->
+  <rect class="band" x="790" y="172" width="380" height="282" rx="8"/>
+  <text class="sec" x="806" y="192">JUDGE</text>
 
-  <rect class="n" x="648" y="70" width="114" height="46"/>
-  <text class="nlab" x="660" y="92">ANN retrieval</text>
-  <text class="s" x="660" y="108">candidate targets</text>
+  <rect class="data" x="806" y="200" width="348" height="34" rx="6"/>
+  <text class="labl labd" x="818" y="221">merge targets (D)</text>
+  <text class="ml" x="1000" y="221">union · dedupe</text>
+  <rect class="nn" x="806" y="240" width="348" height="34" rx="6"/>
+  <text class="labl labn" x="818" y="261">forward check (NN)</text>
+  <text class="ml" x="1000" y="261">typo direction · −2.1</text>
+  <rect class="nn" x="806" y="280" width="348" height="34" rx="6"/>
+  <text class="labl labn" x="818" y="301">intent (NN)</text>
+  <text class="ml" x="1000" y="301">0.93 intentional</text>
+  <rect class="data" x="806" y="320" width="348" height="34" rx="6"/>
+  <text class="labl labd" x="818" y="341">tree diff (D)</text>
+  <text class="ml" x="1000" y="341">+AFFIX_ROLE · l → 1</text>
+  <rect class="data" x="806" y="360" width="348" height="34" rx="6"/>
+  <text class="labl labd" x="818" y="381">existence + policy (D)</text>
+  <text class="ml" x="1000" y="381">registered · 41k× gap</text>
+  <rect class="data" x="806" y="400" width="348" height="40" rx="6"/>
+  <text class="labl labd" x="818" y="424">emit (D)</text>
+  <text class="ml" x="1000" y="424">finding → SARIF · JSON</text>
 
-  <!-- fan-out -->
-  <rect class="n" x="648" y="146" width="114" height="46"/>
-  <text class="nlab" x="660" y="168">score</text>
-  <text class="s" x="660" y="184">P(dep|target,ctx)</text>
+  <!-- store -->
+  <rect class="band" x="30" y="490" width="1140" height="104" rx="8"/>
+  <text class="sec" x="46" y="582">L1 STORE (SurrealDB) — feeds the plan, receives its results</text>
+  <rect class="io" x="46" y="500" width="250" height="56" rx="6"/>
+  <text class="lab labi" x="171" y="520">Lexicon</text>
+  <text class="m" x="171" y="538">tags per role · existence · facts</text>
+  <rect class="data" x="312" y="500" width="250" height="56" rx="6"/>
+  <text class="lab labd" x="437" y="520">Tries</text>
+  <text class="m" x="437" y="538">lexicon queries · protected names</text>
+  <rect class="io" x="578" y="500" width="180" height="56" rx="6"/>
+  <text class="lab labi" x="668" y="520">Embeddings</text>
+  <text class="m" x="668" y="538">vector index (ANN)</text>
+  <rect class="ctx" x="774" y="500" width="180" height="56" rx="6"/>
+  <text class="lab labc" x="864" y="520">Context</text>
+  <text class="m" x="864" y="538">registry · targets · deps</text>
+  <rect class="io" x="970" y="500" width="184" height="56" rx="6"/>
+  <text class="lab labi" x="1062" y="520">Written back</text>
+  <text class="m" x="1062" y="538">finding · name trees · signal</text>
 
-  <rect class="n" x="648" y="212" width="114" height="46"/>
-  <text class="nlab" x="660" y="234">intent head</text>
-  <text class="s" x="660" y="250">accidental vs not</text>
-
-  <rect class="d" x="786" y="146" width="104" height="46"/>
-  <text class="dlab" x="798" y="168">merge +</text>
-  <text class="s" x="798" y="184">metadata signals</text>
-
-  <rect class="d" x="786" y="212" width="104" height="46"/>
-  <text class="dlab" x="798" y="234">apply-policy</text>
-  <text class="s" x="798" y="250">thresholds</text>
-
-  <!-- egress -->
-  <rect class="d" x="786" y="70" width="104" height="46"/>
-  <text class="dlab" x="798" y="92">emit</text>
-  <text class="s" x="798" y="108">finding → SARIF</text>
-
-  <!-- store lane -->
-  <rect class="lane" x="400" y="300" width="490" height="88" rx="8"/>
-  <text class="t" x="414" y="324">L1 Store (SurrealDB)</text>
-  <text class="s" x="414" y="344">protected targets &amp; metadata · name embeddings (vector index) · variant graph · findings</text>
-  <text class="s" x="414" y="364">feeds Context + candidate retrieval into the plan; receives the finding; a signal records the decision</text>
-
-  <!-- primary flow arrows -->
-  <path class="flow" d="M174,105 L210,120"/>
-  <path class="flow" d="M174,198 L210,170"/>
-  <path class="flow" d="M360,96 L400,93"/>
-  <path class="flow" d="M504,93 L524,93"/>
-  <path class="flow" d="M628,93 L648,93"/>
-  <!-- retrieval fan-out to score & intent -->
-  <path class="flow" d="M705,116 L705,146"/>
-  <path class="flow" d="M705,116 C705,150 705,180 705,212"/>
-  <!-- score/intent to merge/policy -->
-  <path class="flow" d="M762,169 L786,169"/>
-  <path class="flow" d="M762,235 L786,235"/>
-  <path class="flow" d="M838,212 L838,192"/>
-  <!-- merge to emit -->
-  <path class="flow" d="M838,146 L838,116"/>
-
-  <!-- store feeds and receives -->
-  <path class="feed" d="M640,300 C600,250 600,150 648,118"/>
-  <text class="art" x="516" y="250">context + candidates</text>
-  <path class="flow" d="M838,258 C860,290 820,300 800,300"/>
-  <text class="art" x="610" y="298">finding + signal →</text>
-
-  <!-- artifact labels along the top flow -->
-  <text class="art" x="372" y="134">"reqbuests"</text>
-  <text class="art" x="505" y="134">canon.</text>
-  <text class="art" x="560" y="64">vector</text>
-
-  <!-- legend -->
-  <rect class="n" x="24" y="470" width="22" height="16"/>
-  <text class="s" x="54" y="483">neural (ANN) operator</text>
-  <rect class="d" x="220" y="470" width="22" height="16"/>
-  <text class="s" x="250" y="483">data-orchestration operator</text>
-  <path class="feed" d="M470,478 L510,478"/>
-  <text class="s" x="518" y="483">store feed / audit signal</text>
-  <path class="flow" d="M690,478 L730,478"/>
-  <text class="s" x="738" y="483">data flow</text>
+  <path class="arrow" d="M296,528 L310,528"/>
+  <path class="arrow" d="M171,500 L171,456"/>
+  <text class="ml" x="178" y="478">gazetteer features</text>
+  <path class="arrow" d="M437,500 L437,456"/>
+  <text class="ml" x="444" y="478">tries</text>
+  <path class="arrow" d="M668,500 L668,456"/>
+  <text class="ml" x="675" y="478">ANN index</text>
+  <path class="arrow" d="M864,500 L864,456"/>
+  <text class="ml" x="871" y="478">Context · existence (lexicon)</text>
+  <path class="carrow" d="M1062,454 L1062,498"/>
+  <text class="ml" x="1069" y="478">finding · signal</text>
 </svg>

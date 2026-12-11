@@ -3,11 +3,12 @@
 ## Summary
 
 - **Family:** Keyboard.
-- **Mode:** Learned.
+- **Mode:** Open.
 - **Rust kind:** `keyboard.insert`.
 - **Intent prior:** accidental.
 - **Classes:** all text classes; strongest on `Domain`, `Package`, `Username`.
-- **Network:** `keyboard/<layout>` slip model (insert heads), `_multi` fallback.
+- **Network:** keyboard expert `keyboard/<layout>` (insert ops), both directions, `_multi`
+  fallback.
 
 The intended key and a neighbouring key are both struck, so one extra character appears next to
 the intended one.
@@ -15,103 +16,157 @@ the intended one.
 ## What it captures
 
 A finger catches the edge of the next key: `google` → `goopgle` (`p` beside `o`), `lodash` →
-`lodasgh` (`g` beside `h`), `numpy` → `numopy` (`o` struck with `p`).
-The extra character can land **before or after** the intended one, depending on which key the
-finger reached first.
-
-It fools people because the original letters are all still there, in order. A reader checks
-for the expected letters and passes over the extra one, especially in long names.
+`lodasgh` (`g` beside `h`), `numpy` → `numopy`. The extra character lands **before or after**
+the intended one, depending on which key the finger reached first. It fools people because the
+original letters are all still there, in order; a reader checks for them and passes over the
+extra one.
 
 The teacher (`internal/plugins/variant/aci`) inserts every neighbour of every character both
-before and after it, on every selected layout, then dedupes: inserting a neighbour after
-character *i* and before character *i+1* can give the same string. All neighbours and both
-sides are equally likely in the teacher. In real typing they are not: a roll onto the next key
-in the direction of travel is more common, and the side depends on which finger moves.
+before and after it, on every selected layout, then dedupes. All neighbours and both sides are
+equally likely in the teacher. In real typing a roll in the direction of travel is more common,
+and the side depends on which finger moves.
+
+## Walkthrough
+
+**Go test case.** `internal/plugins/variant/aci/aci_test.go`:
+
+```go
+// a key adjacent to one typed alongside it.
+func TestGeneratesKnownVariants(t *testing.T) {
+	got := aci.Spec(varianttest.Boards()).Gen("abc")
+	want := []string{"sabc", "asbc", "qabc"}
+```
+
+`varianttest.Boards()` is the real US layout (`kbdus`). `varianttest.Missing` makes it a subset
+check, so Go also emits `aqbc`, `abvc` and more. `sabc` and `asbc` are the same slip (`s` with
+`a`) on either side. The file also requires: never return the input, no duplicates, empty input
+gives nothing.
+
+**Parse.**
+
+```
+abc               lodash (Package, npm)
+NAME              NAME
+└─ CORE  abc      └─ CORE  lodash
+```
+
+**Typo direction.** On `abc`, all three `want` strings are typo targets. On `lodash` the expert
+samples (log-probs illustrative):
+
+```
+lodasgh    g after h, same row          −1.3
+lodsash    s before a, same row         −1.7
+loidash    i after o, same row          −2.0
+lodawsh    w after a, diagonal          −3.9
+```
+
+Both sides of adjacent positions that give one string have their probabilities merged before
+ranking. The teacher would rank all of them equally.
+
+**Correction direction.** `sabc` → `<keyboard.insert> abc`. On detect, `lodasgh` is decoded
+through the npm protected-name trie: `<keyboard.insert> lodash`, −0.4.
+
+**Detect** (illustrative):
+
+```
+candidate  lodasgh                       target   lodash (npm)
+kind       keyboard.insert
+tree diff  edit leaf CORE "lodash": insert g after h at 5 (kbdus, same row, left hand)
+correct    −0.4     forward  −1.3        intent   0.21 (accidental)
+```
 
 ## The network
 
-The same `keyboard/<layout>` network as [acs](acs.md), at `models/algo/keyboard/<layout>`;
-`aci` reads its insert ops. Input and shapes are shared:
+The same keyboard expert as [acs](acs.md), at `models/algo/keyboard/<layout>`; `aci` reads its
+insert ops. Key table `[K, f_geo] → [K, d_g]`; encoder `[B, L] → [B, L, d]` with key geometry,
+leaf role and tree path ([tokenizer](../tokenizer.md)); `Context`, direction and kind as prefix
+tokens; op head `[B, L, 5]` (`insert_before`, `insert_after` here); key-pointer head `[B, L, K]`.
 
-- key table `[K, f_geo] → [K, d_g]` (centre, width, row, column, finger, hand, modifier state);
-- span encoder `[B, L] chars → [B, L, d]`, with the struck key's geometry and `Context` as a
-  prefix token;
-- op head `[B, L, 5]`, of which `insert_before` and `insert_after` matter here;
-- key-pointer head `[B, L, K]` for the inserted key.
+**Typo direction.** `P(variant | name, keyboard.insert, context)`. The op head picks the anchor
+and side, and the key-pointer head predicts **which neighbouring key was also struck**.
 
-`propose` takes the top N `(position, side, key)` triples by joint log-prob. Because the two
-sides of adjacent positions can produce the same string, the proposer merges their
-probabilities before ranking, so the network is not penalised for spreading one slip over two
-descriptions. Training uses the same merged target.
+**Correction direction.** `P(kind, intended | observed, context)`. The decoder emits
+`keyboard.insert` first, then marks the extra character to delete. The key-pointer head scores
+it as a stray strike of each neighbour, which **identifies the intended anchor key**. If it sits
+between two candidate anchors, both readings stay in the beam.
 
-**Context.** `language` / `script` give a layout prior; an explicit layout wins. The
-`ecosystem / registry` charset mask is applied to the key-pointer logits (no `_` in a domain
-label, no uppercase in an npm name). Length matters: the class model length limits (63 octets
-per DNS label, 214 characters for npm) are enforced by the mask, not learned.
+**Decoding.** Open, masked by the class charset (no `_` in a domain label, no uppercase on npm).
+Length limits (63 octets per DNS label, 214 characters on npm) are in the mask, not learned.
 
-**Resolution.** `(keyboard, layout)` → layout weights, aliasing layouts with identical
-adjacency, else `keyboard/_multi`.
+**Context and resolution.** As [acs](acs.md): layout prior from `language` / `script`, explicit
+layout wins, aliasing for identical layouts, `keyboard/_multi` fallback.
+
+## Lexicon
+
+What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
+view ([scoped by class](../lexicon.md#scoped-by-class)):
+
+- **Gazetteer roles read:** `CORE` and `WORD` spans; the protected `CORE` entries.
+- **Slot:** Open; the layout table supplies the neighbours.
+- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
+  unregistered. A correction to a name that does not exist is discarded.
+- **Facts used:** Rank and download gap of the matched target.
+- **Adds back:** Confirmed squats as existence entries with an abuse fact.
 
 ## Training data
 
-- **L0 teacher.** `rust/corpus/aci/<layout>/<class>.jsonl`: every physically possible
-  insertion, low weight.
-- **L0b observed.** Mined pairs that align to a single insertion where the inserted character
-  is adjacent to a neighbour of it, upweighted. The aligner records the side when the inserted
-  character is adjacent to only one of its two neighbours, and leaves it ambiguous otherwise.
-- **Keystroke data (gated, later).** Near-miss and double-strike events from consented
-  datasets.
-- **Negatives.** Insertions of non-adjacent characters, and plain repetitions (`cr`), so the
-  kind head learns to separate `keyboard.insert` from `edit.repeat`.
+- **L0 teacher.** `rust/corpus/aci/<layout>/<class>.jsonl`, low weight. Typo examples as-is,
+  correction examples flipped.
+- **L0b observed.** Mined typo → fix pairs that align to one adjacent-key insertion, upweighted.
+  The aligner records the side when only one neighbour is adjacent, and leaves it ambiguous
+  otherwise.
+- **Keystroke data (gated, later).** Near-miss and double-strike events.
+- **Negatives.** Non-adjacent insertions, and plain repetitions, so the decoder emits
+  `edit.repeat` ([cr](cr.md)) when the extra letter only duplicates its neighbour.
 
 ## In the DAG
 
-Generate: canonicalise (**D**) → split (**D**) → resolve layouts (**D**) →
-`keyboard/<layout>` slip model (**NN**) → charset / length mask (**D**) → merge across layouts,
-dedupe (**D**) → char LM rank (**NN**) → intent head annotate (**NN**) → emit (**D**).
+Generate: canonicalise (**D**) → split (**D**) → tokenize + tag (**NN**) → structure permute
+(**NN**) → resolve layouts (**D**) → keyboard expert, typo direction, on the selected leaves
+(**NN**) → charset / length mask (**D**) → reassemble (**D**) → merge, dedupe, registry-identity
+filter (**D**) → intent head (**NN**) → emit (**D**).
 
-Detect: canonicalise (**D**) → split (**D**) → encode (**NN**) → ANN retrieval (**NN**) →
-edit-op tagger + kind head (**NN**) → slip model scores the insertion (**NN**) → key-geometry
-lookup (**D**) → intent head (**NN**) → merge, score, apply-policy, emit (**D**).
+This kind is **lexical**: it edits leaves of the templates the structure model samples
+([tokenizer.md](../tokenizer.md#tag-permutations-generating-at-the-structure-level)).
+
+Detect: canonicalise (**D**) → split (**D**) → tokenize + tag (**NN**) → correction beam over the
+protected-name trie (**NN**) → backstop: ANN retrieval (**NN**) and exact structural keys (**D**)
+→ forward check, typo direction (**NN**) → tree diff (**D**) → intent head (**NN**) → score,
+apply-policy, emit (**D**).
 
 ## Detection
 
-The tagger marks one `insert` position. The kind head raises `keyboard.insert` when the inserted
-character is near one of its neighbours under a plausible layout. The finding carries:
-
-- the target, the edit path and the inserted character;
-- the **anchor key, inserted key, side and layout**: `p` inserted after `o` on `kbdus`, 1.0
-  key units apart, right hand;
-- the slip log-prob and the kind label.
-
-If the inserted character equals one of its neighbours, the pair is also an
-[edit.repeat](cr.md); both labels go into the evidence, and the intent prior is accidental
-either way.
+The correction beam returns `(target, keyboard.insert, log-prob)`; the ANN backstop adds what it
+missed. A correction to a name the [lexicon](../lexicon.md) does not know is discarded, and
+generated variants carry a registered / unregistered flag from it. The forward check scores
+`P(candidate | target, keyboard.insert, context)`. The finding carries the target, the tree
+diff, the **anchor key, inserted key, side and layout** (`p` after `o` on `kbdus`, 1.0 key
+units, right hand), and both log-probs. If the inserted character equals a neighbour, correction
+also emits `edit.repeat` ([cr](cr.md)); both go into the evidence, and both are accidental.
 
 ## Evaluation
 
-- **Teacher-variant recovery** per layout in the top N.
-- **Hit-rate@N on observed pairs:** held-out real insertions found in the top N.
-- **Side accuracy:** on observed pairs with an unambiguous side, how often the more likely
-  side is the true one.
-- **Observed-pair recall (detect)** for `keyboard.insert`.
-- **Precision on hard negatives:** established names that differ from a popular name by one
-  adjacent letter (a stem and its derived name), which must not be flagged.
+- **Typo hit-rate@N** on held-out real insertions.
+- **Teacher-variant recovery** per layout (the Go `want` list is a floor).
+- **Correction top-1 / top-5** on observed pairs and known squats, with the right kind token.
+- **Side accuracy** on observed pairs with an unambiguous side.
+- **Beam vs backstop recall:** found by the trie beam alone versus only through ANN.
+- **Precision on hard negatives:** established names one adjacent letter apart.
 
 ## Limits and open questions
 
-- Insertions at the span boundary (before the first character, after the last) are rarer in
-  real typing but the most readable. Are they weighted by readability or by typing data?
-- The keyboard slip model and the class seq2seq can both propose the same insertion. The
-  merge keeps the higher log-prob, but the two are not calibrated against each other yet.
+- Insertions at a token boundary are rarer in typing but the most readable. Weight by which?
+- The keyboard expert and the class editor can both generate the same insertion. The merge keeps
+  the higher log-prob, but they are not yet calibrated against each other.
 - Two-key strikes on touch screens look like insertions over a much wider radius.
 
 ## See also
 
-- [README.md](README.md) — the families, modes and the kind head.
-- [acs.md](acs.md) — the network these heads share.
+- [README.md](README.md) — directions, decoding modes, families.
+- [acs.md](acs.md) — the expert these ops share.
 - [rar.md](rar.md), [cr.md](cr.md) — neighbouring kinds.
-- [../networks.md](../networks.md) — instancing per layout.
-- [../kernel.md](../kernel.md) — the DAG operators.
+- [../networks.md](../networks.md) — editor and lexical experts.
+- [../tokenizer.md](../tokenizer.md) — name tree, roles, structure permutation.
+- [../lexicon.md](../lexicon.md) — protected names and existence checks.
+- [../detection.md](../detection.md) — correct-then-match and findings.
 - [../data.md](../data.md) — teacher corpus, observed pairs, keystroke data.
-- [../detection.md](../detection.md) — evidence and findings.

@@ -18,8 +18,8 @@ features (ecosystem, co-occurring deps), the policy and the gold set.
 The engine works in three directions; detection is the inverse one.
 
 - **Forward** — generate the likely typos of a protected name, to find or pre-register them.
-- **Inverse** — given a name, decide whether it is a likely typo of a protected one, and which, via
-  the models' `P(variant | target, context)`. **This is detection.**
+- **Inverse** — given a name, generate what it was probably meant to be (the editor's correction
+  direction), and check the corrections against the protected names. **This is detection.**
 - **Temporal** — given a name's history of variants, predict the next ones (see
   [temporal.md](temporal.md)).
 
@@ -28,17 +28,32 @@ ecosystem/registry, the target it may imitate, the dependencies it co-occurs wit
 language/script — never in isolation. The same name can be innocent in one project and a squat in
 another, so a verdict is always relative to a context, not a property of the string alone.
 
-## The `detect` service
+## The `detect` service: correct, then match
 
-`detect` is the core service. Per dependency it:
+`detect` is the core service. It runs the engine's one pipeline (parse → edit → judge) in the
+**correction** direction. Per dependency it:
 
-1. **Retrieves** the nearest protected targets — approximate-nearest-neighbour search over the
-   confusability embedding, plus an edit-distance / n-gram prefilter, **scoped per registry** so a PyPI
-   name is only ever compared against PyPI targets.
-2. **Scores** `P(dependency | target, context)` for each candidate target — how likely this string is a
-   confusable variant of that target, given the context.
-3. **Combines** that score with the **intent score** and **metadata signals** into a single **risk
-   score** carrying **structured evidence**.
+1. **Parses** the name into a name tree ([tokenizer.md](tokenizer.md)): tokens, roles, structure.
+2. **Corrects to known.** The class editor beam-searches `P(kind, intended | observed, context)`,
+   with the intended name constrained to a **trie of the protected names** of that registry. Each
+   hit is `(target, kind, log-prob)`, and only real protected names can come out. The search is
+   **scoped per registry**, so a PyPI name is only ever corrected to PyPI targets.
+3. **Backstops.** Approximate-nearest-neighbour retrieval over the confusability embedding, plus
+   deterministic **exact structural keys** (affix strip, separator skeleton, token bag, numerals to
+   digits, label sequence, one-bit neighbour), adds any target the beam missed. These are lookups;
+   they never generate.
+4. **Checks forward.** For each candidate target, the editor in the **typo** direction scores
+   `P(dependency | target, kind, context)`. A pair that both directions agree on is strong evidence;
+   a pair only one direction likes is weak.
+5. **Combines** those scores with the **intent score** and **metadata signals** into a single **risk
+   score** carrying **structured evidence**: the target, the kind, the tree diff, and the role of the
+   part that changed.
+
+Correction is better at finding the intended name than similarity search alone. A trained
+correction model knows how people actually mistype, so `reqeusts` corrects to `requests` even when
+another protected name is closer in raw edit distance. Retrieval stays as a backstop, not the
+primary step. The algorithm pages describe the correction for each kind
+([algorithms/](algorithms/README.md)).
 
 ### Intent: accidental vs intentional
 
@@ -61,13 +76,22 @@ change** (or a lookalike maintainer). These combine with the model scores rather
 
 ### Structured evidence
 
-A finding is never just a number. `detect` emits **structured evidence** — the matched target, the
-edit path, the intent evidence, the popularity gap — so a build-failing finding can always say *why*.
+A finding is never just a number. `detect` emits **structured evidence**: the matched target, the
+kind, the **tree diff** (the smallest edit script between the two name trees, naming the part that
+changed and its role), both directions' log-probs, the intent evidence and the popularity gap. A
+build-failing finding can always say *why*:
+
+```
+python-dateuti1-cli → python-dateutil   (pypi)
+  insert  AFFIX_ROLE "cli"  attaches_to CORE      namespace.affix
+  edit    CORE "dateutil": l → 1 at 7             visual.homoglyph
+  correct −0.4 · forward −2.1 · intent 0.93 (intentional) · 41k× download gap
+```
 The `explain` service reads this evidence back out.
 
 ### Never flagged
 
-**Exact matches and allowlisted names are never flagged.** They are dropped before retrieval, so they
+**Exact matches and allowlisted names are never flagged.** They are dropped before correction, so they
 never reach a score at all.
 
 ## `scan`, `check`, `watch`
@@ -118,7 +142,8 @@ design keeps the two concerns apart.
 
 ## See also
 
-- [networks.md](networks.md) — the L2 models (confusability encoder, intent head) behind the scores.
+- [networks.md](networks.md) — the encoder and editor behind correction, scores and intent.
+- [tokenizer.md](tokenizer.md) — the name tree that evidence is expressed in.
 - [data.md](data.md) — where the protected names, variant graph and embeddings come from.
 - [deployment.md](deployment.md) — the daemon, the `Backend` trait, and the offline bundle mode.
 - [temporal.md](temporal.md) — predicting where a flagged name drifts next.

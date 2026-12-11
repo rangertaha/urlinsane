@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" role="img"
-     aria-label="The L0 to L6 layer stack of urlinsane-rs, lower layers never depend on higher ones.">
+     aria-label="The L0 to L6 layer stack of urlinsane-rs, lower layers never depend on higher ones: L1 storage includes the lexicon of tags per role, L2 holds the two architectures (encoder and editor), L3 the lexical experts, L4 the classes (trunk with heads, editor, vocab tries), L5 the services as configurations of one parse, edit, judge pipeline.">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -41,27 +41,27 @@
     <rect class="band" x="150" y="448" width="620" height="48" rx="6"/>
     <text class="tag" x="40" y="476">L1</text>
     <text class="t" x="166" y="470">Storage — SurrealDB</text>
-    <text class="s" x="166" y="488">names · packages · variant graph · scans/findings · models · vectors</text>
+    <text class="s" x="166" y="488">lexicon (tags per role) · names · variant graph · scans/findings · models · vectors</text>
 
     <rect class="band" x="150" y="392" width="620" height="48" rx="6"/>
     <text class="tag" x="40" y="420">L2</text>
     <text class="t" x="166" y="414">Neural (burn)</text>
-    <text class="s" x="166" y="432">confusability encoder · seq2seq · edit-op tagger · char LM · sequence</text>
+    <text class="s" x="166" y="432">encoder · editor (two architectures) · open or trie-constrained decoding · training loop</text>
 
     <rect class="band" x="150" y="336" width="620" height="48" rx="6"/>
     <text class="tag" x="40" y="364">L3</text>
-    <text class="t" x="166" y="358">Algorithms</text>
-    <text class="s" x="166" y="376">keyboard/layout · phonetic/lang · misspelling/lang · visual · …</text>
+    <text class="t" x="166" y="358">Lexical experts</text>
+    <text class="s" x="166" y="376">keyboard/layout · misspelling/lang · phonetic/lang · numeral/lang · visual/script · _multi</text>
 
     <rect class="band" x="150" y="280" width="620" height="48" rx="6"/>
     <text class="tag" x="40" y="308">L4</text>
-    <text class="t" x="166" y="302">Classes</text>
+    <text class="t" x="166" y="302">Classes: trunk+heads · editor · vocab tries</text>
     <text class="s" x="166" y="320">Package · Repository · ContainerImage · CiAction · Domain · … · Entity</text>
 
     <rect class="band" x="150" y="224" width="620" height="48" rx="6"/>
     <text class="tag" x="40" y="252">L5</text>
-    <text class="t" x="166" y="246">Services</text>
-    <text class="s" x="166" y="264">detect · scan · watch · generate · predict · train · evaluate · promote</text>
+    <text class="t" x="166" y="246">Services = pipeline configurations</text>
+    <text class="s" x="166" y="264">parse → edit → judge: detect · generate · correct · predict · explain · train · …</text>
 
     <rect class="band" x="150" y="168" width="620" height="48" rx="6"/>
     <text class="tag" x="40" y="196">L5b</text>

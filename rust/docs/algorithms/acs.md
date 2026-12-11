@@ -3,136 +3,169 @@
 ## Summary
 
 - **Family:** Keyboard.
-- **Mode:** Learned.
+- **Mode:** Open.
 - **Rust kind:** `keyboard.substitute`.
 - **Intent prior:** accidental.
 - **Classes:** all text classes; strongest signal on `Domain`, `Package`, `Username`.
-- **Network:** `keyboard/<layout>` slip model, `_multi` fallback.
+- **Network:** keyboard expert `keyboard/<layout>` (editor, leaf level), both directions,
+  `_multi` fallback.
 
-One intended key is replaced by a key next to it on the physical board. The teacher id `acs`
-appears only in the corpus path and the model card.
+One intended key is replaced by a key next to it on the physical board.
 
 ## What it captures
 
 The finger lands on a neighbour of the key it aimed at: `google` → `goofle` (`g`→`f`),
-`example` → `ezample` (`x`→`z` on US QWERTY), `reqwest` → `reqeest`. The same intent gives a
-different slip on another board: on AZERTY `a` sits where QWERTY has `q`, so `amazon` slips to
-`zmazon` there and to `smazon` on QWERTY.
-
-It fools people because the result is one character off and the wrong character is the one the
-reader's own fingers would produce. It is also what users really type into address bars and
-`pip install`, so a squatter registers the likeliest slips of a popular name and waits.
+`example` → `ezample` (`x`→`z` on US QWERTY). The same intent slips differently on another
+board: `amazon` slips to `zmazon` on AZERTY and to `smazon` on QWERTY. The result is one
+character off, and the wrong character is the one the reader's own fingers would produce. It is
+also what users really type into address bars and `pip install`, so squatters register the
+likeliest slips of a popular name.
 
 The teacher (`internal/plugins/variant/acs`) replaces every character with every neighbour
-within the default strike radius (about eight keys), on every selected layout, with spaces and
-control characters filtered out. Each neighbour is equally likely in the teacher. Real slips are
-not uniform: same-row neighbours beat diagonal ones, the strong hand slips differently from the
-weak one, and slips cluster mid-word. Learning that non-uniform distribution is the point of
-the network.
+within the default strike radius, on every selected layout, all equally likely. Real slips are
+not uniform: same-row neighbours beat diagonal ones, and slips cluster mid-word.
+
+## Walkthrough
+
+**Go test case.** `internal/plugins/variant/acs/acs_test.go`:
+
+```go
+// a key adjacent to one typed instead of it.
+func TestGeneratesKnownVariants(t *testing.T) {
+	got := acs.Spec(varianttest.Boards()).Gen("abc")
+	want := []string{"sbc", "qbc", "zbc"}
+```
+
+`varianttest.Boards()` is the real US layout (`kbdus`). The check is a subset check
+(`varianttest.Missing`), so Go also emits `wbc`, `avc`, `abx` and more. The same file states
+rules the Rust side keeps: never return the input, no duplicates, empty input gives nothing.
+
+**Parse.** The test input and a realistic PyPI name are single-leaf trees:
+
+```
+abc               requests (Package, PyPI)
+NAME              NAME
+└─ CORE  abc      └─ CORE  requests
+```
+
+**Typo direction.** On `abc`, the teacher's `sbc`, `qbc`, `zbc` are typo targets for the
+expert. On `requests` it samples (log-probs illustrative):
+
+```
+reqiests   u→i  same row        −1.1
+requesrs   t→r  same row        −1.6
+rewuests   q→w  same row        −1.9
+reqjests   u→j  diagonal        −4.2   (the teacher ranks it equal to the first)
+```
+
+**Correction direction.** `sbc` → `<keyboard.substitute> abc`: the decoder emits the kind token,
+then the intended name. On detect, `reqiests` is decoded through the PyPI protected-name trie
+and only real names can come out: `<keyboard.substitute> requests`, −0.3.
+
+**Detect** (illustrative):
+
+```
+candidate  reqiests                      target   requests (PyPI)
+kind       keyboard.substitute
+tree diff  edit leaf CORE "requests": substitute u→i at 3 (kbdus, same row, right hand)
+correct    −0.3     forward  −1.1        intent   0.18 (accidental; metadata may raise it)
+```
 
 ## The network
 
-One network per layout at `models/algo/keyboard/<layout>`, where `<layout>` is the layout id
-(for example `kbdus`, `kbdfr`, `kbdgr`). Layout is **data, not code**: every key is described
-by a geometry vector, so a new layout needs only its geometry table.
+A **lexical expert** at `models/algo/keyboard/<layout>`: an editor at leaf level, keyed by
+layout (`kbdus`, `kbdfr`, `kbdgr`, ...). The class editor's kind token `keyboard.substitute`
+routes the leaf edit to it. Layout is **data, not code**: every key is a geometry vector, so a
+new layout is a geometry table.
 
-- **Key table.** Each of the layout's `K` keys becomes a feature vector: centre `x`, `y`,
-  width, row, column, finger, hand, and the modifier state (base, Shift, AltGr) that produces
-  the character. A small MLP embeds it: `[K, f_geo] → [K, d_g]`.
-- **Span encoder.** The span's characters, each joined to the geometry embedding of the key
-  that types it: `[B, L] chars → [B, L, d]` (char embedding + `d_g` projection + position).
-  `Context` (`[B, d_c]`) is added as a prefix token. A small bidirectional transformer encodes
-  the span.
-- **Slip heads.** A per-position op head over `{keep, substitute, insert_before,
-  insert_after, double_replace}` gives `[B, L, 5]`. A key-pointer head attends from each
-  position to the key table and gives `[B, L, K]`, the distribution over the key actually
-  struck. Because the output vocabulary is the key table, no output layer depends on the layout.
-- **Sampling.** `propose` takes the top N `(position, substitute, key)` triples by joint
-  log-prob and returns them as `Rewrite`s with their log-probs.
+- **Key table.** Each of the `K` keys: centre `x`, `y`, width, row, column, finger, hand,
+  modifier state. A small MLP embeds it: `[K, f_geo] → [K, d_g]`.
+- **Encoder.** Each character with the geometry of the key that types it, its leaf role and tree
+  path ([tokenizer](../tokenizer.md)): `[B, L] → [B, L, d]`. `Context`, direction and kind are
+  prefix tokens. A slip inside `CORE` is weighted differently from one in an affix.
+- **Op head** `[B, L, 5]` over `{keep, substitute, insert_before, insert_after,
+  double_replace}`. `acs` reads `substitute`; [aci](aci.md) and [rar](rar.md) read the others.
+- **Key-pointer head** `[B, L, K]`, attending to the key table. The output vocabulary is the key
+  table, so no output layer depends on the layout.
 
-`acs` reads only the `substitute` op; [aci](aci.md) and [rar](rar.md) read the other ops of
-the same forward pass, so one inference serves all three kinds.
+**Typo direction.** `P(variant | name, keyboard.substitute, context)`: the key-pointer head
+predicts **which neighbouring key was struck**. **Correction direction.** `P(kind, intended | observed, context)`: the decoder emits the kind
+first, then the key-pointer head predicts **which key was intended** given the struck key.
 
-**Context.** `language` and `script` give a prior over layouts (`de` → `kbdgr` first); an
-explicit layout in `Context` overrides it. `ecosystem / registry` supplies the class charset
-mask (lowercase for npm, LDH for `Domain`), applied to the key-pointer logits. `target
-embedding` matters only on the detect path.
+**Decoding.** Open, masked by the class charset (lowercase for npm, LDH for `Domain`). On detect
+the correction beam is also constrained to the protected-name trie.
 
-**Resolution.** `(keyboard, layout)` resolves to the layout's network. Layouts whose adjacency
-graph and character map are identical (for example a locale that ships on the US driver)
-share one set of weights through a ModelStore alias. A layout without its own weights resolves
-to `keyboard/_multi`, which was trained on all layouts with geometry as input and so still
-generalises.
+**Context and resolution.** `language` / `script` give a layout prior (`de` → `kbdgr`); an
+explicit layout wins. `(keyboard, layout)` resolves to that expert, layouts with identical
+adjacency share weights by alias, and anything else falls back to `keyboard/_multi`.
+
+## Lexicon
+
+What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
+view ([scoped by class](../lexicon.md#scoped-by-class)):
+
+- **Gazetteer roles read:** `CORE` and `WORD` spans, so a slip is located in the part it hits; the protected `CORE` entries.
+- **Slot:** Open. The key geometry comes from the layout table, not the lexicon.
+- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
+  unregistered. A correction to a name that does not exist is discarded.
+- **Facts used:** Rank and download gap of the matched target.
+- **Adds back:** Confirmed squats add `DOMAIN`/`PACKAGE` entries with an abuse fact; nothing is added to the vocabulary roles.
 
 ## Training data
 
-- **L0 teacher.** `rust/corpus/acs/<layout>/<class>.jsonl`. It gives full coverage of which
-  substitutions are physically possible on each layout, at low per-example weight.
-- **L0b observed.** Mined typo → correction pairs (GitHub Typo Corpus, Wikipedia revisions,
-  Birkbeck) that align to a single substitution between adjacent keys, labelled with a layout
-  where it can be derived. They are upweighted, because they carry the real slip frequencies.
-- **Keystroke data (gated, later).** Consented or public research datasets with near-miss
-  keys refine the per-layout networks. Not required for a first model.
-- **Negatives.** Single substitutions between non-adjacent keys and homoglyph substitutions
-  that are not adjacent: unlikelihood targets on the key-pointer head, and negatives for the
-  kind head.
+- **L0 teacher.** `rust/corpus/acs/<layout>/<class>.jsonl`, low weight. Each pair is a typo
+  example and, flipped, a correction example.
+- **L0b observed.** Mined typo → fix pairs (GitHub Typo Corpus, Wikipedia revisions, Birkbeck)
+  that align to one adjacent-key substitution. Correction examples natively, typo examples
+  flipped. Upweighted: they carry the real slip frequencies.
+- **Negatives.** Non-adjacent substitutions and non-adjacent homoglyph swaps: unlikelihood
+  targets on the key-pointer head, and wrong-kind targets for the kind token.
 
 ## In the DAG
 
-Generate: canonicalise (**D**) → split into spans (**D**) → resolve layouts from `Context`
-(**D**) → `keyboard/<layout>` slip model (**NN**) → charset / registry mask (**D**) → merge
-across layouts and dedupe (**D**) → char LM rank (**NN**) → intent head annotate (**NN**) →
-emit (**D**).
+Generate: canonicalise (**D**) → split (**D**) → tokenize + tag (**NN**) → structure permute
+(**NN**) → resolve layouts (**D**) → keyboard expert, typo direction, on the selected leaves
+(**NN**) → charset mask (**D**) → reassemble (**D**) → merge, dedupe, registry-identity filter
+(**D**) → intent head (**NN**) → emit (**D**). The kind is **lexical**: it edits leaves of the
+[structure templates](../tokenizer.md#tag-permutations-generating-at-the-structure-level).
 
-Detect: canonicalise (**D**) → split (**D**) → encode (**NN**) → ANN retrieval of targets
-(**NN**) → edit-op tagger + kind head on the aligned pair (**NN**) → `keyboard/<layout>`
-scores `P(candidate | target, layout)` (**NN**) → key-geometry lookup (**D**) → intent head
-(**NN**) → merge, score, apply-policy, emit (**D**).
+Detect: canonicalise (**D**) → split (**D**) → tokenize + tag (**NN**) → correction beam over the
+protected-name trie (**NN**) → backstop: ANN retrieval (**NN**) and exact structural keys
+(**D**) → forward check, typo direction (**NN**) → tree diff (**D**) → intent head (**NN**) →
+score, apply-policy, emit (**D**).
 
 ## Detection
 
-The tagger marks one `substitute` position. The kind head raises `keyboard.substitute` when
-the substituted pair is close in some layout's geometry. The key-geometry lookup runs over the
-layouts that `Context` makes plausible and keeps the one under which the slip model gives the
-highest likelihood. The finding carries:
-
-- the target and the edit path (position, intended char, typed char);
-- the **key pair and layout**: `x`→`z` on `kbdus`, 1.0 key units apart, same row, left hand,
-  ring finger;
-- the slip log-prob and the kind label.
-
-These go into the SARIF result's evidence properties. The accidental prior lowers intent, so a
-lone adjacent-key slip of a low-popularity name rates low unless metadata (new package, a large
-download gap, install scripts) raises it.
+The correction beam returns `(target, keyboard.substitute, log-prob)`. A correction to a name
+the [lexicon](../lexicon.md) does not know is discarded, and generated variants carry a
+registered / unregistered flag from it. The ANN backstop adds targets the beam missed; this kind
+has no exact structural key of its own. The forward check scores `P(candidate | target,
+keyboard.substitute, context)` under each plausible layout and keeps the best. The finding
+carries the target, the tree diff (leaf, role, position, intended and typed char), the **key
+pair and layout** (`x`→`z` on `kbdus`, 1.0 key units, same row, left ring finger), and both
+log-probs. The accidental prior and a `CORE` edit at distance 1 keep intent low unless metadata
+(new package, download gap, install scripts) raises it.
 
 ## Evaluation
 
-- **Teacher-variant recovery:** share of the teacher's acs variants found in the top N, per
-  layout. It checks coverage.
-- **Hit-rate@N on observed pairs:** held-out L0b slips found in the top N proposals. This is
-  the headline number and must beat the uniform teacher.
-- **Observed-pair recall (detect):** held-out slips that are recognised and labelled
-  `keyboard.substitute`.
-- **Precision on hard negatives:** gold-set pairs of established names one adjacent key apart
-  that must not be flagged as squats.
-- **Layout attribution:** on pairs whose layout is known, how often the reported layout is
-  right.
+- **Typo hit-rate@N** on held-out observed slips; must beat the uniform teacher.
+- **Teacher-variant recovery** per layout in the top N (the Go `want` lists are a floor).
+- **Correction top-1 / top-5** on observed pairs and known squats, with the right kind token.
+- **Beam vs backstop recall:** known slips the trie beam finds alone versus only through ANN.
+- **Precision on hard negatives:** established names one adjacent key apart.
 
 ## Limits and open questions
 
-- `o`→`0` and `l`→`;` are both adjacent slips and homoglyphs ([hr](hr.md)). The kind head is
-  multi-label, but the intent head must settle which reading wins.
-- Layout attribution is weak for slips that are adjacent on most layouts. Report "any QWERTY"
-  rather than claim one?
-- Mobile keyboards have different geometry and auto-correct. Are they layouts here, or a
-  separate network?
-- How far beyond the default radius is a slip still worth proposing?
+- `o`→`0` and `l`→`;` are both slips and homoglyphs ([hr](hr.md)). Correction emits both kind
+  tokens with probabilities; the intent head settles the reading.
+- Layout attribution is weak for slips adjacent on most layouts. Report "any QWERTY"?
 
 ## See also
 
-- [README.md](README.md) — the families, modes and the kind head.
-- [aci.md](aci.md), [rar.md](rar.md) — the other heads of the same network.
-- [../networks.md](../networks.md) — instancing per layout and the intent head.
-- [../kernel.md](../kernel.md) — NN and D operators in the DAG.
-- [../data.md](../data.md) — the teacher corpus, observed pairs and keystroke data.
-- [../detection.md](../detection.md) — evidence and findings.
+- [README.md](README.md) — directions, decoding modes, families.
+- [aci.md](aci.md), [rar.md](rar.md) — the other ops of the same expert.
+- [../networks.md](../networks.md) — editor, lexical experts, intent head.
+- [../tokenizer.md](../tokenizer.md) — name tree, roles, structure permutation.
+- [../lexicon.md](../lexicon.md) — protected names and existence checks.
+- [../detection.md](../detection.md) — correct-then-match and findings.
+- [../data.md](../data.md) — teacher corpus, observed pairs, keystroke data.

@@ -3,106 +3,167 @@
 ## Summary
 
 - **Family:** Character edit.
-- **Mode:** Learned.
+- **Mode:** Open.
 - **Rust kind:** `edit.transpose`.
 - **Intent prior:** accidental.
 - **Classes:** all text classes.
-- **Networks:** L4 class seq2seq (generate), edit-op tagger (label), char LM (rank); layout-free.
+- **Network:** class editor `models/class/<class>/editor`, leaf level, both directions;
+  layout-free.
 
 Two adjacent characters of the intended name are typed in the wrong order.
 
 ## What it captures
 
-`google` → `goolge`, `django` → `djnago`, `numpy` → `nupmy`, `jquery` → `jqeury`. The two
-keystrokes race each other and the second lands first. It fools people because every letter is
-present and the word's first and last letters are in place; readers recognise words with
-interior letters scrambled.
+`google` → `goolge`, `django` → `djnago`, `numpy` → `nupmy`, `requests` → `reqeusts`. The two
+keystrokes race and the second lands first. Every letter is present and the first and last are
+in place, and readers recognise words with interior letters scrambled.
 
 The teacher (`pkg/typo.CharacterSwapping`, wrapped by `internal/plugins/variant/cs`) swaps each
-adjacent pair in turn, so a span of length `L` gives at most `L-1` variants (a swap of two equal
-letters changes nothing and is dropped). All pairs are equally likely in the teacher. Real
-transpositions are not: they happen most at bigrams typed by alternating hands, where two
-fingers move at once, and least at the start of a word.
+adjacent pair in turn: at most `L-1` variants (a swap of two equal letters is dropped), all
+equally likely. Real transpositions happen most at bigrams typed by alternating hands, and least
+at the start of a word.
+
+## Walkthrough
+
+**Go test case.** `internal/plugins/variant/cs/cs_test.go`:
+
+```go
+// each adjacent pair transposed.
+func TestGeneratesKnownVariants(t *testing.T) {
+	got := cs.Spec().Gen("abcd")
+	want := []string{"bacd", "acbd", "abdc"}
+```
+
+`cs.Spec()` takes no fixture. `varianttest.Missing` makes it a subset check; here the `want`
+list is the whole space. The file also requires: never return the input, no duplicates, empty
+input gives nothing.
+
+**Parse.**
+
+```
+abcd              requests (Package, PyPI)
+NAME              NAME
+└─ CORE  abcd     └─ CORE  requests
+```
+
+**Typo direction.** On `abcd` the three `want` strings are the typo targets. On `requests` the
+editor samples (log-probs illustrative):
+
+```
+reqeusts    ue → eu, hands alternate     −1.0
+requetss    st → ts                      −1.4
+reuqests    qu → uq                      −2.1
+erquests    first pair                   −4.7   (the teacher ranks all of them equally)
+```
+
+**Correction direction.** `acbd` → `<edit.transpose> abcd`. On detect, `reqeusts` is decoded
+through the PyPI protected-name trie: `<edit.transpose> requests`, −0.07. A transpose is one
+edit to the decoder, not two substitutions, because the kind token names it.
+
+**Detect** (illustrative):
+
+```
+candidate  reqeusts                      target   requests (PyPI)
+kind       edit.transpose
+tree diff  edit leaf CORE "requests": transpose e,u at 3
+correct    −0.07    forward  −1.0        intent   0.20 (accidental)
+```
 
 ## The network
 
-There are no `models/algo/` weights. The class networks at `models/class/<class>/<arch>`
-produce it.
+The class editor at `models/class/<class>/editor`, at **leaf level**: trunk encoder over
+characters with leaf role, tree path and separator ([tokenizer](../tokenizer.md)); decoder emits
+direction, kind, then characters. `[B, L] → [B, L, d]` in, `[B, N, T]` and `[B, N]` log-probs
+out. No lexical expert is involved.
 
-- **Class seq2seq.** `[B, L]` chars → `[B, L, d]`, with `Context` `[B, d_c]` and the
-  `edit.transpose` requested-kind embedding as prefix tokens; samples `[B, N, T]` with
-  `[B, N]` log-probs.
-- **Edit-op tagger.** The tagger has a dedicated `transpose` label, so a swap is one edit, not a
-  substitute pair. `[B, L'] → [B, L', |ops|]`. Samples that are not one transpose are
-  re-labelled.
-- **Char LM.** `[B, T] → [B]` ranks the merged set.
+**Typo direction.** `P(variant | name, edit.transpose, context)`: sample N variants with one
+adjacent pair swapped, ranked by how often that bigram is raced.
 
-`Algorithm::propose(span, &Context)` for `cs` is a thin L3 adapter over the class seq2seq.
+**Correction direction.** `P(kind, intended | observed, context)`: emit `edit.transpose`, then
+the name with the pair restored.
 
-The family is layout-free, so the seq2seq has no key geometry. It learns the bigram effect
-from observed data: in most corpora the hand-alternating bigrams are the same common bigrams of
-the language, so `language / script` in `Context` carries most of that signal.
+The editor has no key geometry. It learns the bigram effect from observed data: hand-alternating
+bigrams are mostly the common bigrams of the language, so `language / script` in `Context`
+carries most of that signal.
 
-**Context.** `language / script` conditions which bigrams are swapped. `ecosystem / registry`
-masks swaps that break class rules (a `-` or `.` swapped to the start or end of a label, a
-digit swapped to the front of a name where the registry forbids it).
+**Decoding.** Open, masked by the class charset. The mask blocks swaps that break class rules: a
+`-` or `.` moved to the start or end of a label, a digit moved to the front where the registry
+forbids it. **Resolution** is by class only.
 
-**Resolution.** By class only.
+## Lexicon
+
+What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
+view ([scoped by class](../lexicon.md#scoped-by-class)):
+
+- **Gazetteer roles read:** `CORE` and `WORD` spans.
+- **Slot:** Open.
+- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
+  unregistered. A correction to a name that does not exist is discarded.
+- **Facts used:** Rank and download gap of the matched target.
+- **Adds back:** Confirmed squats as existence entries.
 
 ## Training data
 
-- **L0 teacher.** `rust/corpus/cs/_any/<class>.jsonl`, low weight, full coverage of pairs.
-- **L0b observed.** Mined pairs that align to a single adjacent transposition, upweighted.
-  These are common in the GitHub Typo Corpus (`teh`, `adn`), so this kind has more observed data
-  than most.
-- **Negatives.** Swaps that produce an established, different name, and non-adjacent swaps
-  (which belong to `structure.token_order` ([tos](tos.md)) at the token level, or are not a
-  typo shape at all).
+- **L0 teacher.** `rust/corpus/cs/_any/<class>.jsonl`, low weight. Typo examples as-is,
+  correction examples flipped.
+- **L0b observed.** Mined typo → fix pairs that align to one adjacent transposition. Correction
+  examples natively, typo examples flipped. Common in the GitHub Typo Corpus (`teh`, `adn`), so
+  this kind has more observed data than most. Upweighted.
+- **Negatives.** Swaps that give an established, different name, and non-adjacent swaps. A swap
+  of whole tokens is `structure.token_order` ([tos](tos.md)), a structure-level edit.
 
 ## In the DAG
 
-Generate: canonicalise (**D**) → split (**D**) → class seq2seq with `edit.transpose` (**NN**)
-→ edit-op tagger relabel (**NN**) → class mask (**D**) → merge, dedupe (**D**) → char LM rank
-(**NN**) → intent head annotate (**NN**) → emit (**D**).
+Generate: canonicalise (**D**) → split (**D**) → tokenize + tag (**NN**) → structure permute
+(**NN**) → class editor, typo direction, `edit.transpose` on the selected leaves (**NN**) → class
+mask (**D**) → reassemble (**D**) → merge, dedupe, registry-identity filter (**D**) → intent head
+(**NN**) → emit (**D**).
 
-Detect: canonicalise (**D**) → split (**D**) → encode (**NN**) → ANN retrieval plus edit
-distance prefilter (**NN** + **D**) → edit-op tagger + kind head (**NN**) → class seq2seq
-scores the pair (**NN**) → intent head (**NN**) → merge, score, apply-policy, emit (**D**).
+This kind is **lexical**: it edits leaves of the templates the structure model samples
+([tokenizer.md](../tokenizer.md#tag-permutations-generating-at-the-structure-level)).
 
-The prefilter must use a distance that counts a transposition as one edit (Damerau), or this
-kind is retrieved at distance 2 and may be cut.
+Detect: canonicalise (**D**) → split (**D**) → tokenize + tag (**NN**) → class editor correction
+beam over the protected-name trie (**NN**) → backstop: ANN retrieval (**NN**) and exact
+structural keys (**D**) → forward check, typo direction (**NN**) → tree diff (**D**) → intent
+head (**NN**) → score, apply-policy, emit (**D**).
+
+The trie beam does not depend on edit distance, so a transposition is not penalised as distance
+2. The tree diff must still count it as one edit (Damerau).
 
 ## Detection
 
-The tagger marks one `transpose` at positions *i, i+1*; the kind head raises `edit.transpose`.
-The finding carries the target, the edit path (the positions and the two characters, `lg` for
-`gl`), the seq2seq log-prob and the kind label. A transposition that also forms a real word or
-a known affix is flagged in the evidence, because a crafted swap tends to produce a readable
-result and an accidental one usually does not.
+The correction beam returns `(target, edit.transpose, log-prob)`; the ANN backstop adds what it
+missed. A correction to a name the [lexicon](../lexicon.md) does not know is discarded, and
+generated variants carry a registered / unregistered flag from it. The forward check scores
+`P(candidate | target, edit.transpose, context)`. The finding carries the target, the tree diff
+(leaf, role, positions, the two characters), and both log-probs. A swap that also forms a real
+word or a known affix is flagged, because a crafted swap tends to give a readable result and an
+accidental one usually does not.
 
 ## Evaluation
 
+- **Typo hit-rate@N** on held-out observed pairs: the headline metric, given the larger set.
 - **Teacher-variant recovery** in the top N (near 1 for N ≥ L-1).
-- **Hit-rate@N on observed pairs**, the headline metric given the larger observed set.
-- **Observed-pair recall (detect)** for `edit.transpose`, including pairs that a plain
-  Levenshtein prefilter would put at distance 2.
-- **Precision on hard negatives:** popular-legit names that are anagrams at one adjacent swap.
+- **Correction top-1 / top-5** on observed pairs and known squats, with kind `edit.transpose`.
+- **Beam vs backstop recall:** found by the trie beam alone versus only through ANN, including
+  pairs a plain Levenshtein prefilter would have put at distance 2.
+- **Precision on hard negatives:** popular-legit names that are one adjacent swap apart.
 
 ## Limits and open questions
 
-- Hand alternation is a keyboard property. Should the class seq2seq take an optional layout
-  feature from the keyboard network, or should a `keyboard.transpose` kind exist?
-- Swaps across a span boundary (`exampl.ecom`) are outside this kind; the split decides that.
-- A swap next to a lookalike pair can change the visual reading (`modern` → `modren` breaks
-  the `rn` that reads as `m`). Whether the kind head should also raise [hr](hr.md) there is
-  open.
+- Hand alternation is a keyboard property. Should the editor take an optional layout feature
+  from the keyboard expert, or should a `keyboard.transpose` kind exist?
+- Swaps across a token boundary (`exampl.ecom`) are outside this kind; the tree decides that.
+- A swap next to a lookalike pair can change the visual reading (`modern` → `modren` breaks the
+  `rn` that reads as `m`). Should correction also emit `visual.homoglyph` ([hr](hr.md)) there?
 
 ## See also
 
-- [README.md](README.md) — the families, modes and the kind head.
+- [README.md](README.md) — directions, decoding modes, families.
 - [co.md](co.md), [cr.md](cr.md) — the other character edits.
 - [tos.md](tos.md) — token order swap.
-- [../networks.md](../networks.md) — class seq2seq, tagger and char LM.
-- [../kernel.md](../kernel.md) — the DAG operators.
+- [../networks.md](../networks.md) — the editor and its levels.
+- [../tokenizer.md](../tokenizer.md) — name tree, roles, structure permutation.
+- [../lexicon.md](../lexicon.md) — protected names and existence checks.
+- [../detection.md](../detection.md) — correct-then-match and findings.
 - [../data.md](../data.md) — teacher corpus and observed pairs.
-- [../detection.md](../detection.md) — evidence and findings.

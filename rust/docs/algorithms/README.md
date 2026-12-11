@@ -1,88 +1,185 @@
 # Algorithms with neural networks
 
-The Go version ships 32 hand-written variant algorithms. In urlinsane-rs, none of them survives
-as code. Each one becomes an **edit kind**: a labelled shape of variant that the networks learn to
-produce, recognise and score. The Go algorithm is the **teacher** for that kind. Its output, exported
-by the L0 `datasets corpus` command to `rust/corpus/<algo>/<lang-or-layout>/<class>.jsonl`, is
-training data and nothing more.
+The Go version ships 32 hand-written variant algorithms. In urlinsane-rs none of them survives as
+code. Each one becomes an **edit kind**: a labelled type of variant that the networks learn to
+**generate**. The Go algorithm is the **teacher** for that kind. Its output, exported by the L0
+`datasets corpus` command to `rust/corpus/<algo>/<key>/<class>.jsonl`, is training data and nothing
+more.
 
-This folder has one page per algorithm. Each page explains how the Rust engine handles that kind of
-variant with ANNs, both forward (generate) and inverse (detect).
+**The rule: the networks generate everything, in both directions.**
+
+- **Typo direction:** from a name, sample its likely variants (permutations of typos).
+- **Correction direction:** from an observed name, sample what it was probably meant to be.
+
+No algorithm is a hand-written enumerator in the request path. Closed lists such as domain suffixes
+or bit positions survive only as **constraints** on what a network may output, and as a test oracle.
+
+This folder has one page per algorithm. Each page explains how the Rust engine generates that kind
+in both directions, and how detection uses it.
 
 ![Algorithm families and their networks](../diagrams/algorithms.svg)
 
-## Three modes
+## Two levels: structure and leaves
 
-Not every kind is a good fit for generation by a network. Each page states which mode it uses.
+Every name is first tokenized, tagged and parsed into a **name tree** by the class tokenizer (see
+[tokenizer.md](../tokenizer.md)): `python-dateutil-cli` becomes `AFFIX_ECO(python)` ·
+`CORE(date util)` · `AFFIX_ROLE(cli)`.
 
-| Mode | What the network does | When |
+![The name tree](../diagrams/name-tree.svg)
+
+Generation then runs at two levels:
+
+1. **Structure.** The class editor, at **structure level**, permutes the tag tree: it swaps siblings,
+   substitutes a token with another of the same role, inserts or deletes a role, and re-attaches a
+   subtree. Each sample is a structure template.
+2. **Leaves.** The lexical kinds edit the leaves of each template: slips, misspellings, sounds,
+   lookalikes and numerals.
+
+Every kind on these pages is therefore one of two things: a **structure operation** on the tag
+tree, or a **leaf edit** on a token with a known role. Combined variants such as
+`python-dateuti1-cli` (an inserted affix plus a lookalike in the core) come from composing the two.
+
+| Level | Operation on the tree | Kinds |
 |---|---|---|
-| **Learned** | A network generates the variants by sampling, with log-probs. The teacher's rules are training data only. | The space is open and shaped by human behaviour: slips, misspellings, sounds, lookalikes. |
-| **Hybrid** | A small deterministic **enumerator** (a data operator) proposes a closed candidate set. A network **ranks** it by `P(variant \| target, context)`. | The space is a finite list: suffixes, providers, keywords, bit positions. Enumerating it is exact and cheap; learning to enumerate it would only add error. |
-| **Detect-side** | Every kind, in every mode, is recognised on the inverse path. The **edit-op tagger** labels the edit path, and the class model's **kind head** names the edit kind that explains the pair. | Always. |
+| Structure | swap siblings | [tos](tos.md) |
+| Structure | same-role substitution | [tld](tld.md), [sld](sld.md), [cns](cns.md), [ons](ons.md) |
+| Structure | insert a role | [afx](afx.md), [cb](cb.md), [si](si.md) |
+| Structure | delete or re-attach a subtree | [nsc](nsc.md), [tli](tli.md), [fsd](fsd.md) |
+| Structure | relabel an edge separator, split or merge labels | [sep](sep.md), [hi](hi.md), [ho](ho.md), [dhs](dhs.md), [di](di.md), [do](do.md) |
+| Leaf | edit characters inside a token | keyboard, character edit, orthography and sound, visual |
 
-## The edit-kind head
+## Two directions, one model
 
-Detection needs to know *which kind* of variant a candidate is, not only that it is close to a
-target. The kind is evidence for a finding, and it feeds the intent head. Each L4 class model
-therefore carries a multi-label **kind head** over the edit-op tagger's encoding of the aligned
-`(candidate, target)` pair. Its labels are the edit kinds on these pages. It trains on the teacher
-corpus, where the label comes free from the file path, and on observed pairs labelled by alignment.
+Every generating network (each L3 lexical expert and each L4 class editor) takes a **direction
+token** and is trained on both directions from the same pairs.
 
-The Rust id of a kind is `<family>.<op>`, for example `keyboard.substitute`. The teacher id (`acs`)
-appears only in corpus paths and model cards.
+| Direction | Distribution | Used by | Output |
+|---|---|---|---|
+| `typo` | `P(variant \| name, kind, context)` | `generate`, `predict`, the forward check in `detect` | N sampled variants of a name, each with its kind and log-prob |
+| `correct` | `P(kind, intended \| observed, context)` | `detect`, `correct`, `explain` | N likely intended names, each with the kind that explains the edit and a log-prob |
+
+The training data serves both directions for free:
+
+- Each teacher pair `name → variant` (`google → goofle`) is a typo example, and flipped it is a
+  correction example.
+- Each observed human pair (`typo → fix`, mined from public corpora) is a correction example
+  natively, and flipped it is a typo example.
+
+The correction decoder emits the **kind token first**, then the intended name. So correcting a name
+also says which kind of variant it is, and no separate kind classifier is needed.
+
+## Two decoding modes
+
+| Mode | How the network decodes | Kinds |
+|---|---|---|
+| **Open** | Free character-level sampling (beam or nucleus), masked only by the class charset. | Human slips, misspellings, sounds, lookalikes, separators, token order: 20 algorithms, 22 kinds. |
+| **Constrained** | The varying slot is decoded through a **trie of a closed vocabulary**: suffixes, second-level labels, delegating providers, subdomain labels, affixes, combo keywords, namespace conventions, numeral words, one-bit neighbours. The network still generates, and its probabilities rank the vocabulary; it cannot emit an entry that is not in the list. | `bf`, `cns`, `ons`, `afx`, `cb`, `nsc`, `tld`, `sld`, `si`, `tli`, `fsd`: 12 algorithms. |
+
+Constrained decoding is how the network learns *which* entries of a list people and attackers really
+use, without having to learn the list itself. The full list is still available two ways:
+
+- **`exhaustive` option.** A data operator walks the whole vocabulary and the network scores every
+  entry, for callers who want completeness over ranking (pre-registration sweeps).
+- **Test oracle.** In evaluation, the network's top N must cover the known-positive entries of the
+  enumerated set. A miss is a recall bug.
+
+## Correction is how detection works
+
+Detection is correct-then-match (see [detection.md](../detection.md)):
+
+1. **Correct to known.** Beam-search the correction direction, with the intended name constrained to
+   a **trie of the protected names** of that registry. Each hit is `(target, kind, log-prob)`, and
+   only real protected names can come out.
+2. **Backstop.** ANN retrieval over the confusability embedding, plus the exact structural keys
+   (separator skeleton, token bag, numerals to digits, affix strip, label sequence), adds targets the
+   beam missed.
+3. **Forward check.** For each candidate target, the typo direction scores
+   `P(dependency | target, kind, context)`. A pair both directions agree on is strong evidence.
+4. **Intent and metadata.** The intent head and registry signals turn that into a risk score.
+
+The finding reads as: `reqeusts` is a likely typo of `requests`, kind `edit.transpose`, correction
+log-prob −0.07, forward log-prob −1.9.
+
+An **open correction** (no trie) is also available. It serves generic spelling correction through
+the MCP `correct` tool, and finds intended names missing from the protected set.
 
 ## Families
 
-| Family | Network (L3 / L4) | Keyed by | Kinds |
+| Family | Generating network | Keyed by | Algorithms |
 |---|---|---|---|
-| **Keyboard** | `keyboard/<layout>`: a slip model over key geometry | layout, with a `_multi` fallback | [acs](acs.md) · [aci](aci.md) · [rar](rar.md) |
-| **Character edit** | L4 class seq2seq + edit-op tagger, layout-free | class | [co](co.md) · [cr](cr.md) · [cs](cs.md) · [bf](bf.md) |
-| **Orthography & sound** | `misspelling/<lang>`, `phonetic/<lang>`, `numeral/<lang>` | language, with a `_multi` fallback | [cm](cm.md) · [vs](vs.md) · [gr](gr.md) · [gi](gi.md) · [hs](hs.md) · [xhs](xhs.md) · [sp](sp.md) · [cns](cns.md) · [ons](ons.md) |
-| **Visual** | `visual/<script>`: glyph-image encoder | script, with a `_multi` fallback | [hr](hr.md) |
-| **Token structure** | L4 segmenter + class seq2seq | class | [di](di.md) · [do](do.md) · [dhs](dhs.md) · [hi](hi.md) · [ho](ho.md) · [sep](sep.md) · [tos](tos.md) |
-| **Namespace & affix** | L4 affix/keyword LM (learned from registries) + ranker | class, registry | [afx](afx.md) · [cb](cb.md) · [nsc](nsc.md) |
-| **Domain structure** | Domain-class ranker over enumerated suffixes | class `Domain` | [tld](tld.md) · [sld](sld.md) · [si](si.md) · [tli](tli.md) · [fsd](fsd.md) |
+| **Keyboard** | `keyboard/<layout>` expert, both directions | layout, `_multi` fallback | [acs](acs.md) · [aci](aci.md) · [rar](rar.md) |
+| **Character edit** | class editor, leaf level; `bf` constrained to one-bit neighbours | class | [co](co.md) · [cr](cr.md) · [cs](cs.md) · [bf](bf.md) |
+| **Orthography & sound** | `misspelling/<lang>`, `phonetic/<lang>`; `numeral/<lang>` constrained to numeral words | language, `_multi` fallback | [cm](cm.md) · [vs](vs.md) · [gr](gr.md) · [gi](gi.md) · [hs](hs.md) · [xhs](xhs.md) · [sp](sp.md) · [cns](cns.md) · [ons](ons.md) |
+| **Visual** | `visual/<script>`: substitution model over a glyph-image encoder | script, `_multi` fallback | [hr](hr.md) |
+| **Token structure** | trunk parse heads (gaps) + class editor, structure level | class | [di](di.md) · [do](do.md) · [dhs](dhs.md) · [hi](hi.md) · [ho](ho.md) · [sep](sep.md) · [tos](tos.md) |
+| **Namespace & affix** | class editor, structure level, slots constrained to the class's affix, keyword and scope tries | class, registry | [afx](afx.md) · [cb](cb.md) · [nsc](nsc.md) |
+| **Domain structure** | `Domain` editor, structure level, slots constrained to PSL suffix, label and provider tries | class `Domain` | [tld](tld.md) · [sld](sld.md) · [si](si.md) · [tli](tli.md) · [fsd](fsd.md) |
 
-## All 32
+## All kinds
+
+32 algorithms give 34 kinds, because `gr` and `gi` each split in two (see below).
 
 | Id | Title | Rust kind | Mode | Intent prior |
 |---|---|---|---|---|
-| [acs](acs.md) | Adjacent Character Substitution | `keyboard.substitute` | Learned | accidental |
-| [aci](aci.md) | Adjacent Character Insertion | `keyboard.insert` | Learned | accidental |
-| [rar](rar.md) | Repetition Adjacent Replacement | `keyboard.double_replace` | Learned | accidental |
-| [co](co.md) | Character Omission | `edit.omit` | Learned | accidental |
-| [cr](cr.md) | Character Repetition | `edit.repeat` | Learned | accidental |
-| [cs](cs.md) | Character Swapping | `edit.transpose` | Learned | accidental |
-| [bf](bf.md) | Bit Flipping | `edit.bitflip` | Hybrid | machine (neither) |
-| [cm](cm.md) | Common Misspellings | `misspelling.word` | Learned | accidental |
-| [vs](vs.md) | Vowel Swapping | `misspelling.vowel` | Learned | accidental |
-| [gr](gr.md) | Grapheme Replacement | `phonetic.grapheme_replace` | Learned | accidental |
-| [gi](gi.md) | Grapheme Insertion | `phonetic.grapheme_insert` | Learned | accidental |
-| [hs](hs.md) | Homophone Substitution | `phonetic.homophone` | Learned | accidental-leaning |
-| [xhs](xhs.md) | Cross-language Homophone | `phonetic.cross_language` | Learned | accidental-leaning |
-| [sp](sp.md) | Singular Pluralise | `misspelling.number` | Learned | mixed |
-| [cns](cns.md) | Cardinal Substitution | `numeral.cardinal` | Hybrid | intentional-leaning |
-| [ons](ons.md) | Ordinal Substitution | `numeral.ordinal` | Hybrid | intentional-leaning |
-| [hr](hr.md) | Homoglyph Replacement | `visual.homoglyph` | Learned | intentional |
-| [di](di.md) | Dot Insertion | `structure.dot_insert` | Learned | mixed |
-| [do](do.md) | Dot Omission | `structure.dot_omit` | Learned | accidental-leaning |
-| [dhs](dhs.md) | Dot Hyphen Substitution | `structure.dot_hyphen` | Learned | intentional-leaning |
-| [hi](hi.md) | Hyphen Insertion | `structure.hyphen_insert` | Learned | intentional-leaning |
-| [ho](ho.md) | Hyphen Omission | `structure.hyphen_omit` | Learned | accidental-leaning |
-| [sep](sep.md) | Separator Substitution | `structure.separator` | Learned | intentional-leaning |
-| [tos](tos.md) | Token Order Swap | `structure.token_order` | Learned | mixed |
-| [afx](afx.md) | Affix Squatting | `namespace.affix` | Hybrid | intentional |
-| [cb](cb.md) | Combo Squatting | `namespace.combo` | Hybrid | intentional |
-| [nsc](nsc.md) | Namespace Confusion | `namespace.scope` | Hybrid | intentional |
-| [tld](tld.md) | Wrong TLD | `domain.suffix_swap` | Hybrid | intentional |
-| [sld](sld.md) | Wrong Second-Level Domain | `domain.sld_swap` | Hybrid | intentional |
-| [si](si.md) | Subdomain Insertion | `domain.subdomain_insert` | Hybrid | intentional |
-| [tli](tli.md) | TLD Insertion | `domain.level_squat` | Hybrid | intentional |
-| [fsd](fsd.md) | Delegated Subdomain | `domain.delegated` | Hybrid | intentional |
+| [acs](acs.md) | Adjacent Character Substitution | `keyboard.substitute` | Open | accidental |
+| [aci](aci.md) | Adjacent Character Insertion | `keyboard.insert` | Open | accidental |
+| [rar](rar.md) | Repetition Adjacent Replacement | `keyboard.double_replace` | Open | accidental |
+| [co](co.md) | Character Omission | `edit.omit` | Open | accidental |
+| [cr](cr.md) | Character Repetition | `edit.repeat` | Open | accidental |
+| [cs](cs.md) | Character Swapping | `edit.transpose` | Open | accidental |
+| [bf](bf.md) | Bit Flipping | `edit.bitflip` | Constrained | machine (neither) |
+| [cm](cm.md) | Common Misspellings | `misspelling.word` | Open | accidental |
+| [vs](vs.md) | Vowel Swapping | `misspelling.vowel` | Open | accidental |
+| [gr](gr.md) | Grapheme Replacement | `phonetic.grapheme_replace` · `edit.letter_replace` | Open | accidental · mixed |
+| [gi](gi.md) | Grapheme Insertion | `phonetic.grapheme_insert` · `edit.letter_insert` | Open | accidental · mixed |
+| [hs](hs.md) | Homophone Substitution | `phonetic.homophone` | Open | accidental-leaning |
+| [xhs](xhs.md) | Cross-language Homophone | `phonetic.cross_language` | Open | accidental-leaning |
+| [sp](sp.md) | Singular Pluralise | `misspelling.number` | Open | mixed |
+| [cns](cns.md) | Cardinal Substitution | `numeral.cardinal` | Constrained | intentional-leaning |
+| [ons](ons.md) | Ordinal Substitution | `numeral.ordinal` | Constrained | intentional-leaning |
+| [hr](hr.md) | Homoglyph Replacement | `visual.homoglyph` | Open | intentional |
+| [di](di.md) | Dot Insertion | `structure.dot_insert` | Open | mixed |
+| [do](do.md) | Dot Omission | `structure.dot_omit` | Open | accidental-leaning |
+| [dhs](dhs.md) | Dot Hyphen Substitution | `structure.dot_hyphen` | Open | intentional-leaning |
+| [hi](hi.md) | Hyphen Insertion | `structure.hyphen_insert` | Open | intentional-leaning |
+| [ho](ho.md) | Hyphen Omission | `structure.hyphen_omit` | Open | accidental-leaning |
+| [sep](sep.md) | Separator Substitution | `structure.separator` | Open | intentional-leaning |
+| [tos](tos.md) | Token Order Swap | `structure.token_order` | Open | mixed |
+| [afx](afx.md) | Affix Squatting | `namespace.affix` | Constrained | intentional |
+| [cb](cb.md) | Combo Squatting | `namespace.combo` | Constrained | intentional |
+| [nsc](nsc.md) | Namespace Confusion | `namespace.scope` | Constrained | intentional |
+| [tld](tld.md) | Wrong TLD | `domain.suffix_swap` | Constrained | intentional |
+| [sld](sld.md) | Wrong Second-Level Domain | `domain.sld_swap` | Constrained | intentional |
+| [si](si.md) | Subdomain Insertion | `domain.subdomain_insert` | Constrained | intentional |
+| [tli](tli.md) | TLD Insertion | `domain.level_squat` | Constrained | intentional |
+| [fsd](fsd.md) | Delegated Subdomain | `domain.delegated` | Constrained | intentional |
 
 An intent prior is only a feature. The learned intent head can override it from context (see
 [networks.md](../networks.md#the-intent-classifier-head)).
+
+## Decisions
+
+These were settled on 2026-12-11.
+
+- **gr and gi are two kinds each.** `phonetic.grapheme_replace` / `phonetic.grapheme_insert` are
+  edits that keep the sound (`ph`→`f`, a silent letter), generated by `phonetic/<lang>`.
+  `edit.letter_replace` / `edit.letter_insert` are any letter of the alphabet at any position, the
+  teacher's full output, generated by the class editor at low weight. The teacher's pairs are split
+  between them by a phonetic round-trip check.
+- **Whole-host data comes from the Go exporter.** `datasets corpus` gains an additive
+  `--whole-host` mode that varies the full host, subdomain labels included, so cases like
+  `wwwexample.com` and `login-example.com` have teacher data. The Go CLI, its output, hashes and
+  stores do not change. See [data.md](../data.md#l0--teacher-go).
+- **Missing language data is added under `datasets/`,** additively, shared by Go and Rust, with each
+  source's licence checked before import:
+  - `datasets/phonetics/homophone` gains a per-spelling language (and IPA) tag, for [xhs](xhs.md).
+  - `datasets/languages/<lang>/ordinal.lst`: ordinal suffixes and words per language, for
+    [ons](ons.md).
+  - `datasets/languages/<lang>/inflection.lst`: singular/plural pairs per language (UniMorph,
+    Wiktionary), for [sp](sp.md).
+- **cb and afx apply to every class,** each class with its own learned vocabulary: `-login`,
+  `-secure`, `-support` for `Domain`; `-js`, `py-`, `-cli` for `Package`; `real`, `_official`,
+  `the` for `Username`.
 
 ## Corpus paths
 
@@ -90,60 +187,54 @@ The teacher corpus lives at `rust/corpus/<algo>/<key>/<class>.jsonl`, where `<ke
 
 - a **layout** id for the keyboard kinds (`acs`, `aci`, `rar`);
 - a **language** code for kinds the teacher runs per language (`cm`, `vs`, `gr`, `gi`, `hs`, `hr`,
-  `cns`, `ons`, `cb`, and `sp`, which is `en` only for now);
+  `cns`, `ons`, `cb`, `sp`);
 - `_multi` for `xhs`, whose groups cross languages by construction;
 - `_any` for kinds that use neither (`co`, `cr`, `cs`, `bf`, the token-structure kinds, `afx`,
   `nsc` and the domain kinds). The input list's language still travels in each row's `language`
   field.
 
-## Class heads
+Rows from the whole-host mode add `"scope": "host"`; the default is `"scope": "label"`.
 
-The pages add small per-class heads. Each one is an instance of an existing
-[architecture](../networks.md), so the set of five does not grow.
+## Where each piece lives
 
-| Head | Weights | Built from | Used by |
+Every piece is part of the two architectures in [networks.md](../networks.md); nothing here is a
+separate model type.
+
+| Piece | Weights / data | What it is | Used by |
 |---|---|---|---|
-| kind head | `models/class/<class>/kind` | edit-op tagger encoder + multi-label head | all kinds (detect) |
-| `segmenter` | `models/class/<class>/segmenter` | edit-op tagger, labels per gap | token-structure kinds |
-| `permuter` | `models/class/<class>/permuter` | small pointer network over tokens | [tos](tos.md) |
-| `ranker` | `models/class/<class>/ranker` | confusability encoder + scoring head | all Hybrid kinds |
-| `affix_lm` | `models/class/<class>/affix_lm` | char LM over registry name tokens | [afx](afx.md), [cb](cb.md) |
+| tokenizer, part-of-string tagger, parser | `models/class/<class>/trunk` | the trunk's parse heads | every kind ([tokenizer.md](../tokenizer.md)) |
+| class seq2seq | `models/class/<class>/editor` | the editor, leaf level | character-edit, letter, constrained kinds |
+| structure model | `models/class/<class>/editor` | the editor, structure level | every structure-level kind |
+| affix LM | `models/class/<class>/editor` | the editor in language-model mode, over tokens | builds the vocabulary for [afx](afx.md), [cb](cb.md) |
+| lexical experts | `models/algo/<expert>/<lang \| layout \| script>` | small editors, routed by kind | keyboard, orthography and sound, visual |
+| constraint tries | `models/class/<class>/vocab/<kind>` | queries over the [lexicon](../lexicon.md): PSL, labels, providers, affixes, keywords, numerals | every Constrained kind |
+| protected-name trie | per scenario and registry, built at bundle time | the protected set | `correct` to known (detect) |
 
-On the generate path, a network that serves several kinds takes the **requested kind** as a
-`Context` input (see [networks.md](../networks.md#context-conditioning)).
+The vocabularies and the protected-name trie are frozen into a detection bundle, so a pinned bundle
+generates and detects deterministically.
 
-## Cross-cutting decisions
+## Cross-cutting rules
 
 - **Skeletons are separate.** Canonicalisation keeps a name's original characters and stores its
   confusable skeleton in a separate field. See [hr](hr.md) and [detection.md](../detection.md).
 - **Registry identity filters variants.** A variant that canonicalises to the target's own
   registry identity is not a distinct name (for example PyPI `my_lib` and `my-lib`). Generate
   drops it and detect never raises it. See [sep](sep.md).
-- **Exact structural lookups sit beside ANN retrieval.** Some kinds are far from their target in
-  embedding space even though they are trivially related: affix strip, token bag, numeral-to-digit,
-  label sequence, single bit flip. Detect runs these deterministic lookups next to ANN retrieval,
-  so recall does not depend on the encoder for them.
+- **Backstops, not generators.** The exact structural keys (separator skeleton, token bag,
+  numerals to digits, affix strip, label sequence, one-bit neighbour) are deterministic lookups on
+  the detect path only. They catch what the correction beam misses; they never generate.
 - **"Machine" intent** ([bf](bf.md)) is a prior feature for the intent head, not a third output.
 
-## Open questions from the pages
+## Open questions
 
 Each page lists its own. These cut across several pages:
 
-- The teacher varies only the registrable label of a domain, so whole-host cases (`wwwexample.com`,
-  `login-example.com`) need either a Rust-side augmentation operator or an additive whole-host mode
-  in `datasets corpus`.
-- **gr/gi narrowing.** The teacher's grapheme lists are whole alphabets. The pages narrow
-  [gr](gr.md) and [gi](gi.md) to sound-preserving edits and treat the remaining teacher pairs as
-  negatives. This narrowing still needs sign-off.
-- **Missing data.** [xhs](xhs.md) needs a per-spelling language tag on cross-language homophone
-  groups, [ons](ons.md) needs a table of ordinal suffixes per language, and [sp](sp.md) needs
-  inflection data for languages other than English.
-- **Scope of cb and afx.** [cb](cb.md) and [afx](afx.md) are scoped to packages and repositories
-  here, while the teacher also applies cb to domains and afx to usernames.
-- **Overlapping kinds.** `example.com.br` is both [tld](tld.md) and [tli](tli.md). Detect reports
-  both; whether generate keeps one is open.
-- **Per-suffix and affix tables.** Their facts tables (cost, registration openness, abuse rate)
-  belong in the [data.md](../data.md) schema.
+- **Overlapping kinds.** `example.com.br` is both [tld](tld.md) and [tli](tli.md). Correction emits
+  both kind tokens with their probabilities; whether generate keeps one is open.
+- **Beam width versus recall.** Trie-constrained correction is exact only within the beam. The width
+  per class, and how often the backstop finds what the beam missed, are measured, not assumed.
+- **Per-suffix and affix facts** (cost, registration openness, abuse rate) feed `Context` for the
+  domain and namespace kinds and belong in the [data.md](../data.md) schema.
 
 ## Page template
 
@@ -151,18 +242,28 @@ Every page has the same sections:
 
 1. **Summary.** Family, mode, Rust kind, intent prior, the classes it applies to.
 2. **What it captures.** The variant shape, with examples, and why it fools people.
-3. **The network.** Which L3/L4 network produces it, its input and output and their shapes, where
-   `Context` enters, and how `(algo, lang | layout)` resolves.
-4. **Training data.** The L0 teacher corpus, L0b observed pairs, negatives, and weighting.
-5. **In the DAG.** The operators on the generate path and on the detect path. Neural operators are
+3. **Walkthrough.** The Go teacher's own test case (`internal/plugins/variant/<id>/<id>_test.go`,
+   `TestGeneratesKnownVariants`): its input and expected outputs, quoted exactly. Then the same
+   input, and one realistic name, followed through the Rust pipeline: parse into a name tree, the
+   typo direction, the correction direction, and detection. Probabilities in walkthroughs are
+   illustrative, and say so.
+4. **The network.** Which L3/L4 network generates it, in the typo and correction directions; input
+   and output shapes; any constraint trie; where `Context` enters; how `(algo, lang | layout)`
+   resolves.
+5. **Lexicon.** The [lexicon](../lexicon.md) roles the kind reads (gazetteer features, its
+   constraint trie as a query, existence checks, facts) and what it adds back.
+6. **Training data.** The L0 teacher corpus, L0b observed pairs, how each feeds both directions,
+   negatives, and weighting.
+7. **In the DAG.** The operators on the generate path and on the detect path. Neural operators are
    marked **NN**, data operators **D**.
-6. **Detection.** How the inverse path recognises this kind and the evidence it attaches.
-7. **Evaluation.** Metrics and the gold-set cases.
-8. **Limits and open questions.**
+8. **Detection.** How correction recovers the target and kind, the backstop for this kind, and the
+   evidence attached.
+9. **Evaluation.** Metrics for both directions and the gold-set cases.
+10. **Limits and open questions.**
 
 ## See also
 
 - [networks.md](../networks.md): the five L2 architectures these pages instance.
 - [kernel.md](../kernel.md): how the operators named here compose into a hybrid ANN+DAG plan.
 - [data.md](../data.md): the teacher corpus and observed pairs.
-- [detection.md](../detection.md): how kind and intent become a finding.
+- [detection.md](../detection.md): how correction, kind and intent become a finding.

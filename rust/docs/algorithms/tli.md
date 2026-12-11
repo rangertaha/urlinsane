@@ -3,24 +3,24 @@
 ## Summary
 
 - **Family:** Domain structure.
-- **Mode:** Hybrid.
+- **Mode:** Constrained.
 - **Rust kind:** `domain.level_squat`.
 - **Intent prior:** intentional.
 - **Classes:** `Domain` only.
+- **Networks:** the `Domain` trunk's parse heads build the name tree; the `Domain` **editor** grafts
+  the whole tree under a new suffix at the structure level and decodes the suffix through the trie
+  `models/class/Domain/vocab/domain.level_squat` (the PSL ICANN suffixes). Both directions.
 
 ## What it captures
 
 Levelsquatting: the whole target, suffix included, becomes the leading labels of a name under
 another suffix. `example.com` → `example.com.br`, `example.com.de`, `paypal.com.co`. Nothing is
-misspelled or substituted, so there is no character edit to catch. The name the reader checks for
-is present in full, spelled correctly, and it defeats the check most people make: "does the address
-contain the name I expect". A truncating address bar, common on phones, shows the leftmost part
-first.
+misspelled or substituted, so there is no character edit to catch. The name the reader checks for is
+present in full, and it defeats the check most people make: "does the address contain the name I
+expect". A truncating address bar, common on phones, shows the leftmost part first.
 
 It differs from [si](si.md), where a label goes in front of a name the target still owns. Here the
-target owns nothing.
-
-The PSL parse of the result splits the shape in two, and that difference matters:
+target owns nothing. The PSL parse of the result splits the shape in two:
 
 - `example.com.br`: `com.br` is itself a public suffix, so this is a direct registration of
   `example` under `com.br`. One registration per target.
@@ -31,90 +31,167 @@ The PSL parse of the result splits the shape in two, and that difference matters
 The Go teacher (`internal/plugins/variant/tli`) appends every ICANN suffix to the whole name,
 skipping its own (`example.com.com` is a repetition).
 
+## Walkthrough
+
+**Go test case.** From `internal/plugins/variant/tli/tli_test.go`:
+
+```go
+// a second suffix appended after the real one.
+func TestGeneratesKnownVariants(t *testing.T) {
+	got := tli.Spec([]string{"com", "net", "co.uk"}).Gen("example.com")
+	want := []string{"example.com.net", "example.com.co.uk"}
+```
+
+A subset check (`varianttest.Missing`); with this inline list (no fixture) Go skips `com` (the
+name's own suffix) and emits exactly these two. The other tests are rules Rust keeps: never the
+input, no duplicates, nothing for an empty name.
+
+**Parse.** The test input, and a realistic squat after grafting:
+
+```
+example.com                     paypal.com.de
+HOST                            HOST
+└─ REGISTRABLE                  ├─ SUBDOMAIN-PHRASE  (the target's whole tree)
+   ├─ LABEL                     │  ├─ CORE  paypal
+   │  └─ CORE  example          │  └─ SUFFIX-shaped label  com
+   └─ SUFFIX                    └─ REGISTRABLE  com.de   (held by the squatter)
+      └─ TLD  com
+```
+
+**Typo direction.** The structure level grafts the target's tree under a new `SUFFIX`; the leaf level
+decodes that suffix through the ICANN trie. With the test list the trie holds `net` and `co.uk`, so
+the Go `want` outputs are the only outputs and both are training targets. For `paypal.com`
+(illustrative log-probs):
+
+```
+paypal.com.br   −1.2   direct: com.br is a real suffix
+paypal.com.co   −1.5   direct
+paypal.com.de   −1.9   hosted under com.de (a known level-squat host)
+paypal.com.ru   −2.4   reads like a second level, is not one
+paypal.com.tk   −4.0   (teacher: same weight as .br)
+```
+
+**Correction direction.** `example.com.net` → `<domain.level_squat> example.com`: the structure level
+lifts the target's tree back out. For the squat, `paypal.com.de` → `<domain.level_squat> paypal.com`
+through the protected-name trie. For `paypal.com.br` it also emits `<domain.suffix_swap>` with its own
+probability (see [tld](tld.md)).
+
+**Detect** (illustrative):
+
+```
+candidate   paypal.com.de
+target      paypal.com            kind domain.level_squat
+tree diff   graft REGISTRABLE "paypal.com" under REGISTRABLE "com.de"
+log-probs   correct −0.2   forward −1.9
+intent      0.95 (host com.de already serves 14 other protected targets)
+```
+
 ## The network
 
-**Enumerator (D).** Appends each ICANN suffix (about 6.9k) to the canonicalised name and re-parses
-the result with the PSL to record its registrable name and depth. Exact and complete.
+**Parse.** In the [name tree](../tokenizer.md#the-name-tree) this kind **re-roots the host**: the
+target's whole tree becomes a subtree under someone else's `REGISTRABLE` (`com.de`) or under a new
+`SUFFIX` (`com.br`). Re-parsing the result with the PSL (D) records which.
 
-**Ranker (NN).** The shared Domain ranker (see [tld](tld.md)) with kind `domain.level_squat`.
-Inputs: target `[B, d]`, candidates `[B, K, d]`, kind id, features `[B, K, f]`, `Context`
-`[B, d_ctx]`; output `[B, K]`, top N kept (default 100). Features beyond the shared suffix facts:
+**Structure level.** The `Domain` editor proposes the **graft** and learns where it is common: under
+`com.br`, `com.au`, `com.co`, where `<target-suffix>.<cc>` reads as a real second level. In the
+correction direction it undoes the graft.
 
-- **registrable-at:** direct registration (`com.br` case) or a subdomain of a host name
-  (`com.de` case);
-- whether the host name (`com.de`) is already registered, and how many targets it already hosts
-  (from CT logs, later L5): a known level-squat host is a strong prior;
-- whether `<target-suffix>.<new-suffix>` reads naturally (`.com.au`, `.com.br` are real second
-  levels; `.com.ru` is not, but looks it);
-- suffix popularity and abuse rate.
+**Leaf level.** Typo direction, `P(variant | name, domain.level_squat, context)`: the editor copies
+the whole target and decodes the appended suffix through the ICANN trie. Correction direction: kind
+token first, then the intended name through the protected-name trie.
 
-**Context fields that matter:** target embedding, language and script (the audience's country).
-Ecosystem is `dns`.
+**Vocabulary.** The PSL ICANN section, shared with tld, frozen into the bundle. `exhaustive` walks
+every suffix with network scores.
+The trie is a query over the [lexicon](../lexicon.md) (`SUFFIX where section = 'icann'`), and its
+result hash is frozen into the bundle. Each generated variant is also checked against the lexicon's
+existence roles (`DOMAIN`) and marked `registered` or `unregistered`; a correction to a name that
+does not exist is discarded.
+
+**Context.** Target embedding, language and script (the audience's country). **Suffix and host facts**
+are lexicon facts joined into `Context` per trie entry: registrable-at (direct, or a subdomain of a
+host),
+whether the host is registered and how many targets it already hosts (CT logs, later L5), whether
+`<target-suffix>.<new-suffix>` reads naturally, suffix popularity and abuse rate.
+
+## Lexicon
+
+What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
+view ([scoped by class](../lexicon.md#scoped-by-class)):
+
+- **Gazetteer roles read:** `SUFFIX` and the target's full `DOMAIN`.
+- **Slot:** Constrained: `SUFFIX where section = 'icann'` for the appended suffix.
+- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
+  unregistered. A correction to a name that does not exist is discarded.
+- **Facts used:** Cost and abuse rate of the appended suffix.
+- **Adds back:** Registered level-squats as `DOMAIN` entries.
 
 ## Training data
 
-- **L0 teacher:** `rust/corpus/tli/_any/domain.jsonl`. Kind-head labels and enumerator parity.
-  Uniform.
-- **Real positives** (`source = real`): hosts in CT logs and phishing feeds whose leftmost labels
-  contain a protected registrable name followed by another suffix. Level-squat hosts are clustered
-  (one host, many targets), so positives are weighted per host to stop a single host dominating.
-- **Hard negatives:** legitimate country sites that happen to have this shape and are owned by the
-  target (`example.com.br` held by Example's Brazilian subsidiary), found by registrant or
-  redirect.
-- **Feedback:** L5 lookups through the lookup collector; level-squat host registrations are a
-  valuable signal to collect proactively.
-- **Splits:** by target and by time; also by host, so one host's targets do not span splits.
+- **L0 teacher.** `rust/corpus/tli/_any/domain.jsonl`. Typo, correction (flipped) and structure
+  pairs. Uniform, low weight.
+- **Whole-host rows.** `--whole-host` rows (`"scope": "host"`) graft hosts that carry a subdomain
+  (`www.example.com.de`).
+- **Real positives** (`source = real`): hosts in CT logs and phishing feeds whose leftmost labels are
+  a protected registrable name followed by another suffix. Level-squat hosts are clustered (one host,
+  many targets), so positives are weighted per host.
+- **Negatives.** Legitimate country sites owned by the target (`example.com.br` held by Example's
+  Brazilian subsidiary), found by registrant or redirect.
+- **Feedback.** L5 lookups; level-squat host registrations are worth collecting proactively.
+- **Splits.** By target and by time; also by host, so one host's targets do not span splits.
 
 ## In the DAG
 
-Generate: **D** canonicalise → **D** split (PSL parse) → **D** suffix append and re-parse → **D**
-join suffix and host facts → **NN** Domain ranker (kind `domain.level_squat`) → **D** top-N →
-**NN** intent head → **D** merge → **D** dedupe → **D** emit.
+Generate: canonicalise (**D**) → PSL split (**D**) → parse heads (**NN**) → editor, structure level:
+graft under a new suffix (**NN**) → join suffix and host facts (**D**) → editor, leaf level, suffix
+through the ICANN trie (**NN**) → reassemble, PSL re-parse, dedupe (**D**) → intent head (**NN**) →
+emit (**D**).
 
-Detect: **D** canonicalise → **D** split into labels → **D** label-sequence lookup (any leading
-label run equal to a protected registrable name, followed by at least one more label) in parallel
-with **NN** confusability encoder → **NN** ANN retrieval → **NN** edit-op tagger → **NN** kind head
-→ **NN** Domain ranker → **NN** intent head → **D** ownership and lookup join → **D** apply-policy
-→ **D** emit.
-
-The label-sequence lookup is D and runs first because a whole-string embedding sees
-`paypal.com.de` as a long string with a foreign tail and understates the match. Exact label
-alignment is the signal.
+Detect: canonicalise (**D**) → split into labels (**D**) → parse heads (**NN**) → editor correction
+beam over the protected-name trie (**NN**) → backstop: ANN retrieval (**NN**) and label sequence
+(**D**) → editor forward check (**NN**) → tree diff, host facts, ownership and lookup join (**D**) →
+intent head (**NN**) → merge, score, apply-policy, emit (**D**).
 
 ## Detection
 
-`domain.level_squat` fires when the candidate's leading labels are a protected registrable name,
-suffix included, and more labels follow. If the result is also a valid suffix swap
-(`example.com.br`, suffix `com.br`), `domain.suffix_swap` fires too; both go in the evidence. A
-lookalike inside the leading labels (`paypa1.com.de`) adds the character kind.
+The correction beam returns `(target, kind, log-prob)`. A whole-string embedding sees
+`paypal.com.de` as a long string with a foreign tail and understates the match, so the backstop's
+**label sequence** key matters: any leading run of labels equal to a protected registrable name,
+followed by at least one more label. A lookalike in the leading labels (`paypa1.com.de`) adds the
+character kind token.
 
-Evidence: target, appended suffix, registrable-at (direct or hosted), the host name and how many
-other protected targets it hosts, the ranker probability and, after L5, resolution, host registrant
-and certificate.
+Evidence: target, appended suffix, registrable-at (direct or hosted), the host and how many other
+protected targets it hosts, the tree diff, correction and forward log-probs and, after L5,
+resolution, host registrant and certificate.
 
 ## Evaluation
 
-- **Recall@N** (N = 20, 100) of real level-squat hosts, on the time and host split.
-- **Host clustering:** share of known level-squat hosts that rank in the top N for every target
-  they impersonate.
-- **Kind-head F1**, and confusion against `domain.suffix_swap` and `domain.delegated`.
-- Gold-set cases: `paypal.com.de` (hosted), `paypal.com.co` (direct), `paypa1.com.de`
-  (with homoglyph); negative: a target-owned `example.com.br`.
+- **Typo hit-rate@N** (N = 20, 100) of real level-squat hosts, on the time and host split.
+- **Correction top-1** with kind `domain.level_squat`, and confusion against `domain.suffix_swap` and
+  `domain.delegated`.
+- **Oracle coverage:** the top N covers the suffixes of known level-squat hosts; `exhaustive` equals
+  the teacher's set for the same PSL version (a test).
+- **Teacher rules as tests:** never the input, never the name's own suffix, no duplicates.
+- **Host clustering:** share of known level-squat hosts in the top N for every target they imitate.
+- Gold-set cases: `paypal.com.de` (hosted), `paypal.com.co` (direct), `paypa1.com.de` (with
+  homoglyph); negative: a target-owned `example.com.br`.
 
 ## Limits and open questions
 
 - The two shapes may deserve two kinds: direct registration and hosted subdomain carry different
   costs and remediations (registrar complaint versus host takedown).
-- `tli` and `tld` share outputs wherever `<suffix>.<cc>` is a PSL entry; multi-label works, but
-  should the generate path dedupe to one kind?
+- `tli` and `tld` share outputs wherever `<suffix>.<cc>` is a PSL entry; correction emits both kind
+  tokens, but should generate keep one? (README open question.)
 - Appending private-section suffixes is [fsd](fsd.md); the boundary is the PSL section.
-- `_any` corpus segment and `ranker` naming as raised in [afx](afx.md).
+- The name tree for a hosted graft needs an agreed node name for the target's subtree; the parse
+  above is a sketch until [../tokenizer.md](../tokenizer.md) fixes it.
 
 ## See also
 
-- [README.md](README.md): the index, modes and kind head.
+- [README.md](README.md): the two directions, decoding modes and families.
 - [tld](tld.md), [sld](sld.md), [si](si.md), [fsd](fsd.md): the other domain structure kinds.
-- [../networks.md](../networks.md): confusability encoder, intent head.
-- [../data.md](../data.md): teacher corpus, the variant graph, lookups.
+- [../tokenizer.md](../tokenizer.md): the name tree, grafting, structure permutations.
+- [../lexicon.md](../lexicon.md): the tag database the tries and facts are queries over.
+- [../networks.md](../networks.md): the trunk and its heads, the editor, trie decoding.
+- [../data.md](../data.md): teacher corpus, whole-host mode, lookups.
 - [../kernel.md](../kernel.md): the generate and detect DAGs.
-- [../detection.md](../detection.md): how kind and intent become a finding.
+- [../detection.md](../detection.md): correct-then-match and findings.

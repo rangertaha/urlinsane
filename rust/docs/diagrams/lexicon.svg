@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" role="img"
+     aria-label="The lexicon is scoped by class. Four layers, from most specific to most general: registry, class, language and a shared base. Each class column (Package on PyPI, Domain, Username on GitHub) resolves the layers into one class view, which feeds the tagger's gazetteer features, the constraint tries, the protected-name trie, the existence check and the bundle snapshots.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .title{ font-size:18px; font-weight:700; }
+    .s{ font-size:12px; fill:var(--muted); }
+    .band{ fill:var(--band); stroke:var(--muted); stroke-width:1; }
+    .cell{ fill:var(--surface); stroke:var(--muted); stroke-width:1.2; }
+    .view{ fill:var(--surface); stroke:var(--accent); stroke-width:2; }
+    .nn{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .bl{ font-size:13px; font-weight:700; }
+    .bs{ font-size:11px; fill:var(--muted); }
+    .ch{ font-size:13px; font-weight:700; text-anchor:middle; }
+    .c{ font-size:11px; }
+    .cm{ font-size:11px; fill:var(--muted); font-style:italic; }
+    .labn{ font-size:12px; font-weight:600; fill:var(--neural); }
+    .labd{ font-size:12px; font-weight:600; fill:var(--data); }
+    .labv{ font-size:12px; font-weight:700; fill:var(--accent); text-anchor:middle; }
+    .k{ font-size:11px; fill:var(--muted); }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .acc{ stroke:var(--accent); stroke-width:1.6; marker-end:url(#ca); fill:none; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+    <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="32">urlinsane-rs — the lexicon is scoped by class</text>
+  <text class="s" x="30" y="52">Each lookup is made for a class and resolves the layers most specific first: registry → class → language → shared base.</text>
+
+  <!-- column headers -->
+  <text class="ch" x="300" y="86">Package @ pypi</text>
+  <text class="ch" x="490" y="86">Domain</text>
+  <text class="ch" x="680" y="86">Username @ github</text>
+
+  <!-- Layer 1: registry -->
+  <rect class="band" x="30" y="96" width="745" height="78" rx="8"/>
+  <text class="bl" x="44" y="122">Registry layer</text>
+  <text class="bs" x="44" y="140">most specific</text>
+  <text class="bs" x="44" y="156">PACKAGE · SCOPE · AFFIX@reg</text>
+  <rect class="cell" x="215" y="104" width="170" height="62" rx="6"/>
+  <text class="c mono" x="225" y="124">PACKAGE requests,</text>
+  <text class="c mono" x="225" y="140">  python-dateutil, …</text>
+  <text class="c mono" x="225" y="156">AFFIX_ECO py-, python-</text>
+  <rect class="cell" x="405" y="104" width="170" height="62" rx="6"/>
+  <text class="cm" x="415" y="139">no registry layer</text>
+  <rect class="cell" x="595" y="104" width="170" height="62" rx="6"/>
+  <text class="c mono" x="605" y="124">USERNAME torvalds,</text>
+  <text class="c mono" x="605" y="140">  rust-lang, …</text>
+  <text class="c mono" x="605" y="156">reserved: admin, api</text>
+
+  <!-- Layer 2: class -->
+  <rect class="band" x="30" y="184" width="745" height="78" rx="8"/>
+  <text class="bl" x="44" y="210">Class layer</text>
+  <text class="bs" x="44" y="228">same role, different</text>
+  <text class="bs" x="44" y="244">vocabulary per class</text>
+  <rect class="cell" x="215" y="192" width="170" height="62" rx="6"/>
+  <text class="c mono" x="225" y="212">AFFIX_ROLE -cli, -sdk</text>
+  <text class="c mono" x="225" y="228">KEYWORD -official</text>
+  <text class="c mono" x="225" y="244">IMAGE · CI_ACTION ✗</text>
+  <rect class="cell" x="405" y="192" width="170" height="62" rx="6"/>
+  <text class="c mono" x="415" y="212">SUFFIX com, co.uk</text>
+  <text class="c mono" x="415" y="228">SLD co · SUBDOMAIN www</text>
+  <text class="c mono" x="415" y="244">KEYWORD -login,-secure</text>
+  <rect class="cell" x="595" y="192" width="170" height="62" rx="6"/>
+  <text class="c mono" x="605" y="212">KEYWORD _official,</text>
+  <text class="c mono" x="605" y="228">  real, the</text>
+  <text class="c mono" x="605" y="244">AFFIX_ROLE _bot, _dev</text>
+
+  <!-- Layer 3: language -->
+  <rect class="band" x="30" y="272" width="745" height="78" rx="8"/>
+  <text class="bl" x="44" y="298">Language layer</text>
+  <text class="bs" x="44" y="316">shared across classes,</text>
+  <text class="bs" x="44" y="332">scoped by language</text>
+  <rect class="cell" x="215" y="280" width="170" height="62" rx="6"/>
+  <text class="c mono" x="225" y="300">WORD@en date, util,</text>
+  <text class="c mono" x="225" y="316">  fetch, request</text>
+  <text class="c mono" x="225" y="332">NUMWORD@en one, first</text>
+  <rect class="cell" x="405" y="280" width="170" height="62" rx="6"/>
+  <text class="c mono" x="415" y="300">WORD@en shop, bank</text>
+  <text class="c mono" x="415" y="316">WORD@de sicher</text>
+  <text class="c mono" x="415" y="332">NUMWORD@en seven</text>
+  <rect class="cell" x="595" y="280" width="170" height="62" rx="6"/>
+  <text class="c mono" x="605" y="300">PERSON_GIVEN john</text>
+  <text class="c mono" x="605" y="316">PERSON_FAMILY smith</text>
+  <text class="c mono" x="605" y="332">WORD@en real, dev</text>
+
+  <!-- Layer 4: shared base -->
+  <rect class="band" x="30" y="360" width="745" height="62" rx="8"/>
+  <text class="bl" x="44" y="386">Shared base</text>
+  <text class="bs" x="44" y="404">most general</text>
+  <rect class="cell" x="215" y="368" width="550" height="46" rx="6"/>
+  <text class="c mono" x="490" y="389" text-anchor="middle">digits · separators - _ . · scripts · YEAR / VERSION patterns</text>
+  <text class="cm" x="490" y="405" text-anchor="middle">entries with no class, registry or language</text>
+
+  <!-- resolution arrows down into views -->
+  <path class="acc" d="M300,422 L300,458"/>
+  <path class="acc" d="M490,422 L490,458"/>
+  <path class="acc" d="M680,422 L680,458"/>
+  <text class="k" x="44" y="446">resolve, most specific wins</text>
+
+  <!-- class views -->
+  <rect class="view" x="215" y="460" width="170" height="46" rx="8"/>
+  <text class="labv" x="300" y="480">lex_view</text>
+  <text class="k" x="300" y="497" text-anchor="middle">Package @ pypi</text>
+  <rect class="view" x="405" y="460" width="170" height="46" rx="8"/>
+  <text class="labv" x="490" y="480">lex_view</text>
+  <text class="k" x="490" y="497" text-anchor="middle">Domain</text>
+  <rect class="view" x="595" y="460" width="170" height="46" rx="8"/>
+  <text class="labv" x="680" y="480">lex_view</text>
+  <text class="k" x="680" y="497" text-anchor="middle">Username @ github</text>
+
+  <!-- bus from views to consumers -->
+  <path d="M300,506 L300,540 L800,540" stroke="var(--edge)" stroke-width="1.5" fill="none"/>
+  <path d="M490,506 L490,540" stroke="var(--edge)" stroke-width="1.5" fill="none"/>
+  <path d="M680,506 L680,540" stroke="var(--edge)" stroke-width="1.5" fill="none"/>
+  <path d="M800,540 L800,124" stroke="var(--edge)" stroke-width="1.5" fill="none"/>
+
+  <!-- consumers -->
+  <text class="ch" x="940" y="86">What reads a view</text>
+  <rect class="nn" x="830" y="98" width="240" height="56" rx="8"/>
+  <text class="labn" x="844" y="120">tagger gazetteer features</text>
+  <text class="k" x="844" y="140">span matches role X (B / I / E)</text>
+  <rect class="data" x="830" y="170" width="240" height="56" rx="8"/>
+  <text class="labd" x="844" y="192">constraint tries</text>
+  <text class="k" x="844" y="212">a trie is a query over the view</text>
+  <rect class="data" x="830" y="242" width="240" height="56" rx="8"/>
+  <text class="labd" x="844" y="264">protected-name trie</text>
+  <text class="k" x="844" y="284">CORE entries the scenario protects</text>
+  <rect class="data" x="830" y="314" width="240" height="56" rx="8"/>
+  <text class="labd" x="844" y="336">existence check</text>
+  <text class="k" x="844" y="356">registered · unregistered · same id</text>
+  <rect class="data" x="830" y="386" width="240" height="56" rx="8"/>
+  <text class="labd" x="844" y="408">bundle snapshot</text>
+  <text class="k" x="844" y="428">FST + tries per class view, versioned</text>
+  <path class="arrow" d="M800,126 L828,126"/>
+  <path class="arrow" d="M800,198 L828,198"/>
+  <path class="arrow" d="M800,270 L828,270"/>
+  <path class="arrow" d="M800,342 L828,342"/>
+  <path class="arrow" d="M800,414 L828,414"/>
+
+  <text class="s" x="30" y="580">A Domain model never sees npm scopes; a Package model never treats "-login" as an ordinary affix. Facts (rank, cost, abuse rate)</text>
+  <text class="s" x="30" y="598">attach to entries and can differ per class: how often "fetch" is a CORE in packages versus in domains.</text>
+</svg>

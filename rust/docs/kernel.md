@@ -24,7 +24,7 @@ The kernel is the execution spine. It holds six responsibilities and nothing dom
   training/collection loop.
 
 The kernel depends on nothing concrete. It carries only the core types (`Class`, `Context`,
-`Variant`), the module traits, and the one audited **canonicalisation** step applied before both
+`NameTree`, `Edit`, `Variant`), the module traits, and the one audited **canonicalisation** step applied before both
 store and detect so the two cannot drift. It has no heavy dependencies.
 
 ## The module traits
@@ -32,10 +32,10 @@ store and detect so the two cannot drift. It has no heavy dependencies.
 Every module implements **`Operator`**, the base trait: a node the planner can place in a DAG,
 which consumes typed inputs and emits typed records. The concrete module kinds specialise it:
 
-- **`Algorithm`** (L3) — a confusable-generation skill with its own networks (keyboard, phonetic,
-  misspelling, visual); `propose(span, &Context) -> Vec<Rewrite>`.
-- **`ModelType`** (L2) — a neural architecture on `burn` (confusability encoder, seq2seq, edit-op
-  tagger, char LM, sequence). These are the neural operators.
+- **`Expert`** (L3) — a lexical expert editor for leaf edits (keyboard, misspelling, phonetic,
+  numeral, visual); `edit(leaf, direction, kind, &Context) -> Vec<Edit>`.
+- **`ModelType`** (L2) — a neural architecture on `burn`: the encoder (trunk + heads) or the editor.
+  These are the neural operators.
 - **`Collector`** (L5b) — a data source; `collect(&Context) -> Stream<Record>`.
 - **`Store`** (L1) — persistence over SurrealDB: names, the variant graph, scans/findings, vectors.
 - **`Scenario`** — a declarative bundle of classes, data sources, context features, task and policy.
@@ -58,15 +58,19 @@ operators the planner wires together.
 
 Each node is one of two kinds:
 
-- a **neural (ANN) operator** — an inference step: the confusability encoder, a class seq2seq, the
-  intent head, or ANN (approximate-nearest-neighbour) retrieval over embeddings; or
-- a **deterministic data-orchestration operator** — canonicalise, split, retrieve-candidates,
-  merge, dedupe, score, apply-policy, emit.
+- a **neural (ANN) operator** — an inference step: tokenize·tag·parse, the editor (structure or
+  leaf level, typo or correct), a lexical expert, the confusability embedding, the intent head, or
+  ANN (approximate-nearest-neighbour) retrieval over embeddings; or
+- a **deterministic data-orchestration operator** — canonicalise, split, trie build and lookup,
+  exact structural keys, reassemble, identity filter, merge, dedupe, tree diff, apply-policy, emit.
 
 The split is the point: neural nodes are drawn in the `--neural` role and data nodes in `--data`,
 because mixing learned inference with deterministic orchestration in one schedulable graph is what
-the engine is. The detect path above wires: canonicalise → split → encode → ANN retrieval →
-(fan-out to) score + intent head → merge → apply-policy → emit.
+the engine is. Every plan has the same three stages (see
+[architecture.md](architecture.md#one-pipeline-for-every-task)): **parse → edit → judge**. The detect
+path wires: canonicalise → split → tokenize·tag·parse → (fan-out) correction beam over the
+protected-name trie ∥ ANN retrieval + exact keys → merge targets → typo forward check + intent head →
+tree diff → apply-policy → emit.
 
 **Operators never mutate shared state.** Each consumes its inputs and emits typed records on the
 bus. That discipline is what makes the hybrid safe to parallelise and to cache: two nodes with no

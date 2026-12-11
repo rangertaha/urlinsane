@@ -16,7 +16,9 @@ Collector::collect(&Context) -> Stream<Record>
 ```
 
 There is one collector per source — registry sync, the Go teacher export, human-correction mining,
-new-publish feeds, online lookups, agent feedback. Each collector declares its **cadence** and
+new-publish feeds, online lookups, agent feedback, and the **lexicon sources** (registry name
+indexes, the PSL, top-site lists, CT logs, word lists) that keep each role of the
+[lexicon](lexicon.md) fresh. Each collector declares its **cadence** and
 **rate limits**, and stamps every record with **provenance** (origin, time, source tier) so taught
 and collected data can be weighted and audited downstream.
 

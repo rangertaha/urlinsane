@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" role="img"
+     aria-label="The editor. A name tree with Context enters the class trunk encoder. The decoder emits a direction token, a kind token, then either structure tokens over tags or leaf characters. Each step's logits pass through a mask: the class charset for open decoding, or a trie for constrained decoding, such as the protected-name trie on detect. The kind token routes leaf edits to lexical experts for keyboard, misspelling, phonetic, numeral and visual edits. The output is edit scripts with log-probs. The same editor runs in language-model mode with no source, and in sequence mode with a history of edit scripts as source.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .title{ font-size:18px; font-weight:700; }
+    .s{ font-size:12px; fill:var(--muted); }
+    .h{ font-size:14px; font-weight:700; }
+    .band{ fill:var(--band); stroke:none; }
+    .io{ fill:var(--surface); stroke:var(--muted); stroke-width:1.4; }
+    .nn{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .ctx{ fill:var(--surface); stroke:var(--accent); stroke-width:1.6; }
+    .chip{ fill:var(--band); stroke:var(--muted); stroke-width:1; }
+    .chipk{ fill:var(--surface); stroke:var(--accent); stroke-width:1.4; }
+    .labn{ font-size:13px; font-weight:700; fill:var(--neural); }
+    .labd{ font-size:13px; font-weight:700; fill:var(--data); }
+    .labc{ font-size:12px; font-weight:700; fill:var(--accent); }
+    .lab{ font-size:13px; font-weight:700; }
+    .k{ font-size:11px; fill:var(--muted); }
+    .t{ font-size:11px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; text-anchor:middle; }
+    .tl{ font-size:11px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .acc{ stroke:var(--accent); stroke-width:1.5; marker-end:url(#ca); fill:none; stroke-dasharray:4 3; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+    <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="32">urlinsane-rs — the editor</text>
+  <text class="s" x="30" y="52">One encoder–decoder per class generates edit scripts on a name tree, in either direction. Neural in blue · masks and tries in green · control tokens in accent.</text>
+
+  <!-- ===== Row 1: encoder → decoder → output ===== -->
+  <rect class="band" x="20" y="70" width="1060" height="300" rx="10"/>
+
+  <!-- input -->
+  <rect class="io" x="35" y="90" width="200" height="120" rx="8"/>
+  <text class="lab" x="49" y="112">Input per character</text>
+  <text class="k" x="49" y="132">char embedding</text>
+  <text class="k" x="49" y="148">+ leaf role (CORE, AFFIX_ROLE, …)</text>
+  <text class="k" x="49" y="164">+ path to the tree root</text>
+  <text class="k" x="49" y="180">+ separator · gazetteer matches</text>
+  <text class="k" x="49" y="196">+ position</text>
+
+  <rect class="ctx" x="35" y="222" width="200" height="56" rx="8"/>
+  <text class="labc" x="49" y="244">Context (prefix token)</text>
+  <text class="k" x="49" y="262">registry · language · facts</text>
+
+  <rect class="io" x="35" y="290" width="200" height="62" rx="8"/>
+  <text class="lab" x="49" y="312">Source by mode</text>
+  <text class="k" x="49" y="330">name tree · none (LM) ·</text>
+  <text class="k" x="49" y="345">history of edit scripts</text>
+
+  <!-- encoder -->
+  <rect class="nn" x="275" y="120" width="160" height="130" rx="8"/>
+  <text class="labn" x="289" y="144">Encoder</text>
+  <text class="k" x="289" y="164">the class trunk,</text>
+  <text class="k" x="289" y="180">shared with the parse,</text>
+  <text class="k" x="289" y="196">confusability, alignment</text>
+  <text class="k" x="289" y="212">and intent heads</text>
+  <text class="tl" x="289" y="236">[B, L, d]</text>
+  <path class="arrow" d="M235,150 L273,170"/>
+  <path class="arrow" d="M235,250 L273,215"/>
+  <path class="arrow" d="M235,320 C255,320 255,240 273,236"/>
+
+  <!-- decoder -->
+  <rect class="nn" x="475" y="90" width="380" height="262" rx="8"/>
+  <text class="labn" x="489" y="114">Decoder (cross-attends to the encoder)</text>
+  <path class="arrow" d="M435,185 L473,185"/>
+
+  <text class="k" x="489" y="140">typo, structure level</text>
+  <rect class="chipk" x="489" y="148" width="58" height="22" rx="4"/><text class="t" x="518" y="163">&lt;typo&gt;</text>
+  <rect class="chipk" x="551" y="148" width="122" height="22" rx="4"/><text class="t" x="612" y="163">&lt;namespace.affix&gt;</text>
+  <rect class="chip" x="677" y="148" width="56" height="22" rx="4"/><text class="t" x="705" y="163">INSERT</text>
+  <rect class="chip" x="737" y="148" width="80" height="22" rx="4"/><text class="t" x="777" y="163">AFFIX_ROLE</text>
+  <rect class="chip" x="489" y="174" width="72" height="22" rx="4"/><text class="t" x="525" y="189">@CORE:end</text>
+  <rect class="chip" x="565" y="174" width="40" height="22" rx="4"/><text class="t" x="585" y="189">c l i</text>
+  <text class="k" x="613" y="189">→ python-dateutil-cli</text>
+
+  <text class="k" x="489" y="218">correct, leaf level (detect)</text>
+  <rect class="chipk" x="489" y="226" width="74" height="22" rx="4"/><text class="t" x="526" y="241">&lt;correct&gt;</text>
+  <rect class="chipk" x="567" y="226" width="132" height="22" rx="4"/><text class="t" x="633" y="241">&lt;visual.homoglyph&gt;</text>
+  <rect class="chip" x="703" y="226" width="138" height="22" rx="4"/><text class="t" x="772" y="241">d a t e u t i l</text>
+  <text class="k" x="489" y="268">reads dateuti1 · emits the kind first, then the intended leaf</text>
+
+  <text class="k" x="489" y="296">direction token · kind token · then tags/ops (structure)</text>
+  <text class="k" x="489" y="312">or characters (leaf). Structure runs first, then leaves,</text>
+  <text class="k" x="489" y="328">so combined edits come out of one decode.</text>
+
+  <!-- output -->
+  <rect class="io" x="895" y="120" width="170" height="150" rx="8"/>
+  <text class="lab" x="909" y="144">Edit scripts</text>
+  <text class="k" x="909" y="164">N samples or beams,</text>
+  <text class="k" x="909" y="180">each with kind, level,</text>
+  <text class="k" x="909" y="196">node and log-prob</text>
+  <text class="tl" x="909" y="222">insert AFFIX_ROLE</text>
+  <text class="tl" x="909" y="238">edit CORE l→1</text>
+  <text class="k" x="909" y="258">→ reassemble (D)</text>
+  <path class="arrow" d="M855,195 L893,195"/>
+
+  <!-- ===== Row 2: masks ===== -->
+  <text class="h" x="30" y="404">Every step's logits pass through a mask</text>
+  <rect class="data" x="35" y="418" width="330" height="96" rx="8"/>
+  <text class="labd" x="49" y="440">Open decoding</text>
+  <text class="k" x="49" y="460">mask = the class charset</text>
+  <text class="k" x="49" y="476">(lowercase + "-" for npm, LDH for Domain)</text>
+  <text class="k" x="49" y="492">sampling or beam search; slips, misspellings,</text>
+  <text class="k" x="49" y="507">sounds, lookalikes, separators, order</text>
+
+  <rect class="data" x="385" y="418" width="330" height="96" rx="8"/>
+  <text class="labd" x="399" y="440">Trie-constrained decoding</text>
+  <text class="k" x="399" y="460">mask = the children of the current trie node</text>
+  <text class="k" x="399" y="476">vocab tries: SUFFIX, SLD, SUBDOMAIN, AFFIX,</text>
+  <text class="k" x="399" y="492">KEYWORD, NUMWORD, one-bit neighbours</text>
+  <text class="k" x="399" y="507">(queries over the lexicon's class view)</text>
+
+  <rect class="data" x="735" y="418" width="330" height="96" rx="8"/>
+  <text class="labd" x="749" y="440">Protected-name trie (detect)</text>
+  <text class="tl" x="749" y="462">python-dateuti ▸ allowed: {l}</text>
+  <text class="tl" x="749" y="478">reque          ▸ allowed: {s}</text>
+  <text class="k" x="749" y="494">only real protected names can come out;</text>
+  <text class="k" x="749" y="507">ANN + exact keys backstop what the beam misses</text>
+
+  <path class="acc" d="M665,352 L665,416"/>
+  <text class="k" x="672" y="392">logits → mask</text>
+
+  <!-- ===== Row 3: experts ===== -->
+  <text class="h" x="30" y="548">The kind token routes leaf edits to lexical experts</text>
+  <rect class="nn" x="35" y="562" width="198" height="56" rx="8"/>
+  <text class="labn" x="49" y="584">keyboard/&lt;layout&gt;</text>
+  <text class="k" x="49" y="602">keyboard.*</text>
+  <rect class="nn" x="243" y="562" width="198" height="56" rx="8"/>
+  <text class="labn" x="257" y="584">misspelling/&lt;lang&gt;</text>
+  <text class="k" x="257" y="602">misspelling.*, edit.letter_*</text>
+  <rect class="nn" x="451" y="562" width="198" height="56" rx="8"/>
+  <text class="labn" x="465" y="584">phonetic/&lt;lang&gt;</text>
+  <text class="k" x="465" y="602">phonetic.*</text>
+  <rect class="nn" x="659" y="562" width="198" height="56" rx="8"/>
+  <text class="labn" x="673" y="584">numeral/&lt;lang&gt;</text>
+  <text class="k" x="673" y="602">numeral.* (trie)</text>
+  <rect class="nn" x="867" y="562" width="198" height="56" rx="8"/>
+  <text class="labn" x="881" y="584">visual/&lt;script&gt;</text>
+  <text class="k" x="881" y="602">visual.homoglyph</text>
+  <text class="k" x="35" y="636">Same shape and both directions; (expert, lang | layout | script) resolves to a specific model or the shared _multi fallback.</text>
+
+  <!-- ===== Row 4: modes ===== -->
+  <text class="h" x="30" y="672">One editor, four uses</text>
+  <rect class="io" x="35" y="684" width="250" height="56" rx="8"/>
+  <text class="lab" x="49" y="705">typo · P(variant | name)</text>
+  <text class="k" x="49" y="724">generate, forward check, predict</text>
+  <rect class="io" x="295" y="684" width="250" height="56" rx="8"/>
+  <text class="lab" x="309" y="705">correct · P(kind, intended | obs)</text>
+  <text class="k" x="309" y="724">detect, correct, explain</text>
+  <rect class="io" x="555" y="684" width="250" height="56" rx="8"/>
+  <text class="lab" x="569" y="705">LM mode (no source)</text>
+  <text class="k" x="569" y="724">char LM ranking · affix LM vocabulary</text>
+  <rect class="io" x="815" y="684" width="250" height="56" rx="8"/>
+  <text class="lab" x="829" y="705">sequence mode</text>
+  <text class="k" x="829" y="724">history of edits → next edits (predict)</text>
+</svg>

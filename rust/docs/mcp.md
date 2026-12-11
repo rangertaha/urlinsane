@@ -21,9 +21,11 @@ Read-only and generative calls that *consume* the engine:
 | `check_dependency` | one `registry:name` against the protected set |
 | `generate` | likely variants of a name |
 | `predict` | next variants from a name's history (temporal) |
-| `score` | `P(variant \| target, context)` for a given pair |
+| `correct` | likely intended names for an observed name, each with its kind (open, or against the protected set) |
+| `parse` | the name tree: tokens, part-of-string roles and structure |
+| `score` | both directions' log-probs for a given pair |
 | `classify` | assign a string class |
-| `explain` | the structured evidence behind a finding |
+| `explain` | the structured evidence behind a finding, as a tree diff |
 | `similar` | vector search for near-duplicate / confusable names |
 | `analyze` | run a saved analysis query |
 | `list_models` | enumerate available models and their cards |
@@ -35,6 +37,9 @@ Calls that *feed* the learning loop:
 | Tool | Purpose |
 | --- | --- |
 | `teach_example` | submit a labelled variant/target example |
+| `teach_parse` | correct a name tree: boundaries, roles or attachments |
+| `propose` | propose a lexicon entry, role, labelling rule or split grammar (reviewed before it applies) |
+| `review_queue` | fetch the names the tokenizer is least sure of, ordered by impact |
 | `feedback` | accept or reject a specific finding |
 | `train` | build a training set (a query) and train a candidate |
 | `train_status` | progress of a training job |

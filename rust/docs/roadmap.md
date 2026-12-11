@@ -9,17 +9,21 @@ no dates.
 1. **L0 + L1 — data spine.** The additive Go `datasets corpus` exporter and its manifest; the
    SurrealDB schema; `db seed`, `db import`, `db sync` (crates, npm, PyPI).
 2. **L0b + L2 — prove the pipeline.** The `mine` tool for one or two public correction corpora; the
-   training loop, the `ModelStore`, and the char LM, trained on one class end to end.
-3. **Kernel + L2 + L3 — the engine core.** The planner/scheduler and the hybrid ANN+DAG executor
-   (neural + data operators over the bus); the confusability encoder; the `Algorithm` trait and the
-   QWERTY keyboard model.
-4. **L4 + L5 — first usable release.** The `Package` class model (crates, npm, PyPI) with its intent
-   classifier; `generate`; retrieval + inverse `detect` (score × intent × metadata); `check` and
-   `scan` for `Cargo.lock`, `package-lock.json`, `requirements.txt`; SARIF; pinned bundles.
-5. **L3 — more algorithms.** Phonetic + misspelling models for the first few languages with the
-   `_multi` fallback; the visual (homoglyph) model.
-6. **L4 + L5 — more classes.** `Repository`, `ContainerImage`, `CiAction`, the maintainer classes,
-   more ecosystems, the edit-op tagger; `evaluate` + `promote` with the gold-set gate.
+   training loop, the `ModelStore`, and the **trunk + parse heads** (tokenizer, part-of-string
+   tagger, name tree) trained on one class end to end.
+3. **Kernel + L2 + L3 — the engine core.** The planner/scheduler and the hybrid ANN+DAG executor;
+   the `NameTree` and `Edit` types; the **editor** in both directions with open and trie-constrained
+   decoding; the QWERTY keyboard expert.
+4. **L4 + L5 — first usable release.** The `Package` class (crates, npm, PyPI): trunk, editor,
+   vocabularies and intent head; `generate`; **correct-then-match** `detect` with the backstop and
+   forward check; `check` and `scan` for `Cargo.lock`, `package-lock.json`, `requirements.txt`;
+   tree-diff evidence; SARIF; pinned bundles.
+5. **L3 — more experts.** Misspelling, phonetic and numeral experts for the first few languages with
+   the `_multi` fallback; the visual (homoglyph) expert; the new `datasets/` files (tagged
+   homophones, ordinals, inflections).
+6. **L4 + L5 — more classes.** `Domain` (with the teacher's `--whole-host` mode), `Repository`,
+   `ContainerImage`, `CiAction`, the maintainer classes, more ecosystems; `evaluate` + `promote` with
+   the gold-set gate.
 7. **L6 — client/server.** The daemon, the `proto` API and the `Backend` split (daemon vs. bundle);
    MCP use tools first, then teach tools and feedback.
 8. **L1 + L5 — similarity.** Embeddings at scale, vector search, and the `analyze` queries.
@@ -27,7 +31,7 @@ no dates.
    collect → train → evaluate → promote pipeline (manual, then scheduled via `serve`); confirmed
    findings/lookups become training signal, and uncertainty/coverage schedules targeted collection.
 10. **L5 — online checks.** DNS/whois/HTTP/registry/profile lookups and `watch` on registry feeds.
-11. **Temporal track.** The sequence model and `predict`, first for package name-drift; the gated
+11. **Temporal track.** The editor's sequence mode and `predict`, first for package name-drift; the gated
     `Credential` application behind its capability/feature, outside the default build.
 12. **Performance + release.** Batching, threads, quantisation, release builds.
 
@@ -41,7 +45,7 @@ no dates.
 - **Credential corpora:** which public breach corpora are acceptable, and the exact de-identifying
   ingest that guarantees no plaintext is tied to an identity.
 - **Keyboard geometry:** export from the Go layouts, or add a `datasets/keyboards/` source.
-- **Phonetics:** an open pronunciation lexicon, or learn only from homophone pairs.
+- **Phonetics:** an open pronunciation dictionary, or learn only from homophone pairs.
 - **Language coverage:** which languages get their own models first; which weights embed vs. load
   (the binary-size budget).
 - **Weight storage:** SurrealDB blobs vs. files the model cards point to.

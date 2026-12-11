@@ -3,131 +3,169 @@
 ## Summary
 
 - **Family:** Visual.
-- **Mode:** Learned.
+- **Mode:** Open.
 - **Rust kind:** `visual.homoglyph`.
 - **Intent prior:** intentional.
-- **Classes:** all; Unicode lookalikes only where the class allows them (`Domain` via IDN, some `Username` platforms); ASCII lookalikes everywhere.
-- **Network:** `visual/<script>` glyph-image encoder, `_multi` fallback.
+- **Classes:** all; Unicode lookalikes only where the class allows them (`Domain` via IDN, some
+  `Username` platforms); ASCII lookalikes everywhere.
+- **Network:** visual expert `visual/<script>` (editor over a glyph-image encoder), both
+  directions, `_multi` fallback.
 
 One or more characters are replaced by characters that look the same: from another script, a
 digit, or a pair of letters that renders like one.
 
 ## What it captures
 
-`apple.com` → `аррӏе.com` (all Cyrillic: `а` U+0430, `р` U+0440, `ӏ` U+04CF, `е` U+0435;
-the A-label is `xn--80ak6aa92e.com`), `paypal` → `paypa1`, `microsoft` → `rnicrosoft` (`rn`
-as `m`), `google` → `g00gle`, `lodash` → `1odash`, `docker` → `clocker` (`cl` as `d`).
+`apple.com` → `аррӏе.com` (all Cyrillic; A-label `xn--80ak6aa92e.com`), `paypal` → `paypa1`,
+`microsoft` → `rnicrosoft` (`rn` as `m`), `docker` → `clocker` (`cl` as `d`). Nobody types a
+Cyrillic `а` by accident, so this is a deliberate construction. The eye compares shapes, not code
+points, and in address bars, terminals and lockfile diffs the shapes match.
 
-Nobody types a Cyrillic `а` by accident, so this kind is a deliberate construction. It fools
-people because the eye compares shapes, not code points, and in the fonts of address bars,
-terminals and lockfile diffs the shapes are identical or nearly so.
+The teacher (`pkg/typo.HomoglyphSwapping`, wrapped by `internal/plugins/variant/hr`) replaces one
+character at a time with each entry of `datasets/languages/<lang>/homoglyph.lst`, all equally
+likely. The table only knows the pairs someone wrote down.
 
-The teacher (`pkg/typo.HomoglyphSwapping`, wrapped by `internal/plugins/variant/hr`) replaces
-one character at a time with each entry of a per-language lookalike table
-(`datasets/languages/<lang>/homoglyph.lst`). Entries can be multi-character (`cl` for `d`,
-`lb` for `b`). Every entry is equally likely, and the table only knows the pairs someone wrote
-down.
+## Walkthrough
+
+**Go test case.** `internal/plugins/variant/hr/hr_test.go`:
+
+```go
+// a character replaced by one that looks like it.
+func TestGeneratesKnownVariants(t *testing.T) {
+	got := hr.Spec(varianttest.Langs()).Gen("look")
+	want := []string{"1ook", "l0ok", "lo0k"}
+```
+
+`varianttest.Langs()` is a fixed test language whose homoglyph table is only `o → 0` and
+`l → 1`. `varianttest.Missing` makes it a subset check. The file also requires: never return the
+input, no duplicates, empty input gives nothing.
+
+**Parse.**
+
+```
+look              paypal.com (Domain)
+NAME              HOST
+└─ CORE  look     └─ REGISTRABLE
+                     ├─ LABEL
+                     │  └─ CORE  paypal
+                     └─ SUFFIX  com
+```
+
+**Typo direction.** On `look` the three `want` strings are typo targets, and the expert also
+finds `I` for `l` from the images alone. On `paypal.com` (log-probs illustrative):
+
+```
+paypa1.com    l→1 (ASCII)                       −1.1
+раураӏ.com    whole-script Cyrillic, all six    −2.0
+pаypal.com    one Cyrillic а in a Latin label   −4.3   (browsers show it as punycode)
+```
+
+**Correction direction.** `l0ok` → `<visual.homoglyph> look`: each unit maps back to the glyph it
+imitates. On detect, `раураӏ.com` is decoded through the protected-domain trie:
+`<visual.homoglyph> paypal.com`, −0.05.
+
+**Detect** (illustrative):
+
+```
+candidate  раураӏ.com (xn--80aa0cbo65f.com)   target   paypal.com
+kind       visual.homoglyph
+tree diff  edit leaf CORE "paypal": 6 substitutions, Latin → Cyrillic, skeletons equal
+correct    −0.05    forward  −2.0        intent   0.93 (intentional prior)
+```
 
 ## The network
 
-The network learns confusability **from rendered images**, so it finds lookalikes no table
-lists and ranks them by how alike they really look.
+A **lexical expert** at `models/algo/visual/<script>`, keyed by the **target's** script
+(`visual/latin` covers lookalikes of Latin characters from any script); the kind token
+`visual.homoglyph` routes leaf edits to it. It learns confusability **from rendered images**.
 
-- **Glyph rendering (D).** Every unit in the inventory (code points of the scripts in play,
-  plus common multi-character units such as `rn`, `cl`, `vv`, `ll`) is rasterised under a
-  pinned font set `F` (sans, serif, monospace, and the families used by browser address bars
-  and terminals): `[G, F, 1, 32, 32]` grayscale, double width for two-character units. Fonts
-  are pinned by hash so renders are reproducible.
-- **Glyph encoder (NN).** A small CNN (or a ViT on 4×4 patches) maps each render to
-  `[G, F, d]`; pooling over fonts gives `[G, d]`, L2-normalised. It is trained
-  contrastively: positives are the teacher pairs, Unicode confusable data, and the same glyph
-  under different fonts and degradations (blur, small sizes, stroke weight); hard negatives are
-  pairs that look related but that readers tell apart (`m`/`n`, `e`/`c`). The glyph
-  embeddings are precomputed and indexed, so a lookup is a nearest-neighbour query.
-- **Substitution model (NN).** Over a span `[B, L]` chars → `[B, L, d]` (char + glyph
-  embedding + `Context` prefix), a position head `[B, L]` picks where to substitute (positions
-  with close lookalikes; usually one or two, or the whole span for a whole-script swap), and a
-  substitution head scores each allowed unit by glyph similarity: `[B, L, G']`, with `G'` the
-  inventory after the class mask.
-- **String check (NN).** Each sampled candidate and its target are rendered as whole strings
-  and compared, catching effects single glyphs miss (kerning that merges `r` and `n`).
+- **Glyph rendering (D).** Each inventory unit (code points in play, plus `rn`, `cl`, `vv`, `ll`)
+  is rasterised under a pinned font set `F`: `[G, F, 1, 32, 32]`. Fonts are pinned by hash.
+- **Glyph encoder (NN).** A small CNN maps renders to `[G, F, d]`, pooled to `[G, d]`. Trained
+  contrastively on teacher pairs, Unicode confusables and font degradations; hard negatives are
+  pairs readers tell apart (`m`/`n`, `e`/`c`). Embeddings are precomputed.
+- **Substitution editor (NN).** Encoder over `[B, L]` (char + glyph embedding + leaf role and
+  tree path); `Context`, direction and kind as prefix tokens. A position head `[B, L]` and a
+  substitution head `[B, L, G']` over the masked inventory.
+- **String check (NN).** Candidate and target rendered whole, catching kerning effects (`rn`).
 
-Weights live at `models/algo/visual/<script>`, keyed by the **target's** script:
-`visual/latin` covers lookalikes of Latin characters from any script. `(visual, script)`
-resolves to that network or to `visual/_multi`.
+**Typo direction.** `P(variant | name, visual.homoglyph, context)`: **generate lookalikes** per
+position, ranked by glyph similarity and by what squatters use.
 
-**Context.** `language / script` selects the network and the mixed-script policy.
-`ecosystem / registry` sets the inventory mask: npm, PyPI and container names are ASCII, so
-only ASCII lookalikes (`1`/`l`/`I`, `0`/`o`, `rn`/`m`, `vv`/`w`, `cl`/`d`) survive; for
-`Domain`, the TLD's IDN tables decide which scripts a label may use. **Mixed-script
-awareness:** browsers show mixed-script labels as punycode, so for `Domain` the model prefers
-whole-script substitutions (all Cyrillic) over a single Cyrillic letter in a Latin label.
+**Correction direction.** `P(kind, intended | observed, context)`: **de-confuse**, mapping each
+unit (or `rn`, `cl`) back to the glyph it imitates. The same glyph embeddings serve both.
+
+**Decoding.** Open, masked by class charset and script policy. npm, PyPI and container names are
+ASCII, so only ASCII lookalikes survive; for `Domain`, the TLD's IDN tables decide, and
+whole-script swaps are preferred because browsers show mixed-script labels as punycode.
+
+## Lexicon
+
+What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
+view ([scoped by class](../lexicon.md#scoped-by-class)):
+
+- **Gazetteer roles read:** All roles; `CORE` matters most. The script of each span.
+- **Slot:** Open; `visual/<script>` generates, masked by the class charset (ASCII for most registries, IDNA for `Domain`).
+- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
+  unregistered. A correction to a name that does not exist is discarded.
+- **Facts used:** Whether the registry or TLD allows the script (an IDN policy fact on the `SUFFIX`).
+- **Adds back:** Registered homoglyph domains, as `DOMAIN` entries with an abuse fact.
 
 ## Training data
 
-- **L0 teacher.** `rust/corpus/hr/<lang>/<class>.jsonl`, mapped from language to script by a
-  D table. It gives the known pairs as positives for the encoder and as targets for the
-  substitution model.
-- **Public confusable data.** Unicode TR39 confusables and the rendered images themselves;
-  the images are the main signal.
-- **Observed squats.** Known homoglyph squats from public phishing and squatting lists, and
-  known lookalike package names from registry takedowns, as positives for the intent head.
-- **Negatives.** Legitimate native-script names (a Cyrillic brand on a Cyrillic site), and
-  ASCII names whose digits are normal (`i18n`, `l10n`, `k8s`).
+- **L0 teacher.** `rust/corpus/hr/<lang>/<class>.jsonl`, language mapped to script by a D table.
+  Typo examples as-is, correction examples flipped, and encoder positives.
+- **Public confusables.** Unicode TR39, and the rendered images, which are the main signal.
+- **Observed squats.** Phishing and squatting lists, registry takedowns. Correction examples
+  natively; intent positives.
+- **Negatives.** Legitimate native-script names, and ASCII names with normal digits (`i18n`, `k8s`).
 
 ## In the DAG
 
-Generate: canonicalise (**D**) → split (**D**) → resolve script (**D**) → substitution model
-over glyph index (**NN**) → class / IDN / script mask (**D**) → string check (**NN**) →
-punycode encode for `Domain` (**D**) → merge, dedupe (**D**) → intent head annotate (**NN**) →
-emit (**D**). The char LM is not used to rank: a lookalike is meant to be unpronounceable as
-written.
+Generate: canonicalise (**D**) → split (**D**) → tokenize + tag (**NN**) → structure permute
+(**NN**) → resolve script (**D**) → visual expert, typo direction, on the selected leaves (**NN**)
+→ class / IDN / script mask (**D**) → string check (**NN**) → reassemble (**D**) → punycode for
+`Domain` (**D**) → merge, dedupe (**D**) → intent head (**NN**) → emit (**D**). The kind is
+**lexical**: it edits leaves of the
+[structure templates](../tokenizer.md#tag-permutations-generating-at-the-structure-level).
 
-Detect: canonicalise (**D**) → split (**D**) → script analysis and confusable skeleton (**D**)
-→ encode (**NN**) → ANN retrieval over raw and skeleton forms (**NN**) → edit-op tagger + kind
-head (**NN**) → glyph similarity per substituted pair (**NN**) → intent head (**NN**) → merge,
-score, apply-policy, emit (**D**).
+Detect: canonicalise, keep code points, compute skeleton (**D**) → split (**D**) → tokenize + tag
+(**NN**) → correction beam over the protected-name trie (**NN**) → backstop: ANN over raw and
+skeleton forms (**NN**) and skeleton equality (**D**) → forward check (**NN**) → tree diff and
+glyph similarity (**D** + **NN**) → intent head (**NN**) → score, apply-policy, emit (**D**).
 
-**Canonicalisation.** The kernel's audited canonicalisation runs before store and detect. It
-must keep code points (normalisation, IDNA mapping, case folding) and compute the confusable
-skeleton as a separate field. If it replaced characters by their skeleton, `аррӏе` would become
-`apple`, count as an exact match, and never be flagged. Skeleton equality with different code
-points is itself strong evidence for this kind.
+**Skeleton is a separate field.** Canonicalisation keeps code points and stores the confusable
+skeleton beside them. Replacing characters by their skeleton would turn `аррӏе` into `apple`, an
+exact match that is never flagged. Skeleton equality with different code points is evidence.
 
 ## Detection
 
-The tagger marks substitute positions; the kind head raises `visual.homoglyph` when the glyph
-encoder puts the pairs close. The finding carries the target; each substituted position with
-both **code points and names** (`a` → U+0430 CYRILLIC SMALL LETTER A); the **scripts** in the
-label and a **mixed-script** flag; glyph similarity per pair and the font in which they are
-most alike; whether the skeletons match; and the U-label and **A-label** for `Domain`. The
-intentional prior raises the intent score, which is why a homoglyph at edit distance 1 rates
-far above a fat-finger slip at the same distance.
+The correction beam de-confuses into the protected-name trie; the backstop adds ANN and skeleton
+hits. A correction to a name the [lexicon](../lexicon.md) does not know is discarded. The finding
+carries the target; each substituted position with **code points and names** (`a` → U+0430
+CYRILLIC SMALL LETTER A); the **scripts** and a **mixed-script** flag; glyph similarity and the
+font where the pair is most alike; skeleton match; the role of the changed leaf; both log-probs;
+and U-label and **A-label** for `Domain`. The intentional prior puts a homoglyph at distance 1
+far above a slip at the same distance.
 
 ## Evaluation
 
-- **Teacher-variant recovery:** teacher pairs in the top-k glyph neighbours.
-- **Confusable recall:** TR39 pairs recovered, on fonts held out from training.
-- **Human agreement:** rank correlation with a gold set of pairs rated by people for
-  likeness.
-- **Hit-rate@N and observed recall** on known squats.
-- **Precision on hard negatives:** native-script IDNs and ASCII names with normal digits.
+- **Typo hit-rate@N** on known squats of held-out targets; teacher pairs in the top-k neighbours.
+- **Confusable recall:** TR39 pairs recovered on held-out fonts.
+- **Correction top-1 / top-5** on known squats and TR39-built pairs.
+- **Beam vs backstop recall:** found by the trie beam versus only by ANN or skeleton equality.
+- **Precision on hard negatives:** native-script IDNs, ASCII names with normal digits.
 
 ## Limits and open questions
 
-- [detection.md](../detection.md) describes canonicalisation as "Unicode/homoglyph
-  normalisation". That must not mean skeleton substitution of the indexed form; the two docs
-  need to agree.
-- Browser IDN display policies change; the mixed-script preference depends on current data.
-- Should new pairs found by the network extend the canonicaliser's skeleton table? That table
-  is audited, so changes go through review, never automatically.
-- `o`→`0` is also an adjacent-key slip ([acs](acs.md)); the intent head decides.
+- [detection.md](../detection.md) must not read "homoglyph normalisation" as skeleton
+  substitution of the indexed form.
+- `o`→`0` is also a keyboard slip ([acs](acs.md)); correction emits both kinds, intent decides.
 
 ## See also
 
-- [README.md](README.md) — the families, modes and the kind head.
-- [acs.md](acs.md) — overlap with keyboard slips.
-- [../networks.md](../networks.md) — instancing per script and the intent head.
-- [../kernel.md](../kernel.md) — DAG operators and canonicalisation.
-- [../data.md](../data.md) — the `homoglyph` relation and teacher corpus.
-- [../detection.md](../detection.md) — shared canonicalisation and evidence.
+- [README.md](README.md) — directions, decoding modes, families.
+- [../networks.md](../networks.md) — lexical experts and the intent head.
+- [../tokenizer.md](../tokenizer.md) — name tree, roles, structure permutation.
+- [../lexicon.md](../lexicon.md) — protected names and existence checks.
+- [../detection.md](../detection.md) — correct-then-match, canonicalisation, evidence.

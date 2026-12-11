@@ -5,17 +5,39 @@ no code. The Go implementation is not an architectural reference; it is only the
 generates training data.
 
 ## What we are building
-A **generic engine for confusable names** that learns, generates, predicts and detects variants of
-any named string. It works in three directions:
-- **Forward** — generate the likely typos of a protected name (to find or pre-register them).
-- **Inverse** — decide whether a given name is a likely typo of a protected one, and which. This is
-  **detection**.
-- **Temporal** — given a name's history, predict how it drifts next.
+A **generic engine for confusable names** that learns, generates, corrects, predicts and detects
+variants of any named string. Its networks **generate** in two directions:
+- **Typo** — sample the likely variants of a name (permutations of typos), to find or pre-register
+  them.
+- **Correction** — sample what an observed name was meant to be, and which kind of edit made it.
+  Corrected against the protected names, this is **detection**.
+- **Temporal** — the same editor, given a name's history of edits, predicts the next ones.
 
 **Supply-chain attack detection** is the flagship *scenario*; domain/brand protection, username
 monitoring and defensive credential hygiene are other scenarios on the same engine. A scenario is a
 declarative bundle (classes, data sources, context features, task, policy, gold set) — adding one is
 config, not an engine change.
+
+## The core idea
+Every task is one pipeline over two types:
+
+```
+PARSE  name → canonicalise → split → tokenize · tag · parse  →  NameTree (roles, structure)
+EDIT   editor (typo | correct) · structure edits, then leaf edits (lexical experts) · open | trie
+JUDGE  reassemble → identity filter → score · intent → tree diff → policy → finding
+```
+
+- **Name tree.** A name is tokenized, tagged with part-of-string roles (`CORE`, `AFFIX_ECO`,
+  `KEYWORD`, `SUFFIX`, …) and parsed into a tree, as in NLP ([tokenizer](tokenizer.md)).
+- **Edits at two levels.** The structure level permutes the tags (swap, same-role substitute,
+  insert, delete, re-attach). The leaf level edits characters inside a token. Each of the 32 teacher
+  algorithms is one kind of edit ([algorithms](algorithms/README.md)).
+- **Two architectures.** Per class, an **encoder** trunk (heads: parse, confusability, alignment,
+  intent) and an **editor** (encoder–decoder; both directions; open or trie-constrained decoding).
+  Small **lexical experts** (keyboard, misspelling, phonetic, numeral, visual) handle leaf edits
+  ([networks](networks.md)).
+- **Detection is correct-then-match.** Correct to the trie of protected names, backstop with ANN
+  retrieval and exact keys, check forward, then judge intent ([detection](detection.md)).
 
 ## How it is built
 - **Microkernel.** A small kernel owns only mechanism — a module registry, a planner + scheduler, a
@@ -35,8 +57,10 @@ config, not an engine change.
 | [architecture](architecture.md) | the layer model and the workspace crate layout |
 | [kernel](kernel.md) | the microkernel and the hybrid ANN+DAG execution model |
 | [dataflow](dataflow.md) | how a request flows through the engine end to end |
-| [networks](networks.md) | the neural model types and how they work |
-| [algorithms](algorithms/README.md) | one page per teacher algorithm: how each becomes a learned edit kind |
+| [networks](networks.md) | the two architectures (encoder, editor), lexical experts, context |
+| [tokenizer](tokenizer.md) | tokenizer, part-of-string tagger, name tree and tag permutations |
+| [lexicon](lexicon.md) | the tag database: known subdomains, suffixes, domains, package names, affixes, keywords |
+| [algorithms](algorithms/README.md) | one page per teacher algorithm, walked through from its Go test case |
 | [data](data.md) | the teacher, mined human typos, and the SurrealDB store |
 | [orchestration](orchestration.md) | collectors, the job queue, and the closed learning loop |
 | [detection](detection.md) | supply-chain detection, intent, context, SARIF, bundles |
@@ -49,11 +73,12 @@ config, not an engine change.
 
 ## First milestones (see [roadmap](roadmap.md) for all)
 1. **L0 + L1** — the Go `datasets corpus` exporter and the SurrealDB schema.
-2. **L0b + L2** — mine one or two public corpora; prove the training pipeline on one class.
-3. **Kernel + L2 + L3** — the planner/scheduler + hybrid DAG executor; the confusability encoder;
-   the keyboard model.
-4. **L4 + L5 (first usable release)** — the `Package` class, inverse `detect`, `scan` for the main
-   lockfiles, SARIF, pinned bundles.
+2. **L0b + L2** — mine one or two public corpora; the trunk and its parse heads (name tree) on one
+   class.
+3. **Kernel + L2 + L3** — the planner/scheduler + hybrid DAG executor; `NameTree`/`Edit`; the editor
+   in both directions with trie decoding; the keyboard expert.
+4. **L4 + L5 (first usable release)** — the `Package` class; correct-then-match `detect`; `scan` for
+   the main lockfiles; tree-diff evidence; SARIF; pinned bundles.
 
 ## Tooling (2026-12)
 `burn` 0.22.x (CPU via burn-flex, GPU via CubeCL) · SurrealDB 3.x (`kv-surrealkv`; "4+" not yet

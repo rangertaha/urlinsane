@@ -1,45 +1,69 @@
 # How data flows through the engine
 
-This is the end-to-end path a request takes — the same substrate serves `generate`, `detect`,
-`predict` and training; they differ only in which operators the planner wires together. The example
-below is a `detect` request (the inverse direction: *is this name a likely typo of a protected
-one?*).
+Every request takes the same path: **parse → edit → judge**. `generate`, `detect`, `correct`,
+`predict` and training differ only in the edit direction, the decoding constraints, and what the
+judge stage does with the result (see [architecture.md](architecture.md#one-pipeline-for-every-task)).
+The example below is a `detect` request: *is `python-dateuti1-cli` a likely variant of a protected
+name?*
 
 ![End-to-end data flow through the engine](diagrams/dataflow.svg)
 
 ## The path, step by step
 
-1. **Request in.** A `urlinsane` client or an MCP agent submits a name (or a manifest full of them).
-2. **Backend / proto.** The request crosses the `Backend` boundary — to the `urlinsaned` daemon, or
-   to an in-process pinned **bundle** (CI/offline). Same code path either way.
-3. **Kernel.** The planner compiles the request into a **DAG** of typed operators; the scheduler
-   runs them in topological order with parallel fan-out, dispatching each node to its module **by
-   capability** over the bus. Operators never mutate shared state — each consumes inputs and emits
-   typed records.
-4. **The operators** (neural = ANN inference, data = deterministic):
-   - `canonicalise + split` *(data)* — Unicode/homoglyph normalisation, punycode, registry rules,
-     then structure the name into parts.
-   - `encode` *(neural)* — the confusability encoder turns the canonical name into an embedding.
-   - `ANN retrieval` *(neural/index)* — nearest protected targets from the vector index, narrowed by
-     an edit/n-gram prefilter, scoped per registry.
-   - `score` *(neural)* — `P(dependency | target, context)` for each candidate.
-   - `intent head` *(neural)* — accidental-looking slip vs. intentionally-crafted construction.
-   - `merge + metadata` *(data)* — combine score × intent with signals (download gap, install
-     scripts, maintainer change, …).
-   - `apply-policy` *(data)* — per-scenario thresholds, severities, allowlists.
-   - `emit` *(data)* — a finding with structured evidence → SARIF / JSON / exit code.
-5. **The store, throughout.** L1 (SurrealDB) **feeds** the plan — `Context`, the protected-target set
-   and candidate retrieval — and **receives** the finding. A `signal` record links the finding back
-   to the decision that produced it, which is what closes the learning loop (see
-   [orchestration](orchestration.md)).
+1. **Request in.** A `urlinsane` client or an MCP agent submits a name, or a manifest full of them.
+2. **Backend / proto.** The request crosses the `Backend` boundary, either to the `urlinsaned`
+   daemon or to an in-process pinned **bundle** (CI and offline). The code path is the same.
+3. **Kernel.** The planner compiles the request into a **DAG** of typed operators. The scheduler runs
+   it in topological order with parallel fan-out, dispatching each node to its module **by
+   capability** over the bus. Operators never mutate shared state.
+4. **Parse.**
+   - `canonicalise` *(data)*: Unicode normalisation, punycode, registry rules. The original
+     characters are kept, and the confusable skeleton goes in a separate field.
+   - `split` *(data)*: the syntax rules define exactly: registry `pypi:`, scope, labels, public
+     suffix.
+   - `tokenize · tag · parse` *(neural)*: the class trunk's parse heads give the **name tree**:
+     `AFFIX_ECO(python)` · `CORE(date util)` [`dateuti1`] · `AFFIX_ROLE(cli)`.
+5. **Edit (correction direction).** Two branches run in parallel:
+   - `correct` *(neural)*: the class editor, in the correction direction, beam-searches structure
+     edits, then leaf edits through the lexical experts. The intended name is constrained to a
+     **trie of the protected names** for the registry. Output:
+     `python-dateutil`, kind `namespace.affix` + `visual.homoglyph`, log-prob −0.4.
+   - `backstop` *(neural + data)*: ANN retrieval over the confusability embedding, plus the exact
+     structural keys (affix strip, separator skeleton, token bag, numerals to digits). It adds any
+     target the beam missed.
+6. **Judge.**
+   - `merge targets` *(data)*: union and dedupe the candidate targets.
+   - `forward check` *(neural)*: the editor in the typo direction scores
+     `P(python-dateuti1-cli | python-dateutil, kind, context)`. When the two directions agree, the
+     evidence is strong.
+   - `intent` *(neural)*: an inserted `AFFIX_ROLE` plus a homoglyph in `CORE` leans intentional.
+   - `tree diff` *(data)*: the smallest edit script between the two trees, kept as evidence.
+   - `metadata + policy` *(data)*: download gap, package age, install scripts, maintainer change,
+     then per-scenario thresholds, severities and allowlists.
+   - `emit` *(data)*: a finding with structured evidence → SARIF, JSON or an exit code.
+7. **The store, throughout.** L1 (SurrealDB) **feeds** the plan with `Context`, the protected set,
+   the tries and the embeddings, and **receives** the finding, the name trees and a `signal` record.
+   The signal links the finding to the decision that produced it, which closes the learning loop
+   (see [orchestration](orchestration.md)).
+
+## The same path for other tasks
+
+- **`generate`:** parse → editor in the **typo** direction (structure templates, then leaf edits,
+  open or trie-constrained per kind) → reassemble → identity filter → char-LM rank → top N.
+- **`correct`:** parse → editor in the correction direction, **open** (no protected trie) → rank.
+- **`predict`:** parse → editor with the name's **history of edit scripts** as source → next edits
+  → reassemble → rank.
+- **`train`:** the teacher and observed pairs are parsed into tree pairs and fed to both directions
+  with teacher forcing.
 
 ## Why it looks like this
-- One **DAG substrate** for every task keeps the engine small and the execution uniform
-  (see [kernel](kernel.md), diagram `execution.svg`).
-- **Neural and data operators interleave** — the hybrid ANN+DAG model — so a learned step
-  (retrieval, scoring) and a deterministic step (canonicalise, policy) sit in one plan.
-- The store is a **participant in the dataflow**, not just a sink: context and candidates flow *in*,
-  findings and signals flow *out*.
+
+- **One pipeline, two types.** Every task is parse → edit → judge over `NameTree` and `Edit`, so
+  the engine stays small and every result explains itself as an edit script.
+- **Neural and data operators interleave** in one plan, which is the hybrid ANN+DAG model. Learned
+  steps (parse, edit, score) and deterministic steps (split, tries, policy) sit side by side.
+- **The store participates in the dataflow.** Context, tries and candidates flow in; findings,
+  trees and signals flow out.
 
 **See also:** [kernel](kernel.md) · [detection](detection.md) · [networks](networks.md) ·
-[data](data.md) · [orchestration](orchestration.md)
+[tokenizer](tokenizer.md) · [data](data.md) · [orchestration](orchestration.md)

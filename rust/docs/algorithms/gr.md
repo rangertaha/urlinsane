@@ -3,111 +3,205 @@
 ## Summary
 
 - **Family:** Orthography & sound.
-- **Mode:** Learned.
-- **Rust kind:** `phonetic.grapheme_replace`.
-- **Intent prior:** accidental.
+- **Mode:** Open.
+- **Rust kinds:** two.
+  - `phonetic.grapheme_replace`: a grapheme replaced by another that keeps the sound. Intent prior
+    accidental.
+  - `edit.letter_replace`: any letter of the language's alphabet at any position. Intent prior
+    mixed.
 - **Classes:** all word-bearing classes: `Domain`, `Package`, `Repository`, `ContainerImage`,
   `Username`, `Email`, `Entity`.
 
 ## What it captures
 
-One grapheme (a letter or a letter group that writes one sound) replaced by another that writes the
-same or a nearby sound: `phone` → `fone`, `photo` → `foto`, `quick` → `kwik`, `back` → `bak`,
-`city` → `sity`, `xpress` → `ekspress`, `light` → `lite`, `night` → `nite`, `Schuh` → `Shuh` (de),
-`qualité` → `kalité` (fr). The result reads aloud as the target, so a user who hears or half-reads
-the name accepts it, and a brand that already uses a respelling (`Lyft`, `Flickr`) makes the
+**Sound-preserving replacement** (`phonetic.grapheme_replace`): a grapheme (a letter or letter group
+that writes one sound) replaced by another that writes the same or a nearby sound: `phone` → `fone`,
+`photo` → `foto`, `quick` → `kwik`, `back` → `bak`, `city` → `sity`, `light` → `lite`, `Schuh` →
+`Shuh` (de), `qualité` → `kalité` (fr). The variant reads aloud as the target, so a user who hears
+or half-reads the name accepts it, and brands that already respell (`Lyft`, `Flickr`) make the
 pattern look normal.
 
-**What the teacher does is broader and cruder.** `internal/plugins/variant/gr` takes
-`datasets/languages/<lang>/grapheme.lst`, which is the language's alphabet one letter per line (en
-`a`–`z`, ru `а`–`я`, ja 92 kana), and replaces every position with every letter: `abc` → `bbc`,
-`cbc`, `aac`, ... That is arbitrary single-letter substitution, most of which sounds nothing like the
-target and is already covered by [acs](acs.md) and the character-edit kinds. In Rust the kind is
-narrowed to its useful meaning, sound-preserving grapheme substitution, and the teacher becomes a
-candidate pool rather than ground truth.
+**Any-letter replacement** (`edit.letter_replace`): the rest of what the Go teacher emits.
+`internal/plugins/variant/gr` takes `datasets/languages/<lang>/grapheme.lst`, which is the
+language's alphabet one letter per line (en `a`–`z`, ru `а`–`я`, ja 92 kana), and replaces every
+position with every letter: `abc` → `bbc`, `cbc`, `aac`, ... Most of these change the sound. They
+overlap [acs](acs.md) where the letter is an adjacent key, but a non-adjacent substitution (`google`
+→ `goorle`) is still a registrable name, and some attackers pick letters by look or by brand rather
+than by keyboard. Keeping it as its own low-weight kind preserves the Go tool's breadth.
+
+The teacher's pairs are split between the two kinds by a **phonetic round-trip check**: G2P on
+target and variant; phoneme distance ≤ 1 is `phonetic.grapheme_replace`, the rest is
+`edit.letter_replace`.
+
+## Walkthrough
+
+**Go test case.** From `internal/plugins/variant/gr/gr_test.go`:
+
+```go
+// each character replaced by another grapheme.
+func TestGeneratesKnownVariants(t *testing.T) {
+	got := gr.Spec(varianttest.Langs()).Gen("abc")
+	want := []string{"bbc", "cbc", "aac"}
+	...
+```
+
+`varianttest.Langs()` is one fixture language, `xx`, whose "graphemes" are `a b c`, so Go replaces
+each position with each of them. The check is a subset (`varianttest.Missing`). The other tests
+state rules Rust keeps: never return the input, no duplicates, empty input gives nothing.
+
+**Parse.** The test input, and a realistic `Domain`:
+
+```
+abc                      phoneshop.com
+NAME                     HOST (Domain)
+└─ CORE_PHRASE           ├─ REGISTRABLE
+   └─ CORE  abc          │  └─ LABEL
+                         │     └─ CORE
+                         │        ├─ WORD  phone
+                         │        └─ WORD  shop   ─compound(none)→ phone
+                         └─ SUFFIX
+                            └─ TLD  com
+```
+
+**Typo direction, both kinds.** The round-trip check splits the teacher's pairs. `abc` is not a
+word, so `bbc`, `cbc` and `aac` change its sound and become `edit.letter_replace` targets; none is a
+`phonetic.grapheme_replace` target. For the realistic name (illustrative):
+
+```
+<typo> <phonetic.grapheme_replace> phone  →  fone  −0.7 · phon  −2.2 · foan  −2.9  (/foʊn/ kept)
+<typo> <edit.letter_replace> phone        →  phane −4.1 · phine −4.3 · prone −4.6  (low weight)
+```
+
+The teacher enumerates all 26 × 5 replacements uniformly; the phonetic expert keeps only those that
+sound the same and ranks them, and the letter kind covers the rest at low weight.
+
+**Correction direction.** `<correct> bbc` → `<edit.letter_replace> abc`, undoing a Go `want`. On
+detect, `foneshop.com` decodes (G2P → `/foʊnʃɑp/` → P2G through the protected-name trie) to
+`<phonetic.grapheme_replace> phoneshop.com`; `phaneshop.com` decodes through the editor to
+`<edit.letter_replace> phoneshop.com`.
+
+**Detect** (illustrative):
+
+```
+candidate  foneshop.com
+target     phoneshop.com
+kind       phonetic.grapheme_replace
+tree diff  edit leaf WORD "phone": replace "ph" → "f" at 0  (IPA /foʊn/ = /foʊn/)
+log-prob   correct −0.4 · forward −0.7
+intent     0.3 (accidental prior)
+```
 
 ## The network
 
-**Lives in `phonetic/<lang>`**, not `misspelling/<lang>`. What makes `fone` a good variant of
-`phone` is that both decode to `/foʊn/`. That is a grapheme ↔ phoneme fact, and the phonetic model
-already learns the language's grapheme–phoneme alignment from a pronunciation lexicon. Placing it in
-the misspelling model would need observed misspellings of every respelling, which do not exist.
-Contrast [vs](vs.md), which is a spelling choice among sounds the writer already hears right.
+**`phonetic.grapheme_replace` lives in `phonetic/<lang>`.** What makes `fone` a good variant of
+`phone` is that both decode to `/foʊn/`: a grapheme ↔ phoneme fact the phonetic model learns from a
+pronunciation dictionary. The class editor routes `<phonetic.grapheme_replace>` leaf edits to the
+`phonetic/<lang>` lexical expert, the G2P / P2G pair of small editors described in [hs](hs.md),
+sharing an IPA vocabulary (V_ipa ≈ 160).
 
-`phonetic/<lang>` is the pair described in [hs](hs.md): a **G2P encoder** (graphemes → IPA phonemes)
-and a **P2G decoder** (phonemes → graphemes), both char seq2seq instances.
-
-- **G2P:** span chars `[B, L]` (L ≤ 64) + `Context` `[B, d_ctx]` → phoneme logits `[B, P, V_ipa]`
-  (P ≤ 64, V_ipa ≈ 160 shared IPA symbols), plus a monotonic grapheme–phoneme alignment `[B, L, P]`.
-- **P2G with constraint:** for `gr`, the decoder is run with the kind token
-  `<phonetic.grapheme_replace>` and **teacher-forced on every grapheme chunk except one**: it rewrites
-  one aligned chunk (`ph` ↔ `/f/`) and keeps the rest. Output: N rewrites with log-probs `[B, N]`,
-  default N = 16.
-- **Context fields that matter:** `language` (which orthography's grapheme–phoneme rules apply),
-  `script` (no Latin respellings inside a Cyrillic name unless the class allows mixed script).
+- **Typo direction** (`<typo>`, `<phonetic.grapheme_replace>`): G2P maps the span `[B, L]` to
+  phonemes `[B, P]` with a monotonic alignment `[B, L, P]`; P2G then **samples alternate
+  spellings**, teacher-forced on every aligned chunk except one, which it rewrites (`ph` ↔ `/f/` →
+  `f`). Output: N rewrites with log-probs `[B, N]`, default N = 16.
+- **Correction direction** (`<correct>`): G2P decodes the observed spelling to phonemes, and P2G
+  decodes those back to the likely intended spelling, emitting the kind token first: `kwik` →
+  `/kwɪk/` → `<phonetic.grapheme_replace> quick`. On detect the P2G beam is constrained to the
+  protected-name trie.
+- **Context fields that matter:** `language` (whose grapheme–phoneme rules apply), `script` (no
+  Latin respelling inside a Cyrillic name unless the class allows mixed script).
 
 `(phonetic, lang)` resolves to `models/algo/phonetic/<lang>` or `models/algo/phonetic/_multi`.
 
+**`edit.letter_replace` is a leaf edit of the class editor**, routed to the `misspelling/<lang>`
+expert, which covers arbitrary letters (see [networks.md](../networks.md#lexical-experts-l3) and
+[co](co.md) for the character-edit family). It runs with `<edit.letter_replace>` in both directions.
+In the typo direction the decoder copies the span and replaces one position with a letter from the
+language's alphabet (the `grapheme` relation as a charset mask). In the correction direction it
+emits the kind token, then the intended name. It is trained at low weight so it does not crowd out
+the human-shaped kinds.
+
+## Lexicon
+
+What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
+view ([scoped by class](../lexicon.md#scoped-by-class)):
+
+- **Gazetteer roles read:** `WORD` per language and the alphabet; `CORE`.
+- **Slot:** Open; `phonetic/<lang>` for the sound-preserving kind, the alphabet mask for `edit.letter_replace`.
+- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
+  unregistered. A correction to a name that does not exist is discarded.
+- **Facts used:** Word frequency per language.
+- **Adds back:** Confirmed squats as existence entries.
+
 ## Training data
 
-- **Pronunciation lexicon:** per-language `(word, IPA)` from WikiPron (CC BY-SA, Wiktionary), the
-  same source the cross-language homophone list was derived from. Trains G2P and P2G. Shared with
-  [hs](hs.md) and [xhs](xhs.md).
-- **L0 teacher:** `rust/corpus/gr/<lang>/<class>.jsonl`, all single-letter replacements. Filtered:
-  a teacher pair is kept as a positive only when G2P gives candidate and target phoneme sequences
-  within phoneme edit distance 1; the rest are relabelled as negatives for this kind (they belong to
-  the character-edit kinds). This turns a uniform pool into a labelled one.
-- **L0b observed:** mined pairs whose alignment is a multi-letter-for-letter substitution with
-  matching sound (`nite` / `night`), and brand respellings collected from registries.
-- **Weighting:** lexicon 1.0, filtered teacher 0.3, observed 1.0.
+- **Pronunciation lexicon:** WikiPron `(word, IPA)` per language. Trains G2P and P2G; shared with
+  [gi](gi.md), [hs](hs.md), [xhs](xhs.md).
+- **L0 teacher:** `rust/corpus/gr/<lang>/<class>.jsonl`, split by the round-trip check. The
+  sound-preserving share trains `phonetic.grapheme_replace` at weight 0.3; the rest trains
+  `edit.letter_replace` at weight 0.1. Each pair serves both directions (flipped for correction).
+- **L0b observed:** mined `typo → fix` pairs whose alignment is a sound-keeping chunk substitution
+  (`nite` → `night`), and brand respellings from registries. Correction data natively. Weight 1.0.
+  Observed single-letter substitutions that change sound and are not keyboard-adjacent go to
+  `edit.letter_replace`.
+- **Negatives:** real words in the correction direction map to themselves, so `sent` is not
+  "corrected" to `cent`.
 
 ## In the DAG
 
-Generate path: **D** canonicalise → **D** split → **D** resolve `(phonetic, lang)` → **NN** G2P →
-**NN** P2G constrained decode, `<phonetic.grapheme_replace>` → **NN** G2P round-trip on each rewrite
-→ **D** keep rewrites whose phonemes match the source within distance 1 → **D** splice → **NN**
-class char LM rank → **D** merge → **D** dedupe → emit.
+Generate path: **D** canonicalise → **D** split → **NN** tokenize and tag
+([tokenizer](../tokenizer.md)) → **NN** structure permute (selects leaves) → **D** resolve
+`(phonetic, lang)` → on each selected leaf: **NN** G2P → **NN** P2G sample, `<typo>`
+`<phonetic.grapheme_replace>` → **NN** G2P round trip, **D** keep phoneme distance ≤ 1; in parallel,
+**NN** class editor → `misspelling/<lang>`, `<typo>` `<edit.letter_replace>` (when the request asks
+for that kind or its weight allows) → **D** reassemble → **D** merge → **D** dedupe → **D**
+existence check ([lexicon](../lexicon.md): registered or unregistered) → emit.
 
-Detect path: **D** canonicalise → **NN** confusability encoder → **NN** ANN retrieval → **NN**
-edit-op tagger → **NN** kind head → **NN** G2P on candidate and target → **D** phoneme alignment
-and distance → **NN** intent head → **D** score / merge → **D** apply-policy → **D** emit.
+Detect path: **D** canonicalise → **D** split → **NN** tokenize and tag → **NN** G2P on the observed
+name → **NN** P2G, `<correct>`, beam over the protected-name trie → **NN** class editor,
+`<correct>`, same trie (catches `edit.letter_replace`) → **D** backstop (ANN retrieval) → **NN**
+forward check in the typo direction → **NN** intent head → **D** score / merge → **D** apply-policy
+→ **D** emit.
 
 ## Detection
 
-The tagger reports one contiguous substitution, possibly of unequal length (`ph` → `f`), and G2P
-maps both strings to the same or near-same phonemes. That pair of facts is what the kind head learns
-as `phonetic.grapheme_replace`, and it distinguishes `fone` (sound kept) from `pone` (a letter
-substitution that changes sound, which falls to the character-edit kinds). Evidence: target, the
-grapheme pair and position (`ph → f` at 0), both IPA strings, phoneme distance, kind probability,
-language, resolved model id.
+The phonetic correction beam turns `fone-shop` into `(phone-shop, phonetic.grapheme_replace,
+log-prob)`; the class editor turns `goorle` into `(google, edit.letter_replace, log-prob)`. When
+both fire on one pair the kind with the higher correction log-prob wins and the other is kept as an
+alternative. The backstop is ANN retrieval; there is no exact key for this kind. The forward check
+confirms the pair from the target side.
+
+Evidence: target, the grapheme pair and position (`ph → f` at 0), both IPA strings and phoneme
+distance (phonetic kind), correction and forward log-probs, language, resolved model id.
 
 ## Evaluation
 
-- **Hit-rate@N** (N = 5, 16) on held-out respellings and observed sound-preserving pairs.
-- **Teacher-variant recovery** on the *filtered* teacher set only; recovery on the raw set is
-  expected to be low and is not a goal.
-- **Observed-pair recall** on detect with kind `phonetic.grapheme_replace`.
-- **Precision on hard negatives:** legit respelled brands and their dictionary words (`lyft` /
-  `lift`, `flickr` / `flicker`) in the registry where both are legitimately in use, and real words
-  that differ by a sound-preserving swap (`sent` / `cent`).
-- Gold-set cases: `fone`, `foto`, `kwik`, `nite`, `ekspress`.
+- **Typo hit-rate@N** (N = 5, 16) on held-out respellings and observed sound-keeping pairs, per
+  kind.
+- **Teacher-variant recovery:** `phonetic.grapheme_replace` on the sound-preserving split;
+  `edit.letter_replace` on the rest, where the target is coverage at large N, not ranking.
+- **Correction top-1 / top-5** on observed pairs and on known respelling squats against the
+  protected trie, with the right kind token.
+- **Beam vs backstop recall.**
+- **Precision on hard negatives:** respelled brands and their dictionary words both legitimately in
+  use (`lyft` / `lift`, `flickr` / `flicker`), and real words one sound-keeping swap apart (`sent` /
+  `cent`).
+- Gold-set cases: `fone`, `foto`, `kwik`, `nite`; `goorle` as `edit.letter_replace`.
 
 ## Limits and open questions
 
-- Narrowing the kind changes what `gr` means relative to the Go tool. Generation of arbitrary letter
-  substitution stays available through the character-edit kinds; is that enough for users who
-  select `gr` expecting the old breadth?
-- The `grapheme.lst` files are alphabets, not grapheme inventories. A per-language list of real
-  multi-letter graphemes (`ph`, `ch`, `sch`, `ck`, `qu`) would help the constraint; derive it from
-  WikiPron alignments or curate it?
-- G2P on names (not dictionary words) is unreliable, especially brand coinages. How much does a
-  wrong G2P hurt the round-trip filter?
-- The boundary with [hs](hs.md) is fuzzy: a whole-word respelling is a homophone. Rule: one aligned
-  chunk is `gr`, a whole listed word is `hs`.
+- `grapheme.lst` files are alphabets, not grapheme inventories. A per-language list of real
+  multi-letter graphemes (`ph`, `ch`, `sch`, `ck`, `qu`) would sharpen the P2G chunks; derive it
+  from WikiPron alignments.
+- G2P on coined names is unreliable, and a wrong G2P mislabels teacher pairs in the split. How much
+  does it hurt?
+- The weight of `edit.letter_replace` against [acs](acs.md) and the other edit kinds needs tuning on
+  observed data.
+- The boundary with [hs](hs.md): one aligned chunk is `gr`, a whole word with its own lexicon entry
+  is `hs`.
 
 ## See also
 
-- [README.md](README.md): the index, modes and kind head.
+- [README.md](README.md): the index, directions, modes and the gr / gi split decision.
 - [hs](hs.md): the `phonetic/<lang>` G2P / P2G pair in full.
 - [gi](gi.md): the insertion counterpart.
 - [vs](vs.md): the orthographic counterpart in `misspelling/<lang>`.

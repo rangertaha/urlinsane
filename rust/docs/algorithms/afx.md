@@ -3,132 +3,212 @@
 ## Summary
 
 - **Family:** Namespace & affix.
-- **Mode:** Hybrid.
+- **Mode:** Constrained.
 - **Rust kind:** `namespace.affix`.
 - **Intent prior:** intentional.
-- **Classes:** `Package`, `Repository`. The affix attaches to the **core name**, never to the
-  registry-qualified key: `npm:lodash` has core `lodash`, and `py-npm:lodash` is not a name any
-  registry holds. The split operator strips the qualifier before enumeration and puts it back after.
+- **Classes:** every class, each with its own learned affix vocabulary. The affix attaches to the
+  class's **core**, never to a qualified key: `npm:lodash` has core `lodash` (`py-npm:lodash` is not
+  a name any registry holds), and `paypal.com` has core `paypal`, suffix kept.
+- **Networks:** the class trunk's parse heads build the name tree; the class **editor** inserts an
+  `AFFIX_*` role at the structure level and fills it at the leaf level through the trie
+  `models/class/<class>/vocab/namespace.affix`. Both directions. The vocabulary is learned offline by
+  the editor in language-model mode (`affix_lm`).
 
 ## What it captures
 
-A protected name bracketed by an ecosystem or role token: `lodash` → `lodash-js`, `node-lodash`,
-`lodash-utils`; `requests` → `py-requests`, `requests-py`, `python-requests`; `colors` →
-`colors-cli`; `axios` → `axios-sdk`, `axios-core`; `python-dateutil` → `python3-dateutil`.
+A protected name bracketed by a short ecosystem or role token. What counts as an affix depends on
+the class:
 
-It fools people because real ecosystems name ports, bindings and companions exactly this way
-(`node-fetch`, `lodash-es`, `requests-oauthlib`, `@types/*`). A bracketed name reads as an official
-companion of the target rather than as a different package, and nothing in the core is misspelled.
+- `Package`: `lodash` → `lodash-js`, `node-lodash`, `lodash-utils`; `requests` → `py-requests`,
+  `python-requests`; `python-dateutil` → `python3-dateutil`; `axios` → `axios-sdk`.
+- `Domain`: `paypal.com` → `paypal-secure.com`, `paypal-support.com`, `mypaypal.com`.
+- `Username`: `stripe` → `realstripe`, `stripe_official`, `thestripe`.
 
-The Go teacher (`internal/plugins/variant/afx`) uses one hard-coded list for every registry: 10
-prefixes (`py`, `py-`, `python-`, `node-`, `js-`, `go-`, `lib`, `lib-`, `the-`, `get-`) and 18
-suffixes (`2`, `3`, `js`, `-js`, `py`, `-py`, `-python`, `-cli`, `-dev`, `-core`, `-utils`, `-api`,
-`-sdk`, `-lib`, `.js`, `-ng`, `-master`, `-official`). That gives exactly 28 candidates per name,
-the same on npm as on crates.io.
+It fools people because real names are built exactly this way (`node-fetch`, `lodash-es`,
+`@types/*`, a brand's `-support` handle). A bracketed name reads as an official companion of the
+target, and nothing in the core is misspelled.
+
+The Go teacher (`internal/plugins/variant/afx`) binds to `Package`, `Repository` and `Username` and
+uses one hard-coded list for all of them: 10 prefixes (`py`, `py-`, `python-`, `node-`, `js-`,
+`go-`, `lib`, `lib-`, `the-`, `get-`) and 18 suffixes (`2`, `3`, `js`, `-js`, `py`, `-py`,
+`-python`, `-cli`, `-dev`, `-core`, `-utils`, `-api`, `-sdk`, `-lib`, `.js`, `-ng`, `-master`,
+`-official`): 28 candidates per name, the same on npm as on crates.io.
+
+## Walkthrough
+
+**Go test case.** From `internal/plugins/variant/afx/afx_test.go`:
+
+```go
+// prefix and suffix words glued to the name.
+func TestGeneratesKnownVariants(t *testing.T) {
+	got := afx.Spec().Gen("example")
+	want := []string{"libexample", "example2", "the-example"}
+```
+
+It is a subset check (`varianttest.Missing`): Go emits all 28, and these three must be among them.
+The other tests state rules Rust keeps: `TestNeverReturnsItsInput` (the registry-identity filter),
+`TestReturnsNoDuplicates` (dedupe), and `TestEmptyInputIsQuiet` (an empty core yields nothing).
+`afx.Spec()` takes no fixture; the list is built in.
+
+**Parse.** The test input and a realistic PyPI name:
+
+```
+example                         pypi:requests
+NAME                            NAME (Package)
+└─ CORE_PHRASE                  ├─ REGISTRY  pypi
+   └─ CORE  example             └─ CORE_PHRASE
+                                   └─ CORE  requests
+```
+
+**Typo direction.** The editor first inserts a role at the structure level (`AFFIX_ROLE` before
+`CORE` gives `lib|example`, `the-|example`; a `VERSION` leaf after `CORE` gives `example|2`, which
+the teacher labels an affix), then fills the slot through the trie. All three Go `want` outputs are
+teacher pairs, so they are training targets. For `requests` on PyPI (illustrative log-probs):
+
+```
+python-requests   −1.1   AFFIX_ECO before CORE
+requests-py       −1.6   AFFIX_ECO after CORE
+py-requests       −1.9
+requests3         −2.4   VERSION after CORE
+librequests       −6.8   (teacher: uniform; network: rare on PyPI)
+```
+
+The teacher gives all 28 equal weight. The editor ranks by registry and topic, and the trie means
+it can only emit entries in the PyPI vocabulary.
+
+**Correction direction.** `the-example` → `<namespace.affix> example`: the structure level deletes
+the `AFFIX_ROLE` leaf. For a squat, `python-requests` → `<namespace.affix> requests`, with the
+intended name decoded through the protected-name trie, so only a protected package can come out.
+
+**Detect** (illustrative):
+
+```
+candidate   pypi:python-requests
+target      pypi:requests         kind namespace.affix
+tree diff   insert leaf AFFIX_ECO "python-" attaches_to CORE "requests"
+log-probs   correct −0.2   forward −1.1
+intent      0.91 (intentional prior; new publisher, no maintainer overlap)
+```
 
 ## The network
 
-Two parts, one deterministic and two learned.
+**Parse.** The class trunk's parse heads (the tokenizer, see [../tokenizer.md](../tokenizer.md)) tag
+each token with a role and build the [name tree](../tokenizer.md#the-name-tree): `pythondateutil`
+→ `python` (`AFFIX_ECO`) · `date` · `util` (`CORE`). An affix is a leaf tagged `AFFIX_ECO` or
+`AFFIX_ROLE` that `attaches_to` the `CORE` node, so this kind is one tree edit.
 
-**Enumerator (D).** Brackets the core with every affix in the registry's vocabulary snapshot,
-applies the registry's separator rules (PyPI PEP 503 collapses `-`, `_`, `.`; npm keeps them
-distinct) and drops results that canonicalise to the input. The set is closed and small; a network
-that learned to emit `lodash-js` would only add misses and hallucinated affixes.
+**Structure level.** The class editor (`models/class/<class>/editor`) samples
+[structure permutations](../tokenizer.md#tag-permutations-generating-at-the-structure-level) that
+**insert an `AFFIX_ECO` or `AFFIX_ROLE` role** before or after `CORE`: `AFFIX_ECO(?) · CORE(lodash)`.
+It learns per class where affixes go (for packages, ecosystem markers first and role markers last).
+In the correction direction it deletes the affix leaf.
 
-**Affix LM (NN, offline).** A char LM instance over affix strings, conditioned on `Context`
-(ecosystem/registry) and a position token (`<prefix>` | `<suffix>`): `P(affix | registry,
-position)`. Input affix chars `[B, A]` (A ≤ 16) plus position `[B, 1]` and `Context` `[B, d_ctx]`;
-output a length-normalised log-prob `[B]`. It is what lets the vocabulary **grow from data per
-ecosystem** instead of staying a hard-coded list: it scores the affixes mined from registry names
-(see Training data) and keeps the productive ones, so crates.io gets `-rs`, `rust-`, `-sys`, npm gets
-`-ts`, `-esm` and `-plugin`, PyPI gets `py`, `-python`, `3`. The LM runs in the
-lifecycle pipeline, not per request: its output is a versioned vocabulary of the top V affixes per
-registry (V ≈ 200, plus the teacher's 28 as a seed), stored in L1 and frozen into the bundle so
-generation stays deterministic per bundle. Weights: `models/class/<class>/affix_lm`.
+**Leaf level, typo direction.** `P(variant | name, namespace.affix, context)`. The editor fills the
+open slot through the vocabulary trie and copies the core, then the registry's separator rules apply
+(PyPI PEP 503 collapses `-`, `_`, `.`; npm keeps them). It cannot invent an affix; its probabilities
+decide which affixes a target is likely to get (a CLI tool takes `-cli`, a bank `-secure`). A leaf
+edit in `CORE` can ride on the same template, so `lodahs-js` is affix plus transposition, with the
+slip routed to the keyboard expert as usual.
 
-**Ranker (NN).** A two-layer MLP scoring head on the class confusability encoder. Inputs: target
-embedding `[B, d]` (d = 256, read from L1), candidate embeddings `[B, K, d]`, structural features
-`[B, K, f]` (f ≈ 16: affix LM score, position, separator, affix length, whether the variant already
-exists in the registry, whether it is published by the target's maintainers, target popularity),
-and `Context` `[B, d_ctx]`. Output logits `[B, K]`, softmaxed over the enumerated set:
-`P(variant | target, context)`. Weights: `models/class/<class>/ranker`.
+**Leaf level, correction direction.** `P(kind, intended | observed, context)`. The decoder emits the
+kind token first, then the intended name. The affix and its position come from the tree diff (D).
 
-**Context fields that matter:** ecosystem/registry first (it picks the vocabulary and separator
-rules); target embedding (a CLI tool takes `-cli`, a web framework takes `-js`); co-occurring
-dependencies (a project full of `react-*` makes a `react-` prefix unremarkable). Language matters
-little.
+**Vocabulary.** The editor in language-model mode over token sequences (`affix_lm`,
+`models/class/<class>/editor`) runs offline in the lifecycle pipeline. It learns from tokens the
+parse heads tag `AFFIX_ECO` or `AFFIX_ROLE` in registry names and known squats, conditioned on class,
+registry and position, and keeps the productive ones: npm `-ts`, `-esm`, `-plugin`; crates.io `-rs`,
+`rust-`, `-sys`; `Domain` `-login`, `-secure`, `my`; `Username` `real`, `_official`, `the`. The top
+V per class and registry (V ≈ 200, the teacher's 28 as a seed) goes to `vocab/namespace.affix`,
+frozen into the bundle. The `exhaustive` option walks the whole vocabulary with network scores.
+The trie is a query over the [lexicon](../lexicon.md) (`AFFIX_ECO`/`AFFIX_ROLE where class = <class>
+and registry = <registry>`), and its result hash is frozen into the bundle. Each generated variant
+is also checked against the lexicon's existence roles (`PACKAGE`) and marked `registered` or
+`unregistered`; a correction to a name that does not exist is discarded.
+
+**Context.** Ecosystem / registry first (it selects the vocabulary and separator rules); the target
+embedding; co-occurring names (a project full of `react-*` makes a `react-` prefix unremarkable);
+per-affix facts (frequency in the registry, share of squats) as data. Language matters little.
+
+## Lexicon
+
+What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
+view ([scoped by class](../lexicon.md#scoped-by-class)):
+
+- **Gazetteer roles read:** `AFFIX_ECO`, `AFFIX_ROLE` and `CORE`.
+- **Slot:** Constrained: `AFFIX_* where class = <class> and registry = <registry>`, ranked by frequency.
+- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
+  unregistered. A correction to a name that does not exist is discarded.
+- **Facts used:** Affix frequency per registry; the target's rank and download gap.
+- **Adds back:** New affixes found by the affix LM in registry names and known squats, as `AFFIX_*` entries (taught entries go through promote).
 
 ## Training data
 
-- **L0 teacher:** `rust/corpus/afx/_any/package.jsonl` and `repository.jsonl`. Used for kind-head
-  labels (`namespace.affix`, free from the path), for the edit-op tagger's insert spans, and as a
-  parity oracle for the enumerator's seed list. It carries no ranking signal: all 28 are uniform.
-- **Mined vocabulary:** from `db sync <registry>` names. The class segmenter splits each name; when
-  a name is `A + core` (or `core + A`) and `core` is itself a registered name, `A` is one affix
-  observation for that registry. Counts per registry train the affix LM.
-- **Real positives** (`source = real`): known malicious affix squats from public malicious-package
-  advisories and registry takedowns. Ranker and intent-head positives, weight 1.0.
-- **Hard negatives:** legitimate companions published by the target's own maintainers or org
-  (`lodash-es`, `react-dom`, `@types/node`, `requests-oauthlib`). Heavy weight for the intent head.
-- **Splits:** by target core, so test targets never appear in training; real positives also split
-  by publish date to measure drift.
+- **L0 teacher.** `rust/corpus/afx/_any/<class>.jsonl` for `Package`, `Repository`, `Username`. Each
+  pair is a typo example, flipped a correction example, and parsed on both sides a structure pair.
+  Uniform, so low weight. `Domain` has no teacher rows (see open questions).
+- **Mined vocabulary.** The parse heads tag `db sync <registry>` names; a token tagged `AFFIX_*` next
+  to a `CORE` that is itself registered is one affix observation. Counts train `affix_lm`.
+- **Real positives** (`source = real`): affix squats from advisories, registry takedowns, phishing
+  feeds and impersonation reports. Both directions, upweighted; for `Domain` they are the only data.
+- **Negatives.** Legitimate companions by the target's own maintainers or org (`lodash-es`,
+  `react-dom`, `@types/node`, `requests-oauthlib`): unlikelihood targets and intent-head negatives.
+- **Splits.** By target core; real positives also by publish date to measure drift.
 
 ## In the DAG
 
-Generate: **D** canonicalise → **D** split (strip registry qualifier) → **D** affix enumerate
-(registry vocabulary snapshot) → **NN** ranker → **D** re-qualify, drop identities and
-maintainer-owned names → **NN** intent head → **D** merge with other kinds → **D** dedupe → **D** emit.
+Generate: canonicalise (**D**) → split, strip qualifier (**D**) → parse heads (**NN**) → editor,
+structure level: insert `AFFIX_*` (**NN**) → per template: editor, leaf level, slot through the
+`vocab/namespace.affix` trie (**NN**) → reassemble, re-qualify, registry-identity filter, drop
+maintainer-owned names, dedupe (**D**) → intent head (**NN**) → emit (**D**).
 
-Detect: **D** canonicalise → **D** split → **D** affix strip (longest match against the registry
-vocabulary, then exact lookup of the remainder in the protected set) in parallel with **NN**
-confusability encoder → **NN** ANN retrieval → **NN** edit-op tagger → **NN** kind head → **NN**
-ranker (score the candidate within its target's enumerated set) → **NN** intent head → **D**
-metadata join → **D** apply-policy → **D** emit.
-
-The affix strip is a D lookup because a long affix pushes the whole-string embedding away from the
-target; exact core recovery catches `lodash-utils` that ANN alone ranks low.
+Detect: canonicalise (**D**) → split (**D**) → parse heads (**NN**) → editor correction beam over the
+protected-name trie (**NN**) → backstop: ANN retrieval on the confusability head (**NN**) and affix
+strip (**D**) → editor typo-direction forward check (**NN**) → tree diff via the alignment head,
+metadata join (**D**) → intent head (**NN**) → merge, score, apply-policy, emit (**D**).
 
 ## Detection
 
-The kind head fires `namespace.affix` when the tagger's path is one contiguous insert at the start
-or end of the core, the inserted span is a vocabulary affix (or scores high under the affix LM),
-and the remaining core matches a protected target. A core that is also edited
-(`lodahs-js`) yields `namespace.affix` plus the character kind, multi-label.
+The correction beam returns `(target, kind, log-prob)`. The backstop adds what the beam missed: ANN
+retrieval, and the **affix strip** key (drop tokens tagged `AFFIX_*` or `KEYWORD`, then exact lookup
+of the remainder in the protected set). A long affix pushes a whole-string embedding away from the
+target, so the strip catches cases ANN ranks low. The forward check scores the pair in the typo
+direction. A core that is also edited (`lodahs-js`) gets two kind tokens.
 
-Evidence on the finding: target, affix string, position, separator, whether the affix came from
-the seed or the mined vocabulary, its affix LM score for the registry, the ranker probability,
-maintainer overlap with the target, and the download gap. In SARIF these go in `properties`.
+Evidence: target, affix and its role, position, separator, seed or mined, the tree diff, correction
+and forward log-probs, maintainer overlap and download gap. In SARIF these go in `properties`.
 
 ## Evaluation
 
-- **Recall@k** (k = 10, 28) of held-out real affix squats in the ranked set. Primary metric.
-- **Vocabulary coverage:** share of real affix squats whose affix is in the mined vocabulary versus
-  the teacher's fixed 28. The mined vocabulary must cover a strict superset.
-- **Kind-head F1** for `namespace.affix`, and confusion against `namespace.combo` and
-  `structure.hyphen_insert`.
-- **Precision on hard negatives** at the policy threshold.
-- Gold-set cases: `python3-dateutil` for `python-dateutil`, `lodash-js`, `node-lodash`,
-  `requests-py`; negatives `lodash-es`, `react-dom`, `node-fetch`, `@types/node`.
+- **Typo hit-rate@N** (N = 10, 28): held-out real affix squats in the top N. It must beat the
+  uniform teacher.
+- **Correction top-1 / top-5:** real squats corrected to the right target with kind
+  `namespace.affix`.
+- **Oracle coverage:** the top N includes every known-positive affix of the vocabulary for the
+  target; a miss is a recall bug. The mined vocabulary covers a strict superset of the teacher's 28.
+- **Teacher rules as tests:** never the input, no duplicates, nothing for an empty core.
+- **Beam vs backstop recall**, and **precision on hard negatives** at the policy threshold.
+- Gold-set cases: `python3-dateutil`, `lodash-js`, `node-lodash`, `paypal-secure.com`,
+  `stripe_official`; negatives `lodash-es`, `react-dom`, `node-fetch`, `@types/node`.
 
 ## Limits and open questions
 
-- Registries are full of legitimate affixed names; precision rests on the maintainer-overlap and
-  popularity features more than on the string. Ownership data per registry varies in quality.
-- Mining from synced names also mines attacker affixes. That is useful signal, but the miner must
-  not learn from names later taken down without labelling them.
-- Where is the boundary with `cb`? `-utils` is a role affix, `-secure` a lure keyword. A
-  clustering rule on the mined tokens or a shared vocabulary with a learned type tag?
-- The Go teacher also applies afx to `Username`. Does the Rust `Username` class get this kind?
-- `_any` as the corpus path segment for layout- and language-free kinds needs to be agreed in
-  [README.md](README.md). `affix_lm` and `ranker` are new names under `models/class/<class>/`; they
-  should be confirmed in [../networks.md](../networks.md).
+- `Domain` has no afx teacher rows, because Go does not bind afx to domains. Should the exporter
+  emit them, or is real data plus the [cb](cb.md) overlap enough?
+- Registries are full of legitimate affixed names; precision rests on maintainer overlap and
+  popularity more than on the string.
+- Mining from synced names also mines attacker affixes: useful, but names later taken down must be
+  labelled, not learned as normal.
+- The boundary with [cb](cb.md) is a role-head decision (`AFFIX_ROLE` `-utils` versus `KEYWORD`
+  `-secure`); `2`/`3` are tagged `VERSION` but labelled afx by the teacher. How stable is that?
 
 ## See also
 
-- [README.md](README.md): the index, modes and kind head.
+- [README.md](README.md): the two directions, decoding modes and families.
 - [cb](cb.md), [nsc](nsc.md): the other namespace and affix kinds.
-- [../networks.md](../networks.md): char LM, confusability encoder, intent head.
+- [../tokenizer.md](../tokenizer.md): roles, the name tree and structure permutations.
+- [../lexicon.md](../lexicon.md): the tag database the tries and facts are queries over.
+- [../networks.md](../networks.md): the trunk and its heads, the editor, LM mode.
 - [../data.md](../data.md): teacher corpus, registry sync, the variant graph.
 - [../kernel.md](../kernel.md): the generate and detect DAGs.
-- [../detection.md](../detection.md): how kind and intent become a finding.
+- [../detection.md](../detection.md): correct-then-match and findings.
 - [../orchestration.md](../orchestration.md): the lifecycle pipeline that refreshes the vocabulary.

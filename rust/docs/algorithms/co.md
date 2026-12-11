@@ -3,11 +3,12 @@
 ## Summary
 
 - **Family:** Character edit.
-- **Mode:** Learned.
+- **Mode:** Open.
 - **Rust kind:** `edit.omit`.
 - **Intent prior:** accidental.
 - **Classes:** all text classes.
-- **Networks:** L4 class seq2seq (generate), edit-op tagger (label), char LM (rank); layout-free.
+- **Network:** class editor `models/class/<class>/editor`, leaf level, both directions;
+  layout-free.
 
 One character of the intended name is left out.
 
@@ -15,102 +16,156 @@ One character of the intended name is left out.
 
 `google` → `gogle`, `requests` → `reqests`, `kubernetes` → `kubernets`, `github` → `githb`.
 Omission is the most common real typo: a key is pressed too lightly, or one of two fast strokes
-is dropped. It fools people because the reader's eye fills in the missing letter, most of all in
-long names and in doubled letters (`gogle` reads as `google` at a glance).
+is dropped. The reader's eye fills in the missing letter, most of all in long names and doubled
+letters (`gogle` reads as `google` at a glance).
 
 The teacher (`pkg/typo.CharacterOmission`, wrapped by `internal/plugins/variant/co`) drops each
-character in turn, so a span of length `L` gives at most `L` variants, deduped, all equally
-likely. Real omissions are far from uniform: one letter of a doubled pair, unstressed vowels,
-and the second of two consonants are dropped much more often than the first letter of a word.
+character in turn: at most `L` variants, all equally likely. Real omissions favour one letter of
+a double, unstressed vowels, and the second of two consonants; the first letter is rarely
+dropped.
 
-Dot omission in a domain is not this kind. The kernel splits a name into spans before any
-algorithm runs, so `co` sees label spans; dropping a `.` between labels is
-`structure.dot_omit` ([do](do.md)).
+Dropping a `.` between domain labels is not this kind; it is `structure.dot_omit` ([do](do.md)),
+an edit to the tree, not to a leaf.
+
+## Walkthrough
+
+**Go test case.** `internal/plugins/variant/co/co_test.go`:
+
+```go
+// each character dropped in turn.
+func TestGeneratesKnownVariants(t *testing.T) {
+	got := co.Spec().Gen("abcd")
+	want := []string{"bcd", "acd", "abd", "abc"}
+```
+
+`co.Spec()` takes no fixture. `varianttest.Missing` makes it a subset check, though here the
+`want` list is the whole space. The file also requires: never return the input, no duplicates,
+empty input gives nothing.
+
+**Parse.**
+
+```
+abcd              python-dateutil (Package, PyPI)
+NAME              NAME
+└─ CORE  abcd     └─ CORE_PHRASE
+                     ├─ AFFIX_ECO  python
+                     └─ CORE (head)
+                        ├─ WORD  date
+                        └─ WORD  util   ─compound→ date
+```
+
+**Typo direction.** On `abcd` the four `want` strings are the typo targets. On
+`python-dateutil` the editor samples (log-probs illustrative):
+
+```
+python-dateutl    i dropped in WORD util     −1.2
+python-dateuil    t dropped in WORD util     −1.9
+pyton-dateutil    h dropped in AFFIX_ECO     −2.6   (role-aware: affix slips rank lower)
+ython-dateutil    first letter dropped       −5.1   (the teacher ranks it equal)
+```
+
+**Correction direction.** `acd` → `<edit.omit> abcd`. On detect, `python-dateutl` is decoded
+through the PyPI protected-name trie: `<edit.omit> python-dateutil`, −0.2.
+
+**Detect** (illustrative):
+
+```
+candidate  python-dateutl                target   python-dateutil (PyPI)
+kind       edit.omit
+tree diff  edit leaf WORD "util" (in CORE "dateutil"): omit i at 2
+correct    −0.2     forward  −1.2        intent   0.22 (accidental; metadata may raise it)
+```
 
 ## The network
 
-There are no `models/algo/` weights for this kind. It is produced by the class's own networks
-at `models/class/<class>/<arch>`.
+The class editor at `models/class/<class>/editor`, at **leaf level**: its encoder is the class
+trunk (characters with leaf role, tree path and separator), its decoder emits a direction token,
+the kind token, then characters. No lexical expert is involved; omission is not tied to a
+keyboard, language or script. `[B, L] → [B, L, d]` in, `[B, N, T]` tokens and `[B, N]` log-probs
+out.
 
-- **Class seq2seq (generate).** Input: the span `[B, L]` chars → `[B, L, d]`, with a
-  `Context` embedding `[B, d_c]` and a **requested-kind** embedding for `edit.omit` as prefix
-  tokens. The decoder samples N variants per span: `[B, N, T]` tokens and `[B, N]` log-probs.
-  The kind token steers it; it does not hard-constrain it.
-- **Edit-op tagger (label).** Each sampled variant is aligned against the span and tagged:
-  `[B, L'] → [B, L', |ops|]`. A sample whose edit path is exactly one `delete` keeps the
-  `edit.omit` label. A sample that turns out to be another kind is re-labelled to that kind
-  rather than discarded.
-- **Char LM (rank).** `[B, T] → [B]` length-normalised log-prob; it ranks the merged set and
-  drops implausible strings.
+**Typo direction.** `P(variant | name, edit.omit, context)`. The kind token steers the decoder to
+drop one character. A sample that turns out to be another edit is kept with the kind the
+correction direction assigns to it.
 
-`Algorithm::propose(span, &Context)` for `co` is a thin L3 adapter: it calls the class seq2seq
-with the `edit.omit` kind token and returns the tagged `Rewrite`s.
+**Correction direction.** `P(kind, intended | observed, context)`. Given `gogle`, the decoder
+emits `edit.omit`, then `google`, restoring the likeliest missing letter.
 
-**Context.** `ecosystem / registry` picks the class model and its rules (an omission that
-leaves an empty or one-character name in a registry that forbids it is masked).
-`language / script` conditions which letters people tend to drop (silent `e` in English, a
-vowel of a diphthong in German). `co-occurring dependencies` have no effect here.
+**Decoding.** Open, masked by the class charset. Class rules are in the mask: an omission that
+leaves an empty or too-short name where the registry forbids it is never emitted.
 
-**Resolution.** By class only. There is no language or layout key, because omission is not
-tied to a board or a language model of its own.
+**Context.** `ecosystem / registry` picks the class and its rules. `language / script` conditions
+which letters people drop (silent `e` in English). **Resolution** is by class only.
+
+## Lexicon
+
+What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
+view ([scoped by class](../lexicon.md#scoped-by-class)):
+
+- **Gazetteer roles read:** `CORE`, `WORD` and `AFFIX_*` spans, so an omission is located by role.
+- **Slot:** Open.
+- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
+  unregistered. A correction to a name that does not exist is discarded.
+- **Facts used:** Rank and download gap of the matched target.
+- **Adds back:** Confirmed squats as existence entries.
 
 ## Training data
 
-- **L0 teacher.** `rust/corpus/co/_any/<class>.jsonl`. The teacher is language-independent,
-  so the path uses `_any`; the input list's language travels in each row's `language` field.
-  It gives coverage of every position, at low weight.
-- **L0b observed.** Mined pairs that align to a single deletion, upweighted, carrying the real
-  positional distribution. Most of the signal for this kind comes from here.
-- **Negatives.** Deletions that produce a different, established name in the same registry
-  (the omission is real, but the result is not a squat), used for the intent head and for
-  hard-negative precision. Deletions of the first character get lower target weight in the
-  seq2seq, as observed data shows they are rare.
+- **L0 teacher.** `rust/corpus/co/_any/<class>.jsonl`, low weight. Each pair is a typo example
+  and, flipped, a correction example.
+- **L0b observed.** Mined typo → fix pairs that align to one deletion. Correction examples
+  natively, typo examples flipped. Upweighted: most of the signal is here.
+- **Negatives.** Deletions that give a different, established name in the same registry: real
+  omissions, but not squats. They train the intent head and the hard-negative set.
 
 ## In the DAG
 
-Generate: canonicalise (**D**) → split (**D**) → class seq2seq with `edit.omit` (**NN**) →
-edit-op tagger relabel (**NN**) → class rules / charset mask (**D**) → merge with other kinds,
-dedupe (**D**) → char LM rank (**NN**) → intent head annotate (**NN**) → emit (**D**).
+Generate: canonicalise (**D**) → split (**D**) → tokenize + tag (**NN**) → structure permute
+(**NN**) → class editor, typo direction, `edit.omit` on the selected leaves (**NN**) → class
+mask (**D**) → reassemble (**D**) → merge, dedupe, registry-identity filter (**D**) → intent head
+(**NN**) → emit (**D**).
 
-Detect: canonicalise (**D**) → split (**D**) → encode (**NN**) → ANN retrieval plus edit
-distance / n-gram prefilter (**NN** + **D**) → edit-op tagger + kind head (**NN**) → class
-seq2seq scores `P(candidate | target, context)` (**NN**) → intent head (**NN**) → merge, score,
-apply-policy, emit (**D**).
+This kind is **lexical**: it edits leaves of the templates the structure model samples
+([tokenizer.md](../tokenizer.md#tag-permutations-generating-at-the-structure-level)).
+
+Detect: canonicalise (**D**) → split (**D**) → tokenize + tag (**NN**) → class editor correction
+beam over the protected-name trie (**NN**) → backstop: ANN retrieval (**NN**) and exact
+structural keys (**D**) → forward check, typo direction (**NN**) → tree diff (**D**) → intent
+head (**NN**) → score, apply-policy, emit (**D**).
 
 ## Detection
 
-The tagger finds one `delete`; the kind head raises `edit.omit`. The finding carries the
-target, the edit path (position and the dropped character), the seq2seq log-prob, and the kind
-label. If the dropped character was one of a doubled pair, the evidence says so: that case is
-the most accidental-looking of all. A name that differs from a popular one by an omission in a
-long, rarely typed name rates lower than one in a short, often typed name, which the intent head
-learns from the target's popularity in `Context`.
+The correction beam returns `(target, edit.omit, log-prob)`; the ANN backstop adds what it
+missed. A correction to a name the [lexicon](../lexicon.md) does not know is discarded, and
+generated variants carry a registered / unregistered flag from it. The forward check scores
+`P(candidate | target, edit.omit, context)`. The finding carries the target, the tree diff
+(leaf, role, position, dropped character), and both log-probs. If the dropped character was one
+of a doubled pair, the evidence says so: that is the most accidental-looking case. An omission
+in a long, rarely typed name rates lower than one in a short, often typed name; the intent head
+learns that from popularity in `Context`.
 
 ## Evaluation
 
-- **Teacher-variant recovery:** share of the teacher's `L` variants in the top N (should be
-  near 1 for N ≥ L, because the space is tiny).
-- **Hit-rate@N on observed pairs:** the real measure; the learned ranking must put the true
-  omission higher than the uniform teacher would.
-- **Observed-pair recall (detect)** for `edit.omit`.
-- **Precision on hard negatives:** popular-legit pairs one deletion apart (a name and its
-  shorter sibling) in the gold set.
+- **Typo hit-rate@N** on held-out observed pairs; must beat the uniform teacher.
+- **Teacher-variant recovery:** the teacher's `L` variants in the top N (near 1 for N ≥ L).
+- **Correction top-1 / top-5** on observed pairs and known squats, with kind `edit.omit`.
+- **Beam vs backstop recall:** found by the trie beam alone versus only through ANN.
+- **Precision on hard negatives:** popular-legit pairs one deletion apart.
 
 ## Limits and open questions
 
-- For short spans the space is so small that a D enumerator would be exact. Learned mode is
-  justified by ranking, not by coverage. Should short spans switch to enumerate-and-rank?
-- The requested-kind token is not yet part of the seq2seq input defined in
-  [networks.md](../networks.md); it needs to be added there or carried inside `Context`.
-- Omission and misspelling overlap (`definately` vs `definitly`); the kind head keeps both
-  labels and lets the intent head decide.
+- For short leaves the space is tiny and the teacher's set is exact. The network earns its place
+  by ranking; the teacher set stays the oracle for recovery.
+- Omission and misspelling overlap (`definately` vs `definitly`). Correction emits both kind
+  tokens with probabilities, and the intent head decides.
 
 ## See also
 
-- [README.md](README.md) — the families, modes and the kind head.
+- [README.md](README.md) — directions, decoding modes, families.
 - [cr.md](cr.md), [cs.md](cs.md) — the other character edits.
 - [do.md](do.md) — dot omission.
-- [../networks.md](../networks.md) — the class seq2seq, tagger and char LM.
-- [../kernel.md](../kernel.md) — the DAG operators.
+- [../networks.md](../networks.md) — the editor and its levels.
+- [../tokenizer.md](../tokenizer.md) — name tree, roles, structure permutation.
+- [../lexicon.md](../lexicon.md) — protected names and existence checks.
+- [../detection.md](../detection.md) — correct-then-match and findings.
 - [../data.md](../data.md) — teacher corpus and observed pairs.
-- [../detection.md](../detection.md) — evidence and findings.

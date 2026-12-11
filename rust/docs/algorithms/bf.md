@@ -3,126 +3,168 @@
 ## Summary
 
 - **Family:** Character edit.
-- **Mode:** Hybrid.
+- **Mode:** Constrained.
 - **Rust kind:** `edit.bitflip`.
 - **Intent prior:** machine (neither accidental human slip nor crafted lookalike).
-- **Classes:** `Domain` first; other classes enumerated but ranked low unless data says otherwise.
-- **Networks:** D bit-flip enumerator (propose), class ranker (score); layout- and language-free.
+- **Classes:** `Domain` first; other classes generated but scored low unless data says otherwise.
+- **Network:** class editor `models/class/<class>/editor`, leaf level, both directions, decoding
+  constrained to one-bit neighbours; layout- and language-free.
 
 One bit of one byte of the name flips in memory or on the wire, and the machine asks for a
 different name than the one the user typed.
 
 ## What it captures
 
-`microsoft.com` → `mic2osoft.com` (`r` 0x72 → `2` 0x32, bit 6), `cnn.com` → `snn.com` (`c`
-0x63 → `s` 0x73, bit 4), `google.com` → `goofle.com` (`g` 0x67 → `f` 0x66, bit 0). This is
-**bitsquatting**: faulty or hot DRAM, a cosmic-ray upset or a bad cable corrupts a stored
-hostname, and the resolver looks up the flipped name. No person makes the error and no person
-reads the result, so it fools nobody; it simply receives traffic. The value of a bitsquat is
-proportional to the target's query volume, which is why only very popular targets are worth it.
+`microsoft.com` → `mic2osoft.com` (`r` 0x72 → `2` 0x32, bit 6), `cnn.com` → `snn.com` (bit 4).
+This is **bitsquatting**: faulty or hot DRAM, a cosmic-ray upset or a bad cable corrupts a stored
+hostname, and the resolver looks up the flipped name. No person makes the error or reads the
+result; the name simply receives traffic, in proportion to the target's query volume.
 
 The teacher (`pkg/typo.BitFlipping`, wrapped by `internal/plugins/variant/bf`) flips each of the
-8 bits of each byte, giving exactly `8 × len(bytes)` strings with no filtering: it emits case
-changes, control characters and invalid bytes along with the useful variants.
+8 bits of each byte: exactly `8 × len(bytes)` strings, unfiltered, including case changes,
+control characters and invalid bytes.
+
+## Walkthrough
+
+**Go test case.** `internal/plugins/variant/bf/bf_test.go`:
+
+```go
+// a single bit flipped in one octet, the DRAM-error attack.
+func TestGeneratesKnownVariants(t *testing.T) {
+	got := bf.Spec().Gen("ab")
+	want := []string{"cb", "ac"}
+```
+
+`a` 0x61 → `c` 0x63 is bit 1; `b` 0x62 → `c` 0x63 is bit 0. `varianttest.Missing` makes it a
+subset check; Go emits all 16 flips. The file also requires: never return the input, no
+duplicates, empty input gives nothing.
+
+**Parse.**
+
+```
+ab                microsoft.com (Domain)
+NAME              HOST
+└─ CORE  ab       └─ REGISTRABLE
+                     ├─ LABEL
+                     │  └─ CORE  microsoft
+                     └─ SUFFIX  com
+```
+
+**Typo direction.** On `ab` the mask leaves the one-bit neighbours inside the charset, and `cb`
+and `ac` are among them. `Ab` (bit 5, a case flip) and `\xe1b` (bit 7) are masked out. On
+`microsoft.com` the editor ranks the masked set (log-probs illustrative):
+
+```
+mic2osoft.com   r→2  0x72→0x32  bit 6   −1.6   (registered by others in published studies)
+microsmft.com   o→m  0x6F→0x6D  bit 1   −2.4
+mhcrosoft.com   i→h  0x69→0x68  bit 0   −2.7
+```
+
+**Correction direction.** `cb` → `<edit.bitflip> ab`, decoded under the same one-bit mask (a flip
+is its own inverse). On detect, `mic2osoft.com` is decoded through the protected-domain trie:
+`<edit.bitflip> microsoft.com`, −0.1.
+
+**Detect** (illustrative):
+
+```
+candidate  mic2osoft.com                 target   microsoft.com
+kind       edit.bitflip
+tree diff  edit leaf CORE "microsoft": offset 3, bit 6, 0x72 'r' → 0x32 '2'
+correct    −0.1     forward  −1.6        intent   0.71 (machine prior; registrant differs)
+```
 
 ## The network
 
-The candidate set is closed and exactly enumerable, so a network would only add error by
-learning to enumerate it. The work is split:
+The class editor at `models/class/<class>/editor`, at **leaf level**, on the canonical byte form:
+for `Domain`, the ASCII A-label, so a flip inside an `xn--` label yields a different Unicode name.
 
-- **Bit-flip enumerator (D).** Over the canonical name's bytes (for `Domain`, the ASCII
-  A-label form, so a flip inside an `xn--` label yields a different Unicode name), flip each
-  bit: `8 × n` raw candidates. It then drops, deterministically:
-  - flips of bit 5 on letters (`0x20`, a case change), which canonicalisation folds back to the
-    input;
-  - flips that leave the class charset (bit 7 always does; LDH for `Domain`, the registry's
-    alphabet for packages);
-  - candidates that break class structure (a label starting or ending with `-`, an empty label).
-  A letter usually keeps 4–5 of its 8 flips. Flips of `.` (0x2E → `n` 0x6E, bit 6) are kept:
-  bit errors do not respect labels, so the enumerator runs over the whole name, not per span.
-- **Class ranker (NN).** A small head at `models/class/<class>/ranker` scores each survivor.
-  Input per candidate: target and candidate embeddings from the confusability encoder
-  `[B, d] + [B, d]`, the bit index one-hot `[B, 8]`, the relative byte position and label index
-  `[B, 2]`, and `Context` `[B, d_c]` (registry, target popularity). An MLP gives `[B, 3]`:
-  soft **validity** (would a client or resolver really request it), **registrability** (is it
-  registrable in that suffix or registry, and is it free or taken), and **plausibility** (is it
-  worth squatting, given the target's traffic). The ranking score is the sum of the three
-  log-probabilities, standing in for `P(variant | target, context)`.
+**Constraint.** At each position the output is masked to the input byte (copy) or to the
+characters **exactly one bit away**, minus bit-5 case flips on letters (canonicalisation folds
+them back) and characters outside the class charset (bit 7 always is; LDH for `Domain`). The beam
+carries a flag so exactly one position flips. Structure rules are in the mask: no label may start
+or end with `-` or be empty. Flips of `.` (0x2E → `n`) are kept, so decoding runs over the whole
+name, separators included. The network cannot emit anything that is not a valid one-bit
+neighbour.
 
-`Algorithm::propose(span, &Context)` for `bf` runs the enumerator and returns ranked `Rewrite`s.
-There is no `models/algo/` weight set and no language or layout key.
+**What it learns.** Within that set, which flips are plausible and really registered: requested
+by resolvers, registrable in the suffix, and taken by attackers for targets of this popularity.
 
-**Context.** `ecosystem / registry` sets the charset and structure rules and the registrable
-suffixes. `target embedding` and the target's popularity drive plausibility. `language /
-script` is ignored.
+**Typo direction.** `P(variant | name, edit.bitflip, context)`: sample the N likeliest squats.
+**Correction direction.** `P(kind, intended | observed, context)`: emit the kind, then undo the
+flip under the same mask.
+
+**`exhaustive` option.** A data operator walks every valid one-bit neighbour and the editor scores
+each one, for pre-registration sweeps that want completeness over ranking.
+
+## Lexicon
+
+What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
+view ([scoped by class](../lexicon.md#scoped-by-class)):
+
+- **Gazetteer roles read:** All roles: bit errors ignore token boundaries, but the gazetteer still tells which part was hit.
+- **Slot:** Constrained by the one-bit-neighbour mask, built from the class charset rather than a lexicon query.
+- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
+  unregistered. A correction to a name that does not exist is discarded.
+- **Facts used:** For `DOMAIN` targets: rank and traffic, since bitsquats pay off only on very busy names.
+- **Adds back:** Registered bitsquats found in CT logs or zones, as `DOMAIN` entries with an abuse fact.
 
 ## Training data
 
-- **L0 teacher.** `rust/corpus/bf/_any/<class>.jsonl`: the kind has no language or
-  layout. The teacher's output is the enumerator's input before filtering, so
-  it is used to test the enumerator (the filtered teacher set must equal the enumerator's
-  output), not to train a generator.
-- **Ranker positives.** Bit-flip variants of popular targets that are actually registered by
-  someone other than the target's owner, from public data (zone files, certificate
-  transparency logs, published bitsquatting studies).
-- **Ranker negatives.** Valid flips of the same targets that nobody registered, and flips owned
-  defensively by the target's owner.
-- **Weighting.** Examples are weighted by target popularity, because that is where bitsquats
-  exist. There are no L0b observed human pairs for this kind; people do not make bit errors.
+- **L0 teacher.** `rust/corpus/bf/_any/<class>.jsonl`. Filtered, it is exactly the constrained
+  vocabulary: the test oracle for the mask, and low-weight pairs in both directions.
+- **Registered positives.** One-bit variants of popular targets registered by someone other than
+  the owner (zone files, certificate transparency, published studies). Typo examples, and
+  flipped, correction examples.
+- **Negatives.** Valid flips nobody registered, and flips owned defensively by the target's owner.
+- **Weighting.** By target popularity. There are no observed human pairs; people do not flip bits.
 
 ## In the DAG
 
-Generate: canonicalise (**D**) → bit-flip enumerator (**D**) → charset / structure filter
-(**D**) → class ranker (**NN**) → merge with other kinds, dedupe (**D**) → intent head annotate
-(**NN**) → emit (**D**). The char LM is not applied: bitsquats need not be pronounceable.
+Generate: canonicalise (**D**) → tokenize + tag (**NN**) → structure permute (**NN**) → one-bit
+mask (**D**) → class editor, typo direction, `edit.bitflip` (**NN**) → reassemble (**D**) →
+merge, dedupe, registry-identity filter (**D**) → intent head (**NN**) → emit (**D**). With
+`exhaustive`, a vocabulary walk (**D**) feeds every neighbour to the editor for scoring.
 
-Detect: canonicalise (**D**) → split (**D**) → encode (**NN**) → ANN retrieval plus a
-same-length prefilter (**NN** + **D**) → bit-diff check (**D**) → edit-op tagger + kind head
-(**NN**) → class ranker (**NN**) → intent head (**NN**) → merge, score, apply-policy, emit
-(**D**).
+This kind is **lexical**, but for `bf` the selected leaves are all of them, separators included,
+because bit errors ignore token boundaries
+([tokenizer.md](../tokenizer.md#tag-permutations-generating-at-the-structure-level)).
+
+Detect: canonicalise (**D**) → split (**D**) → tokenize + tag (**NN**) → correction beam, one-bit
+mask and protected-name trie (**NN**) → backstop: ANN retrieval (**NN**) and the exact one-bit
+neighbour key (**D**) → forward check (**NN**) → tree diff (**D**) → intent head (**NN**) →
+score, apply-policy, emit (**D**).
 
 ## Detection
 
-The bit-diff check is exact: the candidate and the target have the same byte length and differ
-in exactly one byte whose XOR has a single bit set. When it holds, `edit.bitflip` is set
-deterministically; the kind head is not asked to guess it. It may still add other labels:
-`goofle` is a bit flip and an adjacent-key slip ([acs](acs.md)) at once.
+The correction beam returns `(target, edit.bitflip, log-prob)`. The **one-bit backstop** stays
+exact: the candidate and a protected name have the same byte length and differ in one byte whose
+XOR has a single bit set. It is a lookup, never a generator; a hit the beam missed is counted as a
+recall bug. Generated flips get a [lexicon](../lexicon.md) existence check (`DOMAIN` registered or
+not), so pre-registration sweeps can rank unregistered ones.
 
-The finding carries the target, the **byte offset, the bit index, and the original and flipped
-bytes** (`offset 3, bit 6, 0x72 'r' → 0x32 '2'`), the label the flip fell in, the A-label and
-U-label if punycode is involved, and the ranker's three scores.
-
-Intent: the **machine** prior tells the intent head the *edit* came from neither a human hand
-nor a crafted lookalike. A bitsquat registration is still deliberate, so risk comes from the
-target's popularity and from registration metadata (registrant differs from the target's
-owner, recent registration), not from how readable the name is.
+The finding carries the target, the **byte offset, bit index, and original and flipped bytes**,
+the leaf and role it fell in, the A-label and U-label if punycode is involved, and both
+log-probs. `goofle` is a bit flip and an adjacent-key slip ([acs](acs.md)) at once; both kinds
+go in. The **machine** prior says the *edit* came from no human hand, but a bitsquat registration
+is still deliberate, so risk comes from popularity and registration metadata.
 
 ## Evaluation
 
-- **Enumerator exactness:** the filtered teacher set equals the enumerator's output for every
-  input (a test, not a metric).
-- **Hit-rate@N:** registered bitsquats of held-out popular targets in the top N, split by
-  registration date so later registrations are predicted from earlier data.
-- **Ranker AUC:** registered vs. unregistered flips.
-- **Observed recall (detect):** known bitsquats from published studies recognised as
-  `edit.bitflip`.
-- **Precision on hard negatives:** short legitimate names one bit apart owned by unrelated
-  organisations (three-letter domains), which must not be flagged on the bit flip alone.
+- **Mask exactness:** the filtered teacher set equals the constrained vocabulary. A test.
+- **Typo hit-rate@N:** registered bitsquats of held-out targets in the top N, split by date.
+- **Correction top-1 / top-5** on known bitsquats, with kind `edit.bitflip`.
+- **Beam vs backstop recall:** found by the beam versus only by the one-bit key.
+- **Precision on hard negatives:** short legitimate names one bit apart (three-letter domains).
 
 ## Limits and open questions
 
-- The intent head scores `P(intentional)`. Does "machine" need a third output, or is it enough
-  as a prior feature?
-- Is `bf` worth running for any class other than `Domain` (container registry hostnames,
-  perhaps)? The scenario could disable it per class.
-- Flips in non-ASCII text before IDNA encoding produce invalid UTF-8; enumerating only the
-  A-label form ignores them. That seems right for DNS, but is unverified for other classes.
+- Is `bf` worth running for classes other than `Domain`? The scenario can disable it per class.
+- Registered positives are sparse; for less popular targets, `exhaustive` covers the gap.
 
 ## See also
 
-- [README.md](README.md) — the families, modes and the kind head.
-- [acs.md](acs.md) — adjacent-key slips that overlap single-bit flips.
-- [../networks.md](../networks.md) — the confusability encoder and the intent head.
-- [../kernel.md](../kernel.md) — D and NN operators, canonicalisation.
-- [../data.md](../data.md) — teacher corpus and stored registrations.
-- [../detection.md](../detection.md) — metadata signals and evidence.
+- [README.md](README.md) — directions, decoding modes, families.
+- [../networks.md](../networks.md) — the editor and constrained decoding.
+- [../tokenizer.md](../tokenizer.md) — name tree and roles.
+- [../lexicon.md](../lexicon.md) — existence checks and the protected names.
+- [../detection.md](../detection.md) — correct-then-match and evidence.

@@ -19,8 +19,11 @@ algorithms generate training data for the Rust neural networks.
 4. [dataflow](dataflow.md) — how a request flows through the engine end to end.
 
 ## By topic
-- [networks](networks.md) — the neural model types and how they work.
-- [algorithms](algorithms/README.md) — one page per teacher algorithm, and how the networks learn it.
+- [networks](networks.md) — the two architectures (encoder, editor) and the lexical experts.
+- [tokenizer](tokenizer.md) — tokenizer, part-of-string tagger, name tree, tag permutations.
+- [lexicon](lexicon.md) — the tag database: known tokens per role, existence checks, tries.
+- [algorithms](algorithms/README.md) — one page per teacher algorithm, walked through from its Go
+  test case.
 - [data](data.md) — the teacher, mined human typos, and the SurrealDB store.
 - [orchestration](orchestration.md) — collectors, the job queue, and the closed learning loop.
 - [detection](detection.md) — supply-chain detection, intent, context, SARIF, pinned bundles.
@@ -36,6 +39,8 @@ algorithms generate training data for the Rust neural networks.
   bus, lifecycle); everything concrete is a self-registering module.
 - **Hybrid ANN + DAG.** Every request compiles to a DAG whose nodes are neural (ANN) operators and
   deterministic data operators.
+- **One pipeline.** Parse → edit → judge over the name tree; the networks generate typos and
+  corrections; detection is correct-then-match.
 - **Scenarios, not forks.** A scenario is a declarative bundle (classes, sources, context, task,
   policy, gold set) on the one engine.
 - **Client/server.** `urlinsaned` holds the state; `urlinsane` is thin; a pinned bundle runs

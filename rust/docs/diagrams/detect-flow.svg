@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 470" role="img"
-     aria-label="The inverse-detection dataflow: a dependency name is canonicalised, encoded, used to retrieve candidate protected targets, scored and intent-classified, combined with metadata signals into a risk score with structured evidence, and emitted as a finding and SARIF.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 510" role="img"
+     aria-label="The detect service, correct then match. A dependency name is parsed into a name tree; the editor's correction beam over the protected-name trie runs in parallel with the backstop of ANN retrieval and exact structural keys; candidate targets are merged; each target gets a typo-direction forward check, an intent score and metadata; the tree diff, risk score and policy produce a finding whose evidence block lists the edits: insert AFFIX_ROLE cli, edit CORE l to 1, with correction and forward log-probs, intent and download gap.">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -10,99 +10,133 @@
              --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
     }
     text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
-    .t{ font-size:13px; font-weight:600; text-anchor:middle; }
-    .s{ font-size:11px; fill:var(--muted); text-anchor:middle; }
     .title{ font-size:18px; font-weight:700; }
-    .neural{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .s{ font-size:12px; fill:var(--muted); }
+    .sec{ font-size:12px; font-weight:700; fill:var(--muted); letter-spacing:0.04em; }
+    .band{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .io{ fill:var(--surface); stroke:var(--muted); stroke-width:1.5; }
+    .nn{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .nnd{ fill:var(--surface); stroke:var(--neural); stroke-width:2; stroke-dasharray:5 4; }
     .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
-    .io{ fill:var(--band); stroke:var(--edge); stroke-width:1.5; }
-    .edge{ stroke:var(--edge); stroke-width:1.6; marker-end:url(#a); fill:none; }
-    .note{ fill:none; stroke:var(--accent); stroke-width:1.6; stroke-dasharray:5 5; }
+    .ctx{ fill:var(--surface); stroke:var(--accent); stroke-width:1.5; }
+    .tok{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .lab{ font-size:12px; font-weight:600; text-anchor:middle; }
+    .labl{ font-size:12px; font-weight:600; }
+    .labn{ fill:var(--neural); }
+    .labd{ fill:var(--data); }
+    .labi{ fill:var(--ink); }
+    .labc{ fill:var(--accent); }
+    .m{ font-size:11px; text-anchor:middle; fill:var(--muted); }
+    .ml{ font-size:11px; fill:var(--muted); }
+    .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .line{ stroke:var(--edge); stroke-width:1.5; fill:none; }
+    .carrow{ stroke:var(--accent); stroke-width:1.5; marker-end:url(#ca); fill:none; stroke-dasharray:4 3; }
+    .barrier{ stroke:var(--muted); stroke-width:2; stroke-dasharray:2 4; fill:none; }
   </style>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
     </marker>
+    <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
   </defs>
 
-  <text class="title" x="30" y="34">Inverse-detection dataflow — dependency name to finding</text>
-  <text class="s" x="30" y="56" text-anchor="start">is this dependency a likely typo of a protected target? score it, judge intent, weigh the metadata, and say why</text>
+  <text class="title" x="30" y="30">urlinsane-rs — detect: correct, then match</text>
+  <text class="s" x="30" y="50">Parse → correct to known ∥ backstop → merge → forward check · intent · metadata → tree diff → policy → finding. Neural in blue · data in green.</text>
 
-  <!-- edges (under nodes) -->
-  <path class="edge" d="M125,240 L145,240"/>                       <!-- input -> canon -->
-  <path class="edge" d="M265,240 L285,240"/>                       <!-- canon -> encode -->
-  <path class="edge" d="M415,240 L435,240"/>                       <!-- encode -> retrieve -->
-  <path class="edge" d="M595,240 C615,210 595,160 615,143"/>       <!-- retrieve -> score -->
-  <path class="edge" d="M595,240 C615,290 595,330 615,343"/>       <!-- retrieve -> intent -->
-  <path class="edge" d="M785,143 C805,160 795,215 815,232"/>       <!-- score -> combine -->
-  <path class="edge" d="M785,343 C805,330 795,268 815,248"/>       <!-- intent -> combine -->
-  <path class="edge" d="M905,150 L892,214"/>                       <!-- metadata -> combine -->
-  <path class="edge" d="M965,240 L980,240"/>                       <!-- combine -> finding -->
-  <path class="edge" d="M1130,240 L1150,240"/>                     <!-- finding -> sarif -->
+  <!-- dependency + parse -->
+  <rect class="io" x="20" y="150" width="148" height="60" rx="6"/>
+  <text class="lab labi" x="94" y="172">dependency (pypi)</text>
+  <text class="mono" x="94" y="194" text-anchor="middle">python-dateuti1-cli</text>
+  <path class="arrow" d="M168,180 L188,180"/>
 
-  <!-- input -->
-  <rect class="io" x="15" y="216" width="110" height="48" rx="8"/>
-  <text class="t" x="70" y="238">dependency</text>
-  <text class="t" x="70" y="254">name</text>
+  <rect class="nn" x="190" y="150" width="150" height="60" rx="6"/>
+  <text class="lab labn" x="265" y="172">1 · parse (NN)</text>
+  <text class="m" x="265" y="190">name tree · roles</text>
+  <text class="m" x="265" y="204">after split (D)</text>
 
-  <!-- canonicalise (data) -->
-  <rect class="data" x="145" y="216" width="120" height="48" rx="8"/>
-  <text class="t" x="205" y="236">canonicalise</text>
-  <text class="s" x="205" y="252">Unicode · punycode · registry</text>
+  <!-- fan-out -->
+  <path class="line" d="M340,180 L355,180 M355,130 L355,290"/>
+  <path class="arrow" d="M355,130 L368,130"/>
+  <path class="arrow" d="M355,232 L368,232"/>
+  <path class="arrow" d="M355,290 L368,290"/>
 
-  <!-- encode (neural) -->
-  <rect class="neural" x="285" y="216" width="130" height="48" rx="8"/>
-  <text class="t" x="350" y="236">encode</text>
-  <text class="s" x="350" y="252">confusability embedding</text>
+  <rect class="nn" x="370" y="76" width="230" height="108" rx="6"/>
+  <text class="lab labn" x="485" y="96">2 · correct to known (NN)</text>
+  <text class="m" x="485" y="114">editor, correct direction</text>
+  <text class="m" x="485" y="130">beam: structure, then leaf edits</text>
+  <text class="m" x="485" y="146">trie of protected names (D mask)</text>
+  <text class="m" x="485" y="162">scoped per registry</text>
+  <text class="m" x="485" y="177">→ (target, kind, log-prob)</text>
 
-  <!-- retrieve (data) -->
-  <rect class="data" x="435" y="212" width="160" height="56" rx="8"/>
-  <text class="t" x="515" y="232">retrieve candidate</text>
-  <text class="t" x="515" y="248">protected targets</text>
-  <text class="s" x="515" y="262">ANN + edit/n-gram · per registry</text>
+  <text class="ml" x="370" y="202">3 · backstop ∥ — lookups, never generate</text>
+  <rect class="nn" x="370" y="210" width="230" height="44" rx="6"/>
+  <text class="lab labn" x="485" y="228">ANN retrieval (NN)</text>
+  <text class="m" x="485" y="245">confusability embedding</text>
+  <rect class="data" x="370" y="262" width="230" height="56" rx="6"/>
+  <text class="lab labd" x="485" y="280">exact structural keys (D)</text>
+  <text class="m" x="485" y="296">affix strip · separator skeleton</text>
+  <text class="m" x="485" y="310">token bag · numerals · one-bit</text>
 
-  <!-- score (neural) -->
-  <rect class="neural" x="615" y="116" width="170" height="54" rx="8"/>
-  <text class="t" x="700" y="138">score</text>
-  <text class="s" x="700" y="156">P(dep | target, context)</text>
+  <!-- join to merge -->
+  <path class="line" d="M600,130 L615,130 M600,232 L615,232 M600,290 L615,290 M615,130 L615,290"/>
+  <path class="arrow" d="M615,180 L628,180"/>
+  <rect class="data" x="630" y="148" width="140" height="66" rx="6"/>
+  <text class="lab labd" x="700" y="168">merge targets (D)</text>
+  <text class="m" x="700" y="185">union · dedupe</text>
+  <text class="mono" x="700" y="204" text-anchor="middle">python-dateutil</text>
 
-  <!-- intent head (neural) -->
-  <rect class="neural" x="615" y="316" width="170" height="54" rx="8"/>
-  <text class="t" x="700" y="338">intent head</text>
-  <text class="s" x="700" y="356">accidental vs intentional</text>
+  <!-- fan-out to checks -->
+  <path class="line" d="M770,180 L785,180 M785,140 L785,296"/>
+  <path class="arrow" d="M785,140 L798,140"/>
+  <path class="arrow" d="M785,220 L798,220"/>
+  <path class="arrow" d="M785,296 L798,296"/>
 
-  <!-- metadata signals -->
-  <rect class="io" x="790" y="72" width="230" height="78" rx="8"/>
-  <text class="t" x="905" y="92">metadata signals</text>
-  <text class="s" x="905" y="110">new package · download gap</text>
-  <text class="s" x="905" y="126">install scripts</text>
-  <text class="s" x="905" y="142">maintainer change</text>
+  <rect class="nn" x="800" y="110" width="170" height="60" rx="6"/>
+  <text class="lab labn" x="885" y="132">4 · forward check (NN)</text>
+  <text class="m" x="885" y="150">editor, typo direction</text>
+  <text class="m" x="885" y="164">P(dep | target, kind)</text>
+  <rect class="nn" x="800" y="190" width="170" height="60" rx="6"/>
+  <text class="lab labn" x="885" y="212">intent head (NN)</text>
+  <text class="m" x="885" y="230">accidental vs intentional</text>
+  <text class="m" x="885" y="244">role of the changed part</text>
+  <rect class="data" x="800" y="270" width="170" height="52" rx="6"/>
+  <text class="lab labd" x="885" y="290">metadata (D)</text>
+  <text class="m" x="885" y="308">age · downloads · scripts</text>
 
-  <!-- combine (data) -->
-  <rect class="data" x="815" y="212" width="150" height="56" rx="8"/>
-  <text class="t" x="890" y="234">combine</text>
-  <text class="s" x="890" y="250">score × intent ×</text>
-  <text class="s" x="890" y="263">metadata</text>
+  <!-- join to combine -->
+  <path class="line" d="M970,140 L985,140 M970,220 L985,220 M970,296 L985,296 M985,136 L985,296"/>
+  <path class="arrow" d="M985,136 L998,136"/>
 
-  <!-- finding (data) -->
-  <rect class="data" x="980" y="212" width="150" height="56" rx="8"/>
-  <text class="t" x="1055" y="234">finding</text>
-  <text class="s" x="1055" y="250">risk score +</text>
-  <text class="s" x="1055" y="263">structured evidence</text>
+  <rect class="data" x="1000" y="110" width="180" height="52" rx="6"/>
+  <text class="lab labd" x="1090" y="130">5 · tree diff (D)</text>
+  <text class="m" x="1090" y="148">smallest edit script</text>
+  <path class="arrow" d="M1090,162 L1090,188"/>
+  <rect class="data" x="1000" y="190" width="180" height="52" rx="6"/>
+  <text class="lab labd" x="1090" y="210">risk score + policy (D)</text>
+  <text class="m" x="1090" y="228">thresholds · allowlists</text>
+  <path class="arrow" d="M1090,242 L1090,268"/>
+  <rect class="io" x="1000" y="270" width="180" height="52" rx="6"/>
+  <text class="lab labi" x="1090" y="290">finding</text>
+  <text class="m" x="1090" y="308">SARIF · JSON · exit code</text>
 
-  <!-- SARIF / exit (io) -->
-  <rect class="io" x="1150" y="216" width="115" height="48" rx="8"/>
-  <text class="t" x="1207" y="238">SARIF /</text>
-  <text class="t" x="1207" y="254">exit code</text>
+  <!-- evidence -->
+  <path class="arrow" d="M1090,322 L1090,358"/>
+  <rect class="io" x="560" y="360" width="620" height="128" rx="6"/>
+  <text class="labl labi" x="576" y="382">Finding evidence (tree diff)</text>
+  <text class="mono" x="576" y="406" xml:space="preserve">python-dateuti1-cli → python-dateutil   (pypi)</text>
+  <text class="mono" x="576" y="424" xml:space="preserve">  insert  AFFIX_ROLE "cli"  attaches_to CORE   namespace.affix</text>
+  <text class="mono" x="576" y="442" xml:space="preserve">  edit    CORE "dateutil": l → 1 at 7          visual.homoglyph</text>
+  <text class="mono" x="576" y="460" xml:space="preserve">  correct −0.4 · forward −2.1 · intent 0.93 (intentional)</text>
+  <text class="mono" x="576" y="478" xml:space="preserve">  41k× download gap</text>
 
-  <!-- never-flagged callout -->
-  <rect class="note" x="300" y="372" width="430" height="44" rx="8"/>
-  <text class="t" x="515" y="392" fill="var(--accent)">exact matches &amp; allowlisted names are never flagged</text>
-  <text class="s" x="515" y="408">dropped before retrieval — they never reach a score</text>
-
-  <!-- legend -->
-  <rect class="neural" x="790" y="384" width="22" height="16" rx="4"/>
-  <text class="s" x="823" y="397" text-anchor="start">neural (encode · score · intent)</text>
-  <rect class="data" x="1010" y="384" width="22" height="16" rx="4"/>
-  <text class="s" x="1043" y="397" text-anchor="start">data (canonicalise · retrieve · combine · emit)</text>
+  <!-- notes -->
+  <text class="ml" x="20" y="382">· Correction finds the intended name: it knows how people actually mistype.</text>
+  <text class="ml" x="20" y="400">· Only real protected names can come out of the trie-constrained beam.</text>
+  <text class="ml" x="20" y="418">· The backstop adds any target the beam missed.</text>
+  <text class="ml" x="20" y="436">· A pair both directions agree on is strong evidence.</text>
+  <text class="ml" x="20" y="454">· Intent is the main lever against false positives.</text>
+  <text class="ml" x="20" y="472">· explain reads the evidence back out.</text>
 </svg>

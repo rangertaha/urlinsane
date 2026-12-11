@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 730" role="img"
+     aria-label="The tokenizer, part-of-string tagger and parser. npm:@acme/python-dateutil-cli is split deterministically into registry, scope and the name, then the trunk's gap, role and arc heads and a tree decode build a name tree: NAME with REGISTRY npm, NAMESPACE with SCOPE @acme, and CORE_PHRASE with AFFIX_ECO python and AFFIX_ROLE cli attached to the CORE head made of WORD date and WORD util joined by a compound edge. login.paypal-secure.co.uk parses to HOST with SUBDOMAIN login and REGISTRABLE, whose LABEL holds CORE paypal modified by KEYWORD secure, and whose SUFFIX holds SLD co and TLD uk. A bottom strip shows generation: a structure permutation inserts AFFIX_ROLE cli, then a leaf edit turns dateutil into dateuti1, and reassembly gives python-dateuti1-cli.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .title{ font-size:18px; font-weight:700; }
+    .s{ font-size:12px; fill:var(--muted); }
+    .sec{ font-size:12px; font-weight:700; fill:var(--muted); letter-spacing:0.04em; }
+    .band{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .io{ fill:var(--surface); stroke:var(--muted); stroke-width:1.5; }
+    .nn{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .nnd{ fill:var(--surface); stroke:var(--neural); stroke-width:2; stroke-dasharray:5 4; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .ctx{ fill:var(--surface); stroke:var(--accent); stroke-width:1.5; }
+    .tok{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .lab{ font-size:12px; font-weight:600; text-anchor:middle; }
+    .labl{ font-size:12px; font-weight:600; }
+    .labn{ fill:var(--neural); }
+    .labd{ fill:var(--data); }
+    .labi{ fill:var(--ink); }
+    .labc{ fill:var(--accent); }
+    .m{ font-size:11px; text-anchor:middle; fill:var(--muted); }
+    .ml{ font-size:11px; fill:var(--muted); }
+    .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .line{ stroke:var(--edge); stroke-width:1.5; fill:none; }
+    .carrow{ stroke:var(--accent); stroke-width:1.5; marker-end:url(#ca); fill:none; stroke-dasharray:4 3; }
+    .barrier{ stroke:var(--muted); stroke-width:2; stroke-dasharray:2 4; fill:none; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+    <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="30">urlinsane-rs — tokenizer, part-of-string tagger and name tree</text>
+  <text class="s" x="30" y="50">Syntax is split by rules (green); word boundaries, roles and arcs come from the class trunk's parse heads (blue). Variants are edits on this tree.</text>
+
+  <!-- row A: pipeline -->
+  <rect class="io" x="30" y="72" width="240" height="56" rx="6"/>
+  <text class="lab labi" x="150" y="93">name</text>
+  <text class="mono" x="150" y="115" text-anchor="middle">npm:@acme/python-dateutil-cli</text>
+  <path class="arrow" d="M270,100 L298,100"/>
+  <rect class="data" x="300" y="72" width="250" height="56" rx="6"/>
+  <text class="lab labd" x="425" y="93">split (D)</text>
+  <text class="mono" x="425" y="115" text-anchor="middle">npm: · @acme · python-dateutil-cli</text>
+  <path class="arrow" d="M550,100 L578,100"/>
+  <rect class="nn" x="580" y="72" width="300" height="56" rx="6"/>
+  <text class="lab labn" x="730" y="93">tokenize · tag · parse (NN)</text>
+  <text class="m" x="730" y="113">gap · role · arc heads + gazetteer features</text>
+  <path class="arrow" d="M880,100 L908,100"/>
+  <rect class="data" x="910" y="72" width="260" height="56" rx="6"/>
+  <text class="lab labd" x="1040" y="93">tree decode (D)</text>
+  <text class="m" x="1040" y="113">maximum spanning tree → name tree</text>
+
+  <!-- ===== package tree ===== -->
+  <text class="mono" x="30" y="156">npm:@acme/python-dateutil-cli</text>
+
+  <!-- part_of edges -->
+  <path class="line" d="M330,190 L95,226 M330,190 L235,230 M330,190 L465,230"/>
+  <path class="line" d="M235,258 L235,300"/>
+  <path class="line" d="M465,258 L365,300 M465,258 L485,306 M465,258 L590,300"/>
+  <path class="line" d="M485,334 L445,380 M485,334 L545,380"/>
+
+  <rect class="io" x="260" y="162" width="140" height="28" rx="6"/>
+  <text class="lab labi" x="330" y="181">NAME (Package)</text>
+
+  <rect class="data" x="40" y="226" width="110" height="40" rx="6"/>
+  <text class="lab labd" x="95" y="242">REGISTRY</text>
+  <text class="mono" x="95" y="258" text-anchor="middle">npm</text>
+
+  <rect class="io" x="175" y="230" width="120" height="28" rx="6"/>
+  <text class="lab labi" x="235" y="249">NAMESPACE</text>
+
+  <rect class="io" x="400" y="230" width="130" height="28" rx="6"/>
+  <text class="lab labi" x="465" y="249">CORE_PHRASE</text>
+
+  <rect class="data" x="175" y="300" width="120" height="40" rx="6"/>
+  <text class="lab labd" x="235" y="316">SCOPE</text>
+  <text class="mono" x="235" y="332" text-anchor="middle">@acme</text>
+
+  <rect class="nn" x="310" y="300" width="110" height="40" rx="6"/>
+  <text class="lab labn" x="365" y="316">AFFIX_ECO</text>
+  <text class="mono" x="365" y="332" text-anchor="middle">python</text>
+
+  <rect class="io" x="435" y="306" width="100" height="28" rx="6"/>
+  <text class="lab labi" x="485" y="325">CORE (head)</text>
+
+  <rect class="nn" x="545" y="300" width="90" height="40" rx="6"/>
+  <text class="lab labn" x="590" y="316">AFFIX_ROLE</text>
+  <text class="mono" x="590" y="332" text-anchor="middle">cli</text>
+
+  <rect class="nn" x="400" y="380" width="90" height="40" rx="6"/>
+  <text class="lab labn" x="445" y="396">WORD</text>
+  <text class="mono" x="445" y="412" text-anchor="middle">date</text>
+
+  <rect class="nn" x="500" y="380" width="90" height="40" rx="6"/>
+  <text class="lab labn" x="545" y="396">WORD</text>
+  <text class="mono" x="545" y="412" text-anchor="middle">util</text>
+
+  <!-- labelled edges -->
+  <path class="carrow" d="M365,340 Q395,362 436,334"/>
+  <text class="ml" x="300" y="362">attaches_to</text>
+  <path class="carrow" d="M590,340 Q565,362 536,334"/>
+  <text class="ml" x="598" y="360">attaches_to</text>
+  <path class="carrow" d="M545,420 Q495,448 447,422"/>
+  <text class="m" x="495" y="458">compound</text>
+
+  <!-- ===== domain tree ===== -->
+  <text class="mono" x="700" y="156">login.paypal-secure.co.uk</text>
+
+  <path class="line" d="M925,190 L755,226 M925,190 L965,230"/>
+  <path class="line" d="M965,258 L870,306 M965,258 L1085,306"/>
+  <path class="line" d="M870,334 L810,380 M870,334 L920,380"/>
+  <path class="line" d="M1085,334 L1035,380 M1085,334 L1115,380"/>
+
+  <rect class="io" x="860" y="162" width="130" height="28" rx="6"/>
+  <text class="lab labi" x="925" y="181">HOST (Domain)</text>
+
+  <rect class="data" x="700" y="226" width="110" height="40" rx="6"/>
+  <text class="lab labd" x="755" y="242">SUBDOMAIN</text>
+  <text class="mono" x="755" y="258" text-anchor="middle">login</text>
+
+  <rect class="io" x="900" y="230" width="130" height="28" rx="6"/>
+  <text class="lab labi" x="965" y="249">REGISTRABLE</text>
+
+  <rect class="io" x="830" y="306" width="80" height="28" rx="6"/>
+  <text class="lab labi" x="870" y="325">LABEL</text>
+
+  <rect class="io" x="1040" y="306" width="90" height="28" rx="6"/>
+  <text class="lab labi" x="1085" y="325">SUFFIX</text>
+
+  <rect class="nn" x="760" y="380" width="100" height="40" rx="6"/>
+  <text class="lab labn" x="810" y="396">CORE</text>
+  <text class="mono" x="810" y="412" text-anchor="middle">paypal</text>
+
+  <rect class="nn" x="870" y="380" width="100" height="40" rx="6"/>
+  <text class="lab labn" x="920" y="396">KEYWORD</text>
+  <text class="mono" x="920" y="412" text-anchor="middle">secure</text>
+
+  <rect class="data" x="1000" y="380" width="70" height="40" rx="6"/>
+  <text class="lab labd" x="1035" y="396">SLD</text>
+  <text class="mono" x="1035" y="412" text-anchor="middle">co</text>
+
+  <rect class="data" x="1080" y="380" width="70" height="40" rx="6"/>
+  <text class="lab labd" x="1115" y="396">TLD</text>
+  <text class="mono" x="1115" y="412" text-anchor="middle">uk</text>
+
+  <path class="carrow" d="M920,420 Q865,448 812,422"/>
+  <text class="m" x="865" y="458">modifies</text>
+
+  <!-- legend -->
+  <rect class="data" x="30" y="478" width="22" height="14" rx="3"/>
+  <text class="ml" x="58" y="489">leaf fixed by split (D)</text>
+  <rect class="nn" x="200" y="478" width="22" height="14" rx="3"/>
+  <text class="ml" x="228" y="489">leaf found and tagged by the parse heads (NN)</text>
+  <rect class="io" x="490" y="478" width="22" height="14" rx="3"/>
+  <text class="ml" x="518" y="489">phrase node</text>
+  <path class="line" d="M610,485 L640,485"/>
+  <text class="ml" x="646" y="489">part_of</text>
+  <path class="carrow" d="M710,485 L740,485"/>
+  <text class="ml" x="748" y="489">labelled edge: attaches_to · modifies · compound</text>
+
+  <!-- ===== generation strip ===== -->
+  <rect class="band" x="20" y="510" width="1160" height="206" rx="8"/>
+  <text class="sec" x="36" y="534">GENERATION ON THE TREE — editor, typo direction: structure first, then leaves</text>
+
+  <rect class="io" x="36" y="548" width="250" height="80" rx="6"/>
+  <text class="lab labi" x="161" y="570">source tree</text>
+  <text class="mono" x="161" y="592" text-anchor="middle">AFFIX_ECO · CORE</text>
+  <text class="mono" x="161" y="612" text-anchor="middle">python-dateutil</text>
+  <path class="arrow" d="M286,588 L318,588"/>
+
+  <rect class="nn" x="320" y="548" width="270" height="80" rx="6"/>
+  <text class="lab labn" x="455" y="570">1 · structure: insert AFFIX_ROLE</text>
+  <text class="mono" x="455" y="592" text-anchor="middle">ECO · CORE · AFFIX_ROLE(?)</text>
+  <text class="m" x="455" y="612">slot filled from the affix trie: cli</text>
+  <path class="arrow" d="M590,588 L622,588"/>
+
+  <rect class="nn" x="624" y="548" width="270" height="80" rx="6"/>
+  <text class="lab labn" x="759" y="570">2 · leaf: edit CORE (expert)</text>
+  <text class="mono" x="759" y="592" text-anchor="middle">dateutil → dateuti1</text>
+  <text class="m" x="759" y="612">visual.homoglyph, l → 1</text>
+  <path class="arrow" d="M894,588 L926,588"/>
+
+  <rect class="data" x="928" y="548" width="236" height="80" rx="6"/>
+  <text class="lab labd" x="1046" y="570">reassemble (D)</text>
+  <text class="mono" x="1046" y="592" text-anchor="middle">python-dateuti1-cli</text>
+  <text class="m" x="1046" y="612">one variant, two kinds</text>
+
+  <text class="ml" x="36" y="652">Other structure ops: swap siblings</text>
+  <text class="mono" x="250" y="652">python-dateutil → dateutil-python</text>
+  <text class="ml" x="478" y="652">· same-role substitute cli → tool · delete a role · re-attach SCOPE</text>
+  <text class="ml" x="36" y="676">Edit script:</text>
+  <text class="mono" x="112" y="676">{ structure, insert, CORE_PHRASE, namespace.affix, —, AFFIX_ROLE "cli" }</text>
+  <text class="mono" x="112" y="696">{ leaf, substitute, CORE "dateutil", visual.homoglyph, "l", "1" }</text>
+</svg>

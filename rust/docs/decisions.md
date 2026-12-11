@@ -49,16 +49,19 @@ for training/collection/analysis, never on the detection hot path. The loop buil
 bundles; `promote` publishes a new immutable version. *Why:* a `--fail-on` gate must be
 deterministic and reproducible even though the learning loop changes models over time.
 
-## 7. Contrastive confusability encoder as the backbone — *adopted*
+## 7. Contrastive confusability encoder as the backbone — *adopted, narrowed by 18–20*
 One encoder, trained on the variant graph (real/teacher/observed variants as positive pairs,
 unrelated names as negatives), places visually/phonetically/typo-confusable names close together. It
 powers both candidate **retrieval** (the ANN index) and much of **scoring**, and is what storage
-indexes. *Why:* unifies retrieval, similarity and scoring on one learned representation.
+indexes. *Why:* unifies retrieval, similarity and scoring on one learned representation. It is now
+the confusability head on the class trunk (ADR 20), and retrieval is the detect backstop (ADR 19).
 
-## 8. Retrieval is a first-class stage — *adopted*
+## 8. Retrieval is a first-class stage — *superseded by 19*
 Inverse detection cannot score every dependency against every protected target. A blocker/retrieval
 stage (ANN over the confusability embedding + an edit-distance/n-gram prefilter, scoped per registry)
-makes detection tractable and is a named operator, not an implementation detail.
+makes detection tractable and is a named operator, not an implementation detail. Superseded:
+correction constrained to the protected-name trie is now the primary stage, and retrieval is the
+backstop beside it (ADR 19).
 
 ## 9. Canonicalisation is one audited module — *adopted*
 Unicode/homoglyph normalisation, punycode and registry-specific rules (npm, PyPI PEP 503, Go module
@@ -95,6 +98,57 @@ taught data flows through the L5 teach → gated `promote` path, never into a li
 A separate module crate with its own store namespace, dispatched only when the active scenario holds
 that capability, and absent from the default supply-chain build. *Why:* a structural boundary, not
 just a Cargo feature, for the most sensitive path. See [temporal](temporal.md) §credential guardrails.
+
+## 16. Networks generate in both directions — *adopted*
+Every generating network takes a direction token: `typo` samples the variants of a name; `correct`
+samples the intended name and the kind of edit. The same pairs train both. *Why:* the user asked
+for networks that generate permutations of typos *and* corrections; both directions come from one
+model and one dataset, and they check each other in `detect`.
+
+## 17. Constrained decoding replaces hand-written enumerators — *adopted*
+Closed lists (PSL suffixes, second-level labels, providers, affixes, combo keywords, namespace
+conventions, numeral words, one-bit neighbours) become tries the decoder must stay within. The
+network still generates and ranks. An `exhaustive` option and the evaluation oracle keep the full
+list available. *Why:* one generation mechanism for every kind; the list stays exact, and the network
+learns which entries are really used.
+
+## 18. The name tree is the core data type — *adopted*
+Every name is canonicalised, split, tokenized, tagged with part-of-string roles and parsed into a
+`NameTree`. Variants are `Edit`s on the tree at two levels: **structure** (permute, substitute,
+insert, delete, re-attach tags) and **leaf** (characters inside a token). *Why:* every kind acts on
+a part of a name. The tree makes the part explicit, lets kinds compose, and gives evidence as a tree
+diff. See [tokenizer](tokenizer.md).
+
+## 19. Detection is correct-then-match — *adopted, supersedes 8*
+`detect` beam-searches the correction direction constrained to a trie of the protected names, with
+ANN retrieval and exact structural keys as a backstop, then a typo-direction forward check, then
+intent and policy. *Why:* a correction model knows how people actually mistype, which ranks the
+intended target better than similarity; the trie guarantees only real targets come out.
+
+## 20. Two architectures: encoder and editor — *adopted*
+Per class, one encoder **trunk** with parse, confusability, alignment and intent heads, and one
+**editor** (encoder–decoder over edit scripts). The editor's language-model mode is the char LM and
+affix LM; with a history source it is the temporal model. Leaf edits that depend on a keyboard,
+language or script route to small **lexical experts** with the same shape. *Why:* fewer model types,
+one training loop, shared representations, one decoding routine.
+
+## 21. One pipeline for every task — *adopted*
+`generate`, `detect`, `correct`, `predict`, `explain` and `train` are configurations of parse → edit
+→ judge, differing only in direction, decoding constraints and judging. *Why:* one engine to build,
+test and optimise. See [architecture](architecture.md#one-pipeline-for-every-task).
+
+## 22. Teacher data gaps are filled in the teacher, additively — *adopted*
+`datasets corpus` gains a `--whole-host` mode (`"scope": "host"` rows), and `datasets/` gains a
+language-tagged homophone file, `ordinal.lst` and `inflection.lst` per language. None of it changes
+the Go CLI, output, hashes or stores. *Why:* one teacher, one manifest, one provenance chain.
+
+## 23. A lexicon of tags in L1 — *adopted*
+One database of known tokens per part-of-string role (subdomains, suffixes, domains, every valid
+package name, affixes, keywords, words, names), with facts per entry, **scoped by class** (registry, class, language and shared layers, resolved
+per class). Tries, the protected set,
+gazetteer features and existence checks are all queries over it; bundles carry FST snapshots.
+*Why:* one source of truth for "what is this token" and "does this name exist", instead of lists
+scattered across kinds. See [lexicon](lexicon.md).
 
 ## Version notes (as of 2026-12)
 - **SurrealDB:** current major is **3.x** (embedded via the `kv-surrealkv` feature). "4+" was the

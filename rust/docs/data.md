@@ -19,8 +19,11 @@ Go variant generators directly — no scan engine, no network, no store — and 
 to:
 
 ```
-rust/corpus/<algo>/<lang-or-layout>/<class>.jsonl
+rust/corpus/<algo>/<key>/<class>.jsonl
 ```
+
+`<key>` is a layout, a language, `_multi` or `_any` (see
+[algorithms/](algorithms/README.md#corpus-paths)).
 
 Each line is one generated variant:
 
@@ -35,6 +38,17 @@ Each line is one generated variant:
   export was built from — so any corpus traces back to exact teacher code and inputs.
 - `rust/corpus/` is **git-ignored**: it is a build artifact of the teacher, regenerated, not
   committed.
+
+- **`--whole-host` mode.** By default the teacher varies only the registrable label of a domain
+  (`"scope": "label"`). The additive `--whole-host` mode varies the full host, subdomain labels
+  included (`"scope": "host"`), so cases like `wwwexample.com` and `login-example.com` have
+  teacher data.
+- **New source files**, added under `datasets/` and shared by Go and Rust, each licence-checked
+  first:
+  - a language- and IPA-tagged sibling of `phonetics/homophone`, written by the same
+    `scripts/crosshomophones.py` run; the existing file is unchanged;
+  - `languages/<lang>/ordinal.lst`: ordinal words and suffixes (Wiktionary, CLDR);
+  - `languages/<lang>/inflection.lst`: singular/plural pairs (UniMorph, Wiktionary).
 
 Because the subcommand only reads `datasets/` and writes under `rust/corpus/`, the Go CLI, its
 output format, its hashes and its stores are left untouched.
@@ -71,7 +85,19 @@ store, and runs in-memory for tests.
   model, source ∈ {teacher, observed, real, agent, generated}).
 - Per-language **`homophone`** / **`homoglyph`** / **`synonym`** / **`numeral`** relations, and
   keyboard **`layout`** geometry.
-- **`history`** — ordered variant sequences, for the temporal model.
+- **`token`**, **`phrase`** and the relations **`part_of`**, **`attaches_to`**, **`modifies`**,
+  **`compound`**: each name's **name tree** as a graph, so analysis can query structure (for
+  example, every package whose `CORE` is `dateutil` with an affix attached).
+- **`edit`** on each `variant_of` edge: the edit script (level, op, node, kind) that turns one tree
+  into the other.
+- **`lex`** and **`lex_fact`**: the **lexicon**, a database of known tokens per role (subdomains,
+  suffixes, domains, every valid package name, affixes, keywords, words, person names) with
+  per-entry facts. Tries, the protected set, gazetteer features and existence checks are built from
+  it. See [lexicon.md](lexicon.md).
+- **`grammar`**, **`role`**, **`label_rule`**, **`parse_example`**: the data that defines the
+  tokenizer per class (split grammars, the role catalogue with its constraints, weak-label rules,
+  annotated parses), plus **`proposal`** and **`review_item`** for human input awaiting review. See [tokenizer.md](tokenizer.md#extending-the-tokenizer-with-data-and-human-input).
+- **`history`** — ordered variant sequences (as edit scripts), for the temporal model.
 - Model-lifecycle tables: **`model`** cards, **`training_job`**, **`evaluation`**, **`promotion`**;
   and **`feedback`** linked to the variant it judges (agent, session, time).
 - **`scan ->has-> dependency ->flagged_as-> finding`** — a scan, its dependencies, and the findings

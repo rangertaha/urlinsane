@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 880" role="img"
-     aria-label="The five L2 model types of urlinsane-rs as block diagrams: inputs to layers to outputs, with the Context embedding feeding each.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" role="img"
+     aria-label="The two architectures of urlinsane-rs. Left, the encoder: a class trunk over a name tree's characters with four heads, parse (gap, role, arc), confusability embedding, alignment and intent. Right, the editor: an encoder-decoder whose decoder emits a direction token (typo or correct), a kind token, then structure tags or leaf characters, decoded open or through a trie; the same editor also runs as a language model and as a sequence model over edit histories. Bottom, the row of lexical experts that the kind token routes leaf edits to, with a shared _multi fallback.">
   <style>
     :root{
       --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
@@ -11,17 +11,28 @@
     }
     text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
     .title{ font-size:18px; font-weight:700; }
-    .t{ font-size:15px; font-weight:600; }
     .s{ font-size:12px; fill:var(--muted); }
-    .panel{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .sec{ font-size:12px; font-weight:700; fill:var(--muted); letter-spacing:0.04em; }
+    .band{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
     .io{ fill:var(--surface); stroke:var(--muted); stroke-width:1.5; }
     .nn{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
-    .nnt{ font-size:12px; font-weight:600; fill:var(--neural); text-anchor:middle; }
-    .iot{ font-size:12px; fill:var(--ink); text-anchor:middle; }
+    .nnd{ fill:var(--surface); stroke:var(--neural); stroke-width:2; stroke-dasharray:5 4; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
     .ctx{ fill:var(--surface); stroke:var(--accent); stroke-width:1.5; }
-    .ctxt{ font-size:12px; font-weight:600; fill:var(--accent); text-anchor:middle; }
+    .tok{ fill:var(--band); stroke:var(--edge); stroke-width:1; }
+    .lab{ font-size:12px; font-weight:600; text-anchor:middle; }
+    .labl{ font-size:12px; font-weight:600; }
+    .labn{ fill:var(--neural); }
+    .labd{ fill:var(--data); }
+    .labi{ fill:var(--ink); }
+    .labc{ fill:var(--accent); }
+    .m{ font-size:11px; text-anchor:middle; fill:var(--muted); }
+    .ml{ font-size:11px; fill:var(--muted); }
+    .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; }
     .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
-    .carrow{ stroke:var(--accent); stroke-width:1.5; marker-end:url(#ca); fill:none; }
+    .line{ stroke:var(--edge); stroke-width:1.5; fill:none; }
+    .carrow{ stroke:var(--accent); stroke-width:1.5; marker-end:url(#ca); fill:none; stroke-dasharray:4 3; }
+    .barrier{ stroke:var(--muted); stroke-width:2; stroke-dasharray:2 4; fill:none; }
   </style>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -32,128 +43,165 @@
     </marker>
   </defs>
 
-  <text class="title" x="30" y="30">urlinsane-rs — L2 model types (inputs → layers → outputs)</text>
-  <text class="s" x="30" y="50">Model blocks in the neural role. Context = ecosystem · target embedding · co-occurring deps · language/script, feeds every architecture.</text>
+  <text class="title" x="30" y="30">urlinsane-rs — the two architectures: encoder and editor</text>
+  <text class="s" x="30" y="50">Every network is an encoder (trunk + heads) or an editor (encoder–decoder over edit scripts). Neural in blue · deterministic data in green · Context in accent.</text>
 
-  <!-- Panel 1: Confusability encoder -->
-  <g transform="translate(0,64)">
-    <rect class="panel" x="20" y="0" width="880" height="150" rx="8"/>
-    <text class="t" x="40" y="28">1 · Confusability encoder (contrastive)</text>
-    <text class="s" x="880" y="28" text-anchor="end">chars → d-model → embedding (L2-normalised)</text>
-    <rect class="io" x="40" y="74" width="140" height="44" rx="6"/>
-    <text class="iot" x="110" y="100">char / token ids</text>
-    <path class="arrow" d="M180,96 L212,96"/>
-    <rect class="nn" x="214" y="70" width="150" height="52" rx="6"/>
-    <text class="nnt" x="289" y="92">char embed +</text>
-    <text class="nnt" x="289" y="108">encoder</text>
-    <path class="arrow" d="M364,96 L396,96"/>
-    <rect class="nn" x="398" y="70" width="150" height="52" rx="6"/>
-    <text class="nnt" x="473" y="92">projection +</text>
-    <text class="nnt" x="473" y="108">L2 norm</text>
-    <path class="arrow" d="M548,96 L580,96"/>
-    <rect class="io" x="582" y="74" width="298" height="44" rx="6"/>
-    <text class="iot" x="731" y="94">embedding vector</text>
-    <text class="iot" x="731" y="110">near = confusable · indexed by L1 (HNSW)</text>
-    <rect class="ctx" x="306" y="128" width="150" height="20" rx="10"/>
-    <text class="ctxt" x="381" y="142">+ Context</text>
-    <path class="carrow" d="M381,128 L381,124"/>
-  </g>
+  <!-- ============ Architecture 1: encoder ============ -->
+  <text class="sec" x="30" y="82">ARCHITECTURE 1 — ENCODER</text>
 
-  <!-- Panel 2: Char seq2seq -->
-  <g transform="translate(0,222)">
-    <rect class="panel" x="20" y="0" width="880" height="150" rx="8"/>
-    <text class="t" x="40" y="28">2 · Char seq2seq (transformer enc-dec)</text>
-    <text class="s" x="880" y="28" text-anchor="end">string + Context → sampled variants + log-probs</text>
-    <rect class="io" x="40" y="74" width="140" height="44" rx="6"/>
-    <text class="iot" x="110" y="100">input string</text>
-    <path class="arrow" d="M180,96 L212,96"/>
-    <rect class="nn" x="214" y="70" width="150" height="52" rx="6"/>
-    <text class="nnt" x="289" y="92">transformer</text>
-    <text class="nnt" x="289" y="108">encoder</text>
-    <path class="arrow" d="M364,96 L396,96"/>
-    <rect class="nn" x="398" y="70" width="150" height="52" rx="6"/>
-    <text class="nnt" x="473" y="92">decoder</text>
-    <text class="nnt" x="473" y="108">(sampled ×N)</text>
-    <path class="arrow" d="M548,96 L580,96"/>
-    <rect class="io" x="582" y="74" width="298" height="44" rx="6"/>
-    <text class="iot" x="731" y="94">N candidate variants</text>
-    <text class="iot" x="731" y="110">each with a log-prob</text>
-    <rect class="ctx" x="306" y="128" width="256" height="20" rx="10"/>
-    <text class="ctxt" x="434" y="142">+ Context (conditions encoder + decoder)</text>
-    <path class="carrow" d="M381,128 L381,124"/>
-    <path class="carrow" d="M473,128 L473,124"/>
-  </g>
+  <rect class="io" x="30" y="94" width="530" height="54" rx="6"/>
+  <text class="lab labi" x="295" y="115">Input: NameTree + Context</text>
+  <text class="m" x="295" y="134">chars + leaf role + path to root + separator + position; Context = prefix token</text>
 
-  <!-- Panel 3: Edit-op tagger -->
-  <g transform="translate(0,380)">
-    <rect class="panel" x="20" y="0" width="880" height="150" rx="8"/>
-    <text class="t" x="40" y="28">3 · Edit-op tagger</text>
-    <text class="s" x="880" y="28" text-anchor="end">chars → per-position edit labels (fast, explainable)</text>
-    <rect class="io" x="40" y="74" width="140" height="44" rx="6"/>
-    <text class="iot" x="110" y="100">input string</text>
-    <path class="arrow" d="M180,96 L212,96"/>
-    <rect class="nn" x="214" y="70" width="150" height="52" rx="6"/>
-    <text class="nnt" x="289" y="92">char encoder</text>
-    <text class="nnt" x="289" y="108">(bi-directional)</text>
-    <path class="arrow" d="M364,96 L396,96"/>
-    <rect class="nn" x="398" y="70" width="150" height="52" rx="6"/>
-    <text class="nnt" x="473" y="92">per-position</text>
-    <text class="nnt" x="473" y="108">classifier</text>
-    <path class="arrow" d="M548,96 L580,96"/>
-    <rect class="io" x="582" y="74" width="298" height="44" rx="6"/>
-    <text class="iot" x="731" y="94">label per position:</text>
-    <text class="iot" x="731" y="110">sub · ins · del · transpose · swap</text>
-    <rect class="ctx" x="306" y="128" width="150" height="20" rx="10"/>
-    <text class="ctxt" x="381" y="142">+ Context</text>
-    <path class="carrow" d="M381,128 L381,124"/>
-  </g>
+  <path class="arrow" d="M295,148 L295,170"/>
 
-  <!-- Panel 4: Char LM -->
-  <g transform="translate(0,538)">
-    <rect class="panel" x="20" y="0" width="880" height="150" rx="8"/>
-    <text class="t" x="40" y="28">4 · Char language model</text>
-    <text class="s" x="880" y="28" text-anchor="end">string → plausibility score</text>
-    <rect class="io" x="40" y="74" width="140" height="44" rx="6"/>
-    <text class="iot" x="110" y="100">candidate string</text>
-    <path class="arrow" d="M180,96 L212,96"/>
-    <rect class="nn" x="214" y="70" width="150" height="52" rx="6"/>
-    <text class="nnt" x="289" y="92">char LM</text>
-    <text class="nnt" x="289" y="108">(autoregressive)</text>
-    <path class="arrow" d="M364,96 L396,96"/>
-    <rect class="nn" x="398" y="70" width="150" height="52" rx="6"/>
-    <text class="nnt" x="473" y="92">length-normalised</text>
-    <text class="nnt" x="473" y="108">Σ log-prob</text>
-    <path class="arrow" d="M548,96 L580,96"/>
-    <rect class="io" x="582" y="74" width="298" height="44" rx="6"/>
-    <text class="iot" x="731" y="94">plausibility score</text>
-    <text class="iot" x="731" y="110">ranks + dedupes generated variants</text>
-    <rect class="ctx" x="306" y="128" width="150" height="20" rx="10"/>
-    <text class="ctxt" x="381" y="142">+ Context</text>
-    <path class="carrow" d="M381,128 L381,124"/>
-  </g>
+  <rect class="nn" x="30" y="172" width="530" height="58" rx="6"/>
+  <text class="lab labn" x="295" y="194">Class trunk — bidirectional char transformer</text>
+  <text class="m" x="295" y="214">[B, L] → [B, L, d], pooled [B, d] · one per class: models/class/&lt;class&gt;/trunk</text>
 
-  <!-- Panel 5: Sequence / temporal -->
-  <g transform="translate(0,696)">
-    <rect class="panel" x="20" y="0" width="880" height="150" rx="8"/>
-    <text class="t" x="40" y="28">5 · Sequence / temporal model</text>
-    <text class="s" x="880" y="28" text-anchor="end">ordered history → next variants</text>
-    <rect class="io" x="40" y="74" width="140" height="44" rx="6"/>
-    <text class="iot" x="110" y="94">variant history</text>
-    <text class="iot" x="110" y="110">t0 … tn</text>
-    <path class="arrow" d="M180,96 L212,96"/>
-    <rect class="nn" x="214" y="70" width="150" height="52" rx="6"/>
-    <text class="nnt" x="289" y="92">sequence</text>
-    <text class="nnt" x="289" y="108">encoder</text>
-    <path class="arrow" d="M364,96 L396,96"/>
-    <rect class="nn" x="398" y="70" width="150" height="52" rx="6"/>
-    <text class="nnt" x="473" y="92">autoregressive</text>
-    <text class="nnt" x="473" y="108">decoder</text>
-    <path class="arrow" d="M548,96 L580,96"/>
-    <rect class="io" x="582" y="74" width="298" height="44" rx="6"/>
-    <text class="iot" x="731" y="94">next likely variants</text>
-    <text class="iot" x="731" y="110">name-drift → pre-register / pre-block</text>
-    <rect class="ctx" x="306" y="128" width="150" height="20" rx="10"/>
-    <text class="ctxt" x="381" y="142">+ Context</text>
-    <path class="carrow" d="M381,128 L381,124"/>
-  </g>
+  <path class="arrow" d="M92,230 L92,262"/>
+  <path class="arrow" d="M227,230 L227,262"/>
+  <path class="arrow" d="M362,230 L362,262"/>
+  <path class="arrow" d="M497,230 L497,262"/>
+
+  <!-- heads -->
+  <rect class="nn" x="30" y="264" width="125" height="128" rx="6"/>
+  <text class="lab labn" x="92" y="286">Parse heads</text>
+  <text class="m" x="92" y="305">gap [B, L−1, 5]</text>
+  <text class="m" x="92" y="321">role [B, T, R]</text>
+  <text class="m" x="92" y="337">arc [B, T, T+1, E]</text>
+  <text class="m" x="92" y="357">+ MST decode (D)</text>
+  <text class="m" x="92" y="377">→ NameTree</text>
+
+  <rect class="nn" x="165" y="264" width="125" height="128" rx="6"/>
+  <text class="lab labn" x="227" y="286">Confusability</text>
+  <text class="m" x="227" y="305">[B, e], L2-normalised</text>
+  <text class="m" x="227" y="321">contrastive</text>
+  <text class="m" x="227" y="357">→ ANN retrieval</text>
+  <text class="m" x="227" y="377">→ similar · score</text>
+
+  <rect class="nn" x="300" y="264" width="125" height="128" rx="6"/>
+  <text class="lab labn" x="362" y="286">Alignment</text>
+  <text class="m" x="362" y="305">[B, L, ops]</text>
+  <text class="m" x="362" y="321">edit-op tagger</text>
+  <text class="m" x="362" y="357">→ tree diff</text>
+  <text class="m" x="362" y="377">→ explain</text>
+
+  <rect class="nn" x="435" y="264" width="125" height="128" rx="6"/>
+  <text class="lab labn" x="497" y="286">Intent</text>
+  <text class="m" x="497" y="305">[B, 1]</text>
+  <text class="m" x="497" y="321">P(intentional |</text>
+  <text class="m" x="497" y="337">variant, target, ctx)</text>
+  <text class="m" x="497" y="377">→ risk score</text>
+
+  <text class="ml" x="30" y="414">One trunk, four heads: one encoder pass per class, one representation of a name.</text>
+
+  <!-- Context -->
+  <rect class="ctx" x="30" y="440" width="530" height="92" rx="6"/>
+  <text class="lab labc" x="295" y="462">Context — a prefix token on every network</text>
+  <text class="m" x="295" y="482">ecosystem / registry · target embedding · co-occurring names</text>
+  <text class="m" x="295" y="500">language / script · requested kind and direction</text>
+  <text class="m" x="295" y="518">role sequence of the name tree · per-suffix / provider facts</text>
+
+  <!-- ============ Architecture 2: editor ============ -->
+  <text class="sec" x="600" y="82">ARCHITECTURE 2 — EDITOR (encoder–decoder)</text>
+
+  <rect class="nn" x="600" y="94" width="470" height="54" rx="6"/>
+  <text class="lab labn" x="835" y="115">Encoder = the class trunk (shared)</text>
+  <text class="m" x="835" y="134">source: a NameTree · none in LM mode · an edit history in sequence mode</text>
+
+  <path class="arrow" d="M560,186 L580,186 L580,121 L598,121"/>
+
+  <path class="arrow" d="M835,148 L835,170"/>
+
+  <rect class="nn" x="600" y="172" width="470" height="168" rx="6"/>
+  <text class="lab labn" x="835" y="194">Decoder — emits an edit script, token by token</text>
+
+  <rect class="tok" x="612" y="206" width="108" height="24" rx="4"/>
+  <text class="mono" x="666" y="222" text-anchor="middle">typo | correct</text>
+  <rect class="tok" x="728" y="206" width="140" height="24" rx="4"/>
+  <text class="mono" x="798" y="222" text-anchor="middle">namespace.affix</text>
+  <rect class="tok" x="876" y="206" width="90" height="24" rx="4"/>
+  <text class="mono" x="921" y="222" text-anchor="middle">+AFFIX_ROLE</text>
+  <rect class="tok" x="974" y="206" width="84" height="24" rx="4"/>
+  <text class="mono" x="1016" y="222" text-anchor="middle">l → 1</text>
+  <text class="m" x="666" y="244">direction token</text>
+  <text class="m" x="798" y="244">kind token</text>
+  <text class="m" x="921" y="244">structure tags</text>
+  <text class="m" x="1016" y="244">leaf chars</text>
+
+  <text class="ml" x="614" y="268">typo: P(variant | name, kind, ctx) → generate, predict, forward check</text>
+  <text class="ml" x="614" y="286">correct: P(kind, intended | observed, ctx) → detect, correct, explain</text>
+  <text class="ml" x="614" y="308">structure: swap · same-role substitute · insert/delete role · re-attach</text>
+  <text class="ml" x="614" y="326">leaf: characters inside one token · structure first, then leaves</text>
+
+  <path class="arrow" d="M714,340 L714,360"/>
+  <path class="arrow" d="M956,340 L956,360"/>
+
+  <rect class="nn" x="600" y="362" width="228" height="80" rx="6"/>
+  <text class="lab labn" x="714" y="382">Open decoding</text>
+  <text class="m" x="714" y="400">beam or nucleus sampling</text>
+  <text class="m" x="714" y="416">masked by the class charset</text>
+  <text class="m" x="714" y="432">slips · sounds · lookalikes</text>
+
+  <rect class="data" x="842" y="362" width="228" height="80" rx="6"/>
+  <text class="lab labd" x="956" y="382">Trie-constrained decoding</text>
+  <text class="m" x="956" y="400">PSL · labels · providers · affixes</text>
+  <text class="m" x="956" y="416">keywords · numerals · one-bit</text>
+  <text class="m" x="956" y="432">detect: the protected-name trie</text>
+
+  <text class="ml" x="600" y="466">Other modes of the same editor:</text>
+  <rect class="nn" x="600" y="474" width="228" height="68" rx="6"/>
+  <text class="lab labn" x="714" y="494">LM mode (no source)</text>
+  <text class="m" x="714" y="512">char LM: rank and dedupe</text>
+  <text class="m" x="714" y="528">affix LM: learns the vocabulary</text>
+
+  <rect class="nn" x="842" y="474" width="228" height="68" rx="6"/>
+  <text class="lab labn" x="956" y="494">Sequence mode</text>
+  <text class="m" x="956" y="512">source = edit-script history</text>
+  <text class="m" x="956" y="528">→ next edit (temporal, predict)</text>
+
+  <!-- ============ L3 lexical experts ============ -->
+  <text class="sec" x="30" y="566">L3 LEXICAL EXPERTS — same editor shape, both directions</text>
+  <text class="ml" x="660" y="572">kind token routes each leaf edit → (expert, lang | layout | script)</text>
+  <path class="line" d="M1070,300 L1086,300 L1086,580 L110,580"/>
+  <path class="arrow" d="M110,580 L110,596"/>
+  <path class="arrow" d="M286,580 L286,596"/>
+  <path class="arrow" d="M462,580 L462,596"/>
+  <path class="arrow" d="M638,580 L638,596"/>
+  <path class="arrow" d="M814,580 L814,596"/>
+  <path class="arrow" d="M990,580 L990,596"/>
+
+  <rect class="nn" x="30" y="598" width="160" height="62" rx="6"/>
+  <text class="lab labn" x="110" y="618">keyboard/&lt;layout&gt;</text>
+  <text class="m" x="110" y="636">substitute · insert</text>
+  <text class="m" x="110" y="651">double-replace</text>
+
+  <rect class="nn" x="206" y="598" width="160" height="62" rx="6"/>
+  <text class="lab labn" x="286" y="618">misspelling/&lt;lang&gt;</text>
+  <text class="m" x="286" y="636">words · vowels</text>
+  <text class="m" x="286" y="651">plurals · letters</text>
+
+  <rect class="nn" x="382" y="598" width="160" height="62" rx="6"/>
+  <text class="lab labn" x="462" y="618">phonetic/&lt;lang&gt;</text>
+  <text class="m" x="462" y="636">graphemes · homophones</text>
+  <text class="m" x="462" y="651">cross-language</text>
+
+  <rect class="nn" x="558" y="598" width="160" height="62" rx="6"/>
+  <text class="lab labn" x="638" y="618">numeral/&lt;lang&gt;</text>
+  <text class="m" x="638" y="636">words ↔ digits · ordinals</text>
+  <text class="m" x="638" y="651">trie-constrained</text>
+
+  <rect class="nn" x="734" y="598" width="160" height="62" rx="6"/>
+  <text class="lab labn" x="814" y="618">visual/&lt;script&gt;</text>
+  <text class="m" x="814" y="636">homoglyphs over a</text>
+  <text class="m" x="814" y="651">glyph-image encoder</text>
+
+  <rect class="nnd" x="910" y="598" width="160" height="62" rx="6"/>
+  <text class="lab labn" x="990" y="618">_multi fallback</text>
+  <text class="m" x="990" y="636">no specific model →</text>
+  <text class="m" x="990" y="651">shared multilingual one</text>
+
+  <text class="ml" x="30" y="690">Old names: confusability encoder, edit-op tagger, tokenizer, intent head = trunk + a head · char / class seq2seq, structure model = editor at leaf / structure level</text>
+  <text class="ml" x="30" y="706">char LM, affix LM = editor in LM mode · sequence model = editor with a history source</text>
 </svg>

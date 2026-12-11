@@ -5,113 +5,176 @@
 | | |
 |---|---|
 | Family | Token structure |
-| Mode | Learned |
+| Mode | Open |
 | Rust kind | `structure.dot_omit` |
 | Intent prior | accidental-leaning |
-| Classes | `Domain` (whole host, see below), `Email` (local part), `Package` (npm, PyPI, Go module paths, Maven), `Repository` (repo name) |
+| Classes | `Domain` (whole host), `Email` (local part), `Package` (npm, PyPI, Go module paths, Maven), `Repository` (repo name) |
 
 A `.` is dropped from a gap, which joins the two tokens around it. The teacher drops one dot at a
-time and then all of them at once: `a.b.c` gives `ab.c`, `a.bc` and `abc`.
+time and then all of them at once.
 
 ## What it captures
 
-- **Domain.** The well-known shape is `www.example.com` → `wwwexample.com`. The reader skipped one
-  keystroke. The result is a new registrable domain, so an attacker can own it. Dropping a dot inside
-  the subdomain prefix (`mail.corp.example.com` → `mailcorp.example.com`) leaves the registrable
-  domain unchanged, so it cannot be squatted. Dropping a dot inside the public suffix depends on the
-  suffix list. `example.co.uk` → `example.couk` names a TLD that does not exist. But `example.com.au`
-  → `examplecom.au` is a direct `.au` registration, and an attacker can own that.
-- **Email.** `j.smith@corp.com` → `jsmith@corp.com`. On providers that fold dots this is the same
-  mailbox. Elsewhere it is a different mailbox, possibly a different person.
-- **Package.** npm `lodash.merge` → `lodashmerge` makes a distinct, registrable name. On PyPI
-  `zope.interface` → `zopeinterface` is distinct, while `zope.interface` → `zope-interface` is *not*
-  (PEP 503). That is [sep](sep.md), and it is a no-op. In a Go module path, dropping the dot of the
-  host element (`github.com/x/y` → `githubcom/x/y`) is not a module at all. In Maven, dropping a dot in
-  a `groupId` changes the namespace, and that belongs to [nsc](nsc.md).
+- **Domain.** The well-known shape is `www.example.com` → `wwwexample.com`: one skipped keystroke,
+  and the result is a new registrable domain an attacker can own. Dropping a dot inside the
+  subdomain prefix (`mail.corp.example.com` → `mailcorp.example.com`) leaves the registrable domain
+  unchanged, so it cannot be squatted. Inside the public suffix it depends on the PSL:
+  `example.co.uk` → `example.couk` names no TLD, but `example.com.au` → `examplecom.au` is a direct
+  `.au` registration and is ownable.
+- **Email.** `j.smith@corp.com` → `jsmith@corp.com`: the same mailbox on dot-folding providers, a
+  different one elsewhere.
+- **Package.** npm `lodash.merge` → `lodashmerge` is distinct. On PyPI `zope.interface` →
+  `zopeinterface` is distinct, while `zope-interface` is the *same* project (PEP 503; that is
+  [sep](sep.md), and a no-op). Dropping the host dot of a Go module path is not a module. In Maven a
+  dropped `groupId` dot changes the namespace, which belongs to [nsc](nsc.md).
 
-Why it fools people: run-together names read naturally (`wwwexample`), and nobody types
-separators they are not sure of.
+Why it fools people: run-together names read naturally (`wwwexample`), and nobody types separators
+they are not sure of.
+
+## Walkthrough
+
+**Go test case** (`internal/plugins/variant/do/do_test.go`):
+
+```go
+// each dot removed, and all of them.
+func TestGeneratesKnownVariants(t *testing.T) {
+	got := do.Spec().Gen("a.b.c")
+	want := []string{"ab.c", "a.bc", "abc"}
+```
+
+It is a subset check (`varianttest.Missing`), so Go may emit more. The same file requires that
+generate never returns its input (`a.b.c`, `example`, `example.com`), never returns a duplicate, and
+returns nothing for `""`. No fixtures are used.
+
+**Parse.** `a.b.c` as a generic name has three leaves joined by `.` edges; `www.paypal.com` is a
+whole host:
+
+```
+NAME                       HOST www.paypal.com
+├─ WORD a                  ├─ SUBDOMAIN www
+├─ WORD b   (sep ".")      └─ REGISTRABLE
+└─ WORD c   (sep ".")         ├─ LABEL
+                              │  └─ CORE paypal
+                              └─ SUFFIX com
+```
+
+**Typo direction.** The Go outputs are training targets: `merge a+b`, `merge b+c`, and both merges.
+For `www.paypal.com` the editor ranks merges by where they fall (illustrative):
+`wwwpaypal.com` −0.9 (the `SUBDOMAIN`·`CORE` edge), `www.paypalcom` −5.8 (dropped later: `paypalcom`
+has no suffix). The teacher's label scope never sees the `www.` dot; the `--whole-host` rows do.
+
+**Correction direction.** `ab.c` → `<structure.dot_omit> a.b.c`: kind token first, then the merged
+label split back. For the squat `wwwpaypal.com`, the trie-constrained beam ends on the protected
+host: `<structure.dot_omit> www.paypal.com`.
+
+**Detect** (illustrative):
+
+```
+candidate  wwwpaypal.com          target  www.paypal.com (protected, Domain)
+kind       structure.dot_omit
+tree diff  merge SUBDOMAIN "www" + LABEL CORE "paypal"; REGISTRABLE paypal.com → wwwpaypal.com
+log P      correct −0.2   forward −0.9
+evidence   boundary: prefix   registrable_changed: yes   attacker_ownable: yes   intent 0.62
+```
 
 ## The network
 
-L4 class **segmenter** (`models/class/<class>/segmenter`) plus the class **seq2seq**. The segmenter
-reads the separator-stripped skeleton `x: (B, L)` (L = 256 for `Domain`, 128 otherwise) and the
-current gap labels `s: (B, L-1)` over `{none, "-", "_", "."}`. `Context` is a `(B, 64)` FiLM
-embedding carrying class, registry or provider, and the target embedding. Its heads are
-`boundary: (B, L-1)`, `sep_now: (B, L-1, 4)` and `sep_edit: (B, L-1, 4)`, the last conditioned on a
-kind token.
+In the **name tree** ([../tokenizer.md#the-name-tree](../tokenizer.md#the-name-tree)) a `do`
+variant **merges two label nodes** into one, which may become the `REGISTRABLE` node. It is a
+structure-level edit. Per class (see [../networks.md](../networks.md)):
 
-For `do`, proposals are gaps where `s = "."` and `sep_edit` puts mass on `none`. Several omissions in
-one variant are scored as the sum of their gap log-probs. That keeps the all-dots-dropped variant
-(`abc`) in the same distribution, and usually less likely. For `Domain` the segmenter sees the
-**whole host**, prefix and suffix included, with the PSL boundary given as an extra input feature
-`(B, L-1, 2)` (gap at the registrable/suffix boundary, gap at the prefix/registrable boundary). That
-is how it learns that the `www.` dot is the one people drop. No `(algo, lang | layout)` resolution
-applies.
+- **Trunk parse heads** (`models/class/<class>/trunk`): the gap head, role head and arc head build
+  the tree. For `Domain` the trunk sees the **whole host**, prefix and suffix included, with PSL
+  boundary features `(B, L-1, 2)` (registrable/suffix gap, prefix/registrable gap). `SUBDOMAIN`
+  and `WORD` gazetteer matches from the [lexicon](../lexicon.md) split `wwwpaypal` back into parts.
+- **Editor** (`models/class/<class>/editor`). At the **structure level** the decoder emits
+  `<direction> <kind>`, then `merge LABEL LABEL` edits. From the roles it learns that a
+  `SUBDOMAIN`·`CORE` merge at `www.` is the common one and that a merge inside `SUFFIX` is rarely
+  delegable. The **leaf level** and the lexical experts handle combined edits.
+
+**Typo direction.** Sample one or more merges. The all-dropped variant is in the same distribution
+and usually less likely.
+
+**Correction direction.** The decoder emits `structure.dot_omit`, then splits a label back, with the
+gap head placing the `"."`. Restoring a dot can move the registrable boundary, so `split` is
+recomputed on each hypothesis. No `(algo, lang | layout)` resolution applies.
+
+## Lexicon
+
+What this kind reads from and adds to the [lexicon](../lexicon.md), always through the class's
+view ([scoped by class](../lexicon.md#scoped-by-class)):
+
+- **Gazetteer roles read:** `SUBDOMAIN` (especially `www`), `SUFFIX`, `WORD`.
+- **Slot:** Open, over gaps.
+- **Existence check:** every variant it generates is checked against the class's existence role (`PACKAGE`, `DOMAIN`, `REPOSITORY`, `USERNAME`, …) and marked registered or
+  unregistered. A correction to a name that does not exist is discarded.
+- **Facts used:** Existence of the merged registrable name.
+- **Adds back:** Confirmed `www`-merge squats as `DOMAIN` entries.
 
 ## Training data
 
-- **L0 teacher:** `rust/corpus/do/_any/<class>.jsonl`. The Go splitter hands the teacher only the
-  registrable label of a domain, which has no dots. So the teacher yields almost nothing for
-  `Domain`, and its rows mostly come from dotted package names, emails and repo names.
-- **Domain gap filler:** a D augmentation runs the same omission over whole hosts from the protected
-  domain list. It is labelled `source = generated` and carries a lower weight than teacher rows.
-- **L0b observed:** typo-fix pairs that restore a missing period, plus observed `www`-joined
-  registrations (`wwwbank.com` style) mined from zone files or new-registration feeds.
-- **Negatives:** omissions that keep the registrable domain, omissions inside a public suffix that
-  yield no delegable name, and PyPI pairs that are PEP 503 identical.
-- **Weighting:** observed ×4. `www`-boundary rows get no special weight: the network should learn
-  that prior from the observed rows.
+- **L0 teacher:** `rust/corpus/do/_any/<class>.jsonl`. In the default `"scope": "label"` the teacher
+  sees only the registrable label, which has no dots, so it yields almost nothing for `Domain`.
+  `datasets corpus --whole-host` rows (`"scope": "host"`) drop dots across the full host, `www.`
+  and suffix gaps included. Non-domain rows come from dotted package names, emails and repo names.
+- **Both directions:** teacher pairs are typo examples and, flipped, correction examples; parsed,
+  they are structure edits (two labels → one).
+- **L0b observed:** typo-fix pairs that restore a missing period, plus `www`-joined registrations
+  (`wwwbank.com` style) mined from zone files and new-registration feeds, paired with their target.
+- **Negatives:** omissions that keep the registrable domain, omissions inside a suffix that yield no
+  delegable name, and PEP 503-identical PyPI pairs.
+- **Weighting:** observed ×4. `www`-boundary rows get no special weight; the prior comes from data.
 
 ## In the DAG
 
-Generate: `canonicalise` (D) → `split` (D) → `segment` (**NN**) → `propose` (**NN**, `sep_edit`
-sampler + class seq2seq) → `class-syntax` (D) → `registrable` (D: recompute the PSL split, drop
-variants whose registrable domain is unchanged, drop variants whose new suffix is not in the PSL or
-the root zone) → `registry-canonicalise` (D) → `dedupe` (D) → `rank` (**NN**, char LM) → `intent`
-(**NN**) → `emit` (D).
+Generate: `canonicalise` (D) → `split` (D) → `tokenize + tag` (**NN**) → `structure permute`
+(**NN**, editor: merge label nodes) → [per template] `lexical kinds` (**NN**) → `reassemble` (D) →
+`class-syntax` (D) → `registrable` (D: drop variants whose registrable domain is unchanged or whose
+new suffix is not in the PSL or root zone) → `registry-canonicalise` (D) → `dedupe` (D) → `exists`
+(D: [lexicon](../lexicon.md) lookup, registered or not) → `intent` (**NN**) → `emit` (D).
 
-Detect: `canonicalise` (D) → `split` (D) → `skeleton-key` (D) ∥ `encode` → `ANN retrieve` (**NN**)
-→ `merge` (D) → `edit-op tagger` + `kind head` (**NN**) → `score` (**NN**) → `intent` (**NN**) →
-`equivalence` (D) → `apply-policy` (D) → `emit` (D).
+Detect: `canonicalise` (D) → `split` (D) → `tokenize + tag` (**NN**) → `correct` (**NN**, editor,
+protected-name trie) ∥ `skeleton-key` (D) ∥ `encode` (**NN**) → `ANN retrieve` (D) → `merge` (D) →
+`forward-check` (**NN**, typo) → `align` (**NN**) → `tree-diff` (D) → `equivalence` (D) → `intent`
+(**NN**) → `metadata` (D) → `apply-policy` (D) → `emit` (D).
 
 ## Detection
 
-The candidate is missing a separator the target has. The tagger emits `sep_delete(".")` and the kind
-head fires `structure.dot_omit`. When every separator is gone, it also fires `structure.separator`,
-because the teacher's `sep` includes the no-separator rejoin. Both labels are kept: the kind head is
-multi-label. The skeleton key retrieves the target exactly, because the skeletons are equal.
+The trie-constrained correction beam splits the merged label and returns `structure.dot_omit`. When
+every separator is gone it also returns `structure.separator` for the same target, because the
+teacher's `sep` includes the no-separator rejoin; both hypotheses keep their log-probs. The
+**separator skeleton key** is the backstop: candidate and target share a skeleton. The forward check
+scores the omission in the typo direction.
 
-Evidence: `kind`, the gap diff (`gap 2: "." → none`), registry identities and `canonical_equal`, and
-for `Domain` the registrable domains of both, `registrable_changed`, `attacker_ownable`, and which
-PSL boundary the omitted dot sat on (`prefix`, `suffix`, `interior`). A candidate whose registry
-identity equals the target's is the target, and it is dropped as an exact match, as detection.md
-requires.
+Evidence: `kind` (every hypothesis), the gap diff, the tree diff, correction and forward log-probs,
+registry identities and `canonical_equal`, and for `Domain` both registrable domains,
+`registrable_changed`, `attacker_ownable`, and the PSL boundary the dot sat on (`prefix`, `suffix`,
+`interior`). A candidate whose registry identity equals the target's is the target.
 
 ## Evaluation
 
-- Segmenter gap accuracy, measured separately on gaps at PSL boundaries.
-- Generation recall@10 against observed `www`-joined registrations. This is the case that matters
-  most for `Domain`, and the teacher never produces it.
-- Kind head F1 for `structure.dot_omit` and its overlap rate with `structure.separator` on the
-  all-dropped variants.
-- Gold set: observed `www`-joined phishing domains as positives. Hard negatives: legitimate
-  run-together names that share a skeleton with a dotted popular name, and PyPI dotted names whose
-  `-` form is the same project.
+- **Typo:** hit-rate@10 against observed `www`-joined registrations (the case that matters most for
+  `Domain`); teacher-variant recovery on held-out `scope: host` and `scope: label` rows separately.
+- **Correction:** top-1 and top-5 intended name and kind on observed pairs and known `www`-joined
+  phishing domains; gap accuracy at PSL boundaries.
+- **Beam vs backstop:** recall from the trie beam, the skeleton key, and combined.
+- Gold set: observed `www`-joined phishing domains as positives. Hard negatives: run-together names
+  sharing a skeleton with a dotted popular name, and PyPI dotted names whose `-` form is the same
+  project.
 
 ## Limits and open questions
 
-- The teacher's domain blind spot makes the augmentation operator load-bearing. Should the Go
-  `datasets corpus` export grow a whole-host mode? It is additive, so allowed. Or should the gap stay
-  on the Rust side?
 - Whether a new suffix is real needs the root zone as well as the PSL. Private PSL sections
   (`github.io`) make some omissions ownable by anyone with an account.
 - Accidental-leaning describes the slip, not the registration. A `wwwbank.com` registered last week
-  with a parked page is intentional, and that call is the intent head's, from context.
+  with a parked page is intentional; the intent head decides from context.
+- How much `scope: host` data to mix with `scope: label` data per class is measured by
+  teacher-variant recovery per scope.
 
 ## See also
 
-- [README.md](README.md): families, modes and the kind head.
+- [README.md](README.md): the two directions, decoding modes and detection.
 - [di](di.md), [dhs](dhs.md), [ho](ho.md), [sep](sep.md).
-- [../networks.md](../networks.md), [../kernel.md](../kernel.md), [../data.md](../data.md),
-  [../detection.md](../detection.md).
+- [../tokenizer.md](../tokenizer.md), [../lexicon.md](../lexicon.md): the name tree and known tokens.
+- [../networks.md](../networks.md), [../kernel.md](../kernel.md),
+  [../data.md](../data.md#l0--teacher-go), [../detection.md](../detection.md).
