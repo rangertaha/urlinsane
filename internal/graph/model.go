@@ -9,6 +9,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"math"
 
 	"github.com/ipfs/go-cid"
 	"github.com/ipld/go-ipld-prime/codec/dagcbor"
@@ -178,6 +179,13 @@ func assembleValue(na datamodel.NodeAssembler, v Value) error {
 	case KindBool:
 		return na.AssignBool(v.num != 0)
 	case KindFloat:
+		// dag-cbor's decoder refuses NaN and ±Inf, but its encoder writes them.
+		// Encoding one would hand back a CID for a block nothing can read
+		// again, so the scan saves "successfully" and never loads. Refuse here,
+		// loudly, where the value is still attributable.
+		if math.IsNaN(v.real) || math.IsInf(v.real, 0) {
+			return fmt.Errorf("graph: cannot encode non-finite float %v", v.real)
+		}
 		return na.AssignFloat(v.real)
 	case KindBytes:
 		return na.AssignBytes(v.raw)
