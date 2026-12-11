@@ -36,6 +36,7 @@ config, not an engine change.
 | [kernel](kernel.md) | the microkernel and the hybrid ANN+DAG execution model |
 | [dataflow](dataflow.md) | how a request flows through the engine end to end |
 | [networks](networks.md) | the neural model types and how they work |
+| [algorithms](algorithms/README.md) | one page per teacher algorithm: how each becomes a learned edit kind |
 | [data](data.md) | the teacher, mined human typos, and the SurrealDB store |
 | [orchestration](orchestration.md) | collectors, the job queue, and the closed learning loop |
 | [detection](detection.md) | supply-chain detection, intent, context, SARIF, bundles |

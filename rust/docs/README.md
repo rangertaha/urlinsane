@@ -20,6 +20,7 @@ algorithms generate training data for the Rust neural networks.
 
 ## By topic
 - [networks](networks.md) — the neural model types and how they work.
+- [algorithms](algorithms/README.md) — one page per teacher algorithm, and how the networks learn it.
 - [data](data.md) — the teacher, mined human typos, and the SurrealDB store.
 - [orchestration](orchestration.md) — collectors, the job queue, and the closed learning loop.
 - [detection](detection.md) — supply-chain detection, intent, context, SARIF, pinned bundles.

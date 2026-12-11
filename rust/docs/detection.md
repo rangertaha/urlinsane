@@ -111,7 +111,10 @@ design keeps the two concerns apart.
   regresses the gold set is not promoted.
 - **Shared canonicalisation.** Unicode/homoglyph normalisation, punycode and registry rules are one
   audited kernel-level module applied before **both** store and detect, so the names the store indexes
-  and the names detection looks up **cannot drift apart**.
+  and the names detection looks up **cannot drift apart**. Canonicalisation never rewrites a name into its confusable skeleton: the original
+  characters are kept, and the skeleton is stored as a separate field used for retrieval. Folding a
+  homoglyph squat into its skeleton would make it an exact match of its target, and it would never
+  be flagged.
 
 ## See also
 

@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 640" role="img"
+     aria-label="The 32 teacher algorithms grouped into seven families. Each family maps to the network that learns it: keyboard nets per layout, the class seq2seq and edit-op tagger, per-language misspelling, phonetic and numeral nets, a visual glyph encoder per script, a class segmenter, and deterministic enumerators with neural rankers for the namespace and domain families. All proposals merge and are ranked by the char LM on the generate path; on the detect path the edit-op tagger and kind head name the kind.">
+  <style>
+    :root{
+      --ink:#1b2430; --muted:#6b7684; --surface:#ffffff; --band:#f3f5f8;
+      --neural:#3b6fb0; --data:#1d8a6e; --accent:#c25a2a; --edge:#9aa4b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --ink:#e7edf5; --muted:#9aa6b5; --surface:#141a22; --band:#1b232e;
+             --neural:#6fa3df; --data:#49c39a; --accent:#e58a5c; --edge:#49535f; }
+    }
+    text{ font-family:-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif; fill:var(--ink); }
+    .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .title{ font-size:18px; font-weight:700; }
+    .s{ font-size:12px; fill:var(--muted); }
+    .h{ font-size:13px; font-weight:700; }
+    .k{ font-size:11px; fill:var(--muted); }
+    .fam{ fill:var(--band); stroke:var(--muted); stroke-width:1.2; }
+    .nn{ fill:var(--surface); stroke:var(--neural); stroke-width:2; }
+    .data{ fill:var(--surface); stroke:var(--data); stroke-width:2; }
+    .labn{ font-size:12px; font-weight:600; fill:var(--neural); }
+    .labd{ font-size:12px; font-weight:600; fill:var(--data); }
+    .col{ font-size:12px; font-weight:700; fill:var(--muted); letter-spacing:.04em; }
+    .arrow{ stroke:var(--edge); stroke-width:1.5; marker-end:url(#a); fill:none; }
+    .acc{ stroke:var(--accent); stroke-width:1.6; marker-end:url(#ca); fill:none; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/>
+    </marker>
+    <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="32">urlinsane-rs — the 32 teacher algorithms as learned edit kinds</text>
+  <text class="s" x="30" y="52">Neural networks in blue · deterministic enumerators in green · Learned families generate by sampling; Hybrid families enumerate, then a network ranks.</text>
+
+  <text class="col" x="30" y="84">FAMILY (TEACHER IDS)</text>
+  <text class="col" x="400" y="84">NETWORK (L3 / L4)</text>
+  <text class="col" x="800" y="84">MERGE · RANK · RECOGNISE</text>
+
+  <!-- Row 1: Keyboard -->
+  <rect class="fam" x="30" y="96" width="320" height="58" rx="8"/>
+  <text class="h" x="44" y="118">Keyboard · Learned</text>
+  <text class="k mono" x="44" y="140">acs · aci · rar</text>
+  <rect class="nn" x="400" y="100" width="330" height="50" rx="8"/>
+  <text class="labn" x="414" y="121">keyboard/&lt;layout&gt; slip net</text>
+  <text class="k" x="414" y="140">key-geometry embeddings · _multi fallback</text>
+  <path class="arrow" d="M350,125 L398,125"/>
+
+  <!-- Row 2: Character edit -->
+  <rect class="fam" x="30" y="166" width="320" height="58" rx="8"/>
+  <text class="h" x="44" y="188">Character edit · Learned (bf Hybrid)</text>
+  <text class="k mono" x="44" y="210">co · cr · cs · bf</text>
+  <rect class="nn" x="400" y="170" width="215" height="50" rx="8"/>
+  <text class="labn" x="414" y="191">class seq2seq</text>
+  <text class="k" x="414" y="210">layout-free edits</text>
+  <rect class="data" x="625" y="170" width="105" height="50" rx="8"/>
+  <text class="labd" x="637" y="191">bit enumerator</text>
+  <text class="k" x="637" y="210">bf → ranked</text>
+  <path class="arrow" d="M350,195 L398,195"/>
+
+  <!-- Row 3: Orthography & sound -->
+  <rect class="fam" x="30" y="236" width="320" height="58" rx="8"/>
+  <text class="h" x="44" y="258">Orthography &amp; sound · Learned</text>
+  <text class="k mono" x="44" y="280">cm · vs · gr · gi · hs · xhs · sp · cns · ons</text>
+  <rect class="nn" x="400" y="240" width="330" height="50" rx="8"/>
+  <text class="labn" x="414" y="261">misspelling/&lt;lang&gt; · phonetic/&lt;lang&gt; · numeral/&lt;lang&gt;</text>
+  <text class="k" x="414" y="280">xhs chains G2P(lang A) → P2G(lang B) · _multi fallback</text>
+  <path class="arrow" d="M350,265 L398,265"/>
+
+  <!-- Row 4: Visual -->
+  <rect class="fam" x="30" y="306" width="320" height="58" rx="8"/>
+  <text class="h" x="44" y="328">Visual · Learned</text>
+  <text class="k mono" x="44" y="350">hr</text>
+  <rect class="nn" x="400" y="310" width="330" height="50" rx="8"/>
+  <text class="labn" x="414" y="331">visual/&lt;script&gt; glyph-image encoder</text>
+  <text class="k" x="414" y="350">rendered glyphs · contrastive · cross-script</text>
+  <path class="arrow" d="M350,335 L398,335"/>
+
+  <!-- Row 5: Token structure -->
+  <rect class="fam" x="30" y="376" width="320" height="58" rx="8"/>
+  <text class="h" x="44" y="398">Token structure · Learned</text>
+  <text class="k mono" x="44" y="420">di · do · dhs · hi · ho · sep · tos</text>
+  <rect class="nn" x="400" y="380" width="330" height="50" rx="8"/>
+  <text class="labn" x="414" y="401">class segmenter + class seq2seq</text>
+  <text class="k" x="414" y="420">boundary + separator per gap · token-order scorer</text>
+  <path class="arrow" d="M350,405 L398,405"/>
+
+  <!-- Row 6: Namespace & affix -->
+  <rect class="fam" x="30" y="446" width="320" height="58" rx="8"/>
+  <text class="h" x="44" y="468">Namespace &amp; affix · Hybrid</text>
+  <text class="k mono" x="44" y="490">afx · cb · nsc</text>
+  <rect class="data" x="400" y="450" width="150" height="50" rx="8"/>
+  <text class="labd" x="412" y="471">affix / scope enum</text>
+  <text class="k" x="412" y="490">vocab from registries</text>
+  <rect class="nn" x="580" y="450" width="150" height="50" rx="8"/>
+  <text class="labn" x="592" y="471">affix LM · ranker</text>
+  <text class="k" x="592" y="490">P(v | target, ctx)</text>
+  <path class="arrow" d="M350,475 L398,475"/>
+  <path class="arrow" d="M550,475 L578,475"/>
+
+  <!-- Row 7: Domain structure -->
+  <rect class="fam" x="30" y="516" width="320" height="58" rx="8"/>
+  <text class="h" x="44" y="538">Domain structure · Hybrid</text>
+  <text class="k mono" x="44" y="560">tld · sld · si · tli · fsd</text>
+  <rect class="data" x="400" y="520" width="150" height="50" rx="8"/>
+  <text class="labd" x="412" y="541">suffix / label enum</text>
+  <text class="k" x="412" y="560">PSL ICANN + private</text>
+  <rect class="nn" x="580" y="520" width="150" height="50" rx="8"/>
+  <text class="labn" x="592" y="541">Domain ranker</text>
+  <text class="k" x="592" y="560">cost · abuse · semantics</text>
+  <path class="arrow" d="M350,545 L398,545"/>
+  <path class="arrow" d="M550,545 L578,545"/>
+
+  <!-- Right column: generate path -->
+  <rect class="data" x="800" y="150" width="250" height="56" rx="8"/>
+  <text class="labd" x="814" y="173">merge · dedupe · canonicalise</text>
+  <text class="k" x="814" y="193">reassemble into the class shape</text>
+  <rect class="nn" x="800" y="236" width="250" height="56" rx="8"/>
+  <text class="labn" x="814" y="259">char LM rank → top N</text>
+  <text class="k" x="814" y="279">generate path output</text>
+  <path class="arrow" d="M925,206 L925,234"/>
+
+  <!-- Right column: detect path -->
+  <rect class="nn" x="800" y="380" width="250" height="56" rx="8"/>
+  <text class="labn" x="814" y="403">edit-op tagger + kind head</text>
+  <text class="k" x="814" y="423">(candidate, target) → edit path, kind</text>
+  <rect class="nn" x="800" y="466" width="250" height="56" rx="8"/>
+  <text class="labn" x="814" y="489">intent head</text>
+  <text class="k" x="814" y="509">kind + prior + context → P(intentional)</text>
+  <path class="arrow" d="M925,436 L925,464"/>
+
+  <!-- fan-in from networks to merge -->
+  <path class="arrow" d="M730,125 C770,125 770,170 798,174"/>
+  <path class="arrow" d="M730,195 L798,182"/>
+  <path class="arrow" d="M730,265 C765,265 765,195 798,190"/>
+  <path class="arrow" d="M730,335 C770,335 770,200 798,196"/>
+  <path class="arrow" d="M730,405 C775,405 775,205 798,200"/>
+  <path class="arrow" d="M730,475 C780,475 780,205 798,202"/>
+  <path class="arrow" d="M730,545 C785,545 785,206 798,204"/>
+
+  <!-- detect side -->
+  <text class="s" x="800" y="322">Detect path: every kind, in every mode,</text>
+  <text class="s" x="800" y="338">is named by the same recogniser.</text>
+  <path class="acc" d="M925,346 L925,378"/>
+  <text class="k" x="932" y="366">candidate + retrieved target</text>
+
+  <text class="s" x="30" y="612">Teacher ids appear only in corpus paths (rust/corpus/&lt;algo&gt;/…) and model cards; at runtime each is a kind such as keyboard.substitute.</text>
+</svg>

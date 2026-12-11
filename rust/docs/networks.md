@@ -56,7 +56,10 @@ another. `Context` carries:
 - **ecosystem / registry** — npm, PyPI, crates, and the registry's own rules;
 - **target embedding** — the protected name a candidate may be imitating;
 - **co-occurring dependencies** — what else is declared alongside it;
-- **language / script** — the writing system and language in play.
+- **language / script** — the writing system and language in play;
+- **requested kind** — on the generate path, the edit kind to produce (for example
+  `misspelling.vowel`), so one network can serve several kinds. See
+  [algorithms/](algorithms/README.md).
 
 Context conditions the encoder, the seq2seq encoder and decoder, the tagger, the char LM
 and the sequence model alike. It is an input, never a hard switch.
@@ -92,6 +95,11 @@ its own generation and applies per-registry structure (npm scopes, PyPI PEP 503,
 paths, Maven `group:artifact`), then the candidates are merged, deduped and ranked by the
 char LM. Weights live at `models/class/<class>/<arch>`.
 
+A class also carries a few small heads that are instances of the five architectures, not new
+ones. The [algorithm pages](algorithms/README.md#class-heads) define them: `segmenter` and
+`permuter` (token structure), `ranker` (hybrid kinds), `affix_lm` (affix vocabulary) and the kind
+head.
+
 ## The intent classifier head
 
 Each class model carries an **intent classifier** head that scores
@@ -125,6 +133,7 @@ publishes a new immutable version.
 
 ## See also
 
+- [algorithms/](algorithms/README.md) — one page per teacher algorithm: which network learns it, forward and inverse.
 - [kernel.md](kernel.md) — how a request compiles to a hybrid ANN+DAG plan that invokes these networks.
 - [architecture.md](architecture.md) — the layer model and crate layout these networks sit in.
 - [data.md](data.md) — the corpora and SurrealDB store the networks learn from and write to.

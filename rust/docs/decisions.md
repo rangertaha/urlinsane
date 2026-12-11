@@ -63,7 +63,9 @@ makes detection tractable and is a named operator, not an implementation detail.
 ## 9. Canonicalisation is one audited module — *adopted*
 Unicode/homoglyph normalisation, punycode and registry-specific rules (npm, PyPI PEP 503, Go module
 paths) live in one `kernel`-level module applied before **both** store and detect. *Why:*
-normalisation gaps are a security hole; the two paths must not drift.
+normalisation gaps are a security hole; the two paths must not drift. The confusable skeleton
+is stored as a separate field, never substituted for the name: folding a homoglyph into its skeleton
+would make a squat an exact match of its target (see [algorithms/hr](algorithms/hr.md)).
 
 ## 10. Policy is separate from the model — *adopted*
 Models emit scores; thresholds, severities, allowlists and `--fail-on` are declarative per-scenario
