@@ -421,7 +421,7 @@ func at(n datamodel.Node, i int) (datamodel.Node, error) {
 // empty list with no error at all. A model block whose emission table had been
 // replaced by a string loaded as a model with no emissions.
 //
-// Five readers had it, identically, so it is fixed once here rather than five
+// Six readers had it, identically, so it is fixed once here rather than six
 // times. A new reader should call this instead of touching Length() or
 // ListIterator() directly.
 func listItems(v datamodel.Node) (datamodel.ListIterator, int, error) {
@@ -597,8 +597,14 @@ func readProvenance(n datamodel.Node, i int) (Provenance, error) {
 	if err != nil {
 		return p, err
 	}
-	it := corpus.ListIterator()
-	for it != nil && !it.Done() {
+	// Through listItems like every other list field: the bare iterator decoded
+	// a corpus field that was not a list as an empty corpus, silently cutting
+	// the model off from the traces it was trained on.
+	it, _, err := listItems(corpus)
+	if err != nil {
+		return p, fmt.Errorf("model: provenance corpus: %w", err)
+	}
+	for !it.Done() {
 		_, e, err := it.Next()
 		if err != nil {
 			return p, err
