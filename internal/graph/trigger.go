@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
+	"math"
 	"sort"
 )
 
@@ -276,7 +277,10 @@ func writeValue(h interface{ Write([]byte) (int, error) }, v Value) {
 		_, _ = h.Write(b[:1])
 		writeField(h, string(v.raw))
 	case KindFloat:
-		binary.BigEndian.PutUint64(b[1:], uint64(int64(v.real*1e9)))
+		// The exact bits. Scaling to fixed point collided values closer than
+		// 1e-9 and saturated every magnitude past ~9.2e9 to one integer, so a
+		// changed read-set could hash the same and serve a stale cached result.
+		binary.BigEndian.PutUint64(b[1:], math.Float64bits(v.real))
 		_, _ = h.Write(b[:])
 	default:
 		binary.BigEndian.PutUint64(b[1:], uint64(v.num))
