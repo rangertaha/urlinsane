@@ -308,11 +308,18 @@ func (g *Graph) Apply(by Provenance, subject NodeID, d Delta) Result {
 	// same delta introduced.
 	resolved := map[NodeRef]NodeID{}
 
-	admit := func(ref NodeRef) (NodeID, bool) {
+	// at is the depth the node would take if admitted here: the subject's for
+	// a bare node or a prop, the edge's for an edge target. It matters only to
+	// a node that is new -- and so to the ledger, which must record a declined
+	// candidate at the depth it would have had, not at its subject's.
+	admit := func(ref NodeRef, at int) (NodeID, bool) {
 		if id, done := resolved[ref]; done {
 			return id, !id.IsZero()
 		}
-		id, rej, ok := g.admitNode(ref, base, by)
+		if at < 0 {
+			at = base
+		}
+		id, rej, ok := g.admitNode(ref, at, by)
 		if !ok {
 			resolved[ref] = NodeID{}
 			res.Rejected = append(res.Rejected, rej)
@@ -326,7 +333,7 @@ func (g *Graph) Apply(by Provenance, subject NodeID, d Delta) Result {
 	}
 
 	for _, ref := range d.Nodes {
-		admit(ref)
+		admit(ref, subjectDepth)
 	}
 
 	for _, eref := range d.Edges {
@@ -388,13 +395,18 @@ func (g *Graph) admitNode(ref NodeRef, base int, by Provenance) (NodeID, Rejecti
 	return id, Rejection{}, true
 }
 
-func (g *Graph) admitEdge(ref EdgeRef, admit func(NodeRef) (NodeID, bool), by Provenance, res *Result) (EdgeID, bool) {
+// subjectDepth asks admit for the subject's depth.
+const subjectDepth = -1
+
+type admitter func(ref NodeRef, at int) (NodeID, bool)
+
+func (g *Graph) admitEdge(ref EdgeRef, admit admitter, by Provenance, res *Result) (EdgeID, bool) {
 	rel, ok := g.reg.Rel(ref.Rel)
 	if !ok {
 		res.Rejected = append(res.Rejected, Rejection{Kind: RejectUnknownRel, Rel: ref.Rel, By: by})
 		return EdgeID{}, false
 	}
-	from, ok := admit(ref.From)
+	from, ok := admit(ref.From, subjectDepth)
 	if !ok {
 		return EdgeID{}, false
 	}
@@ -422,7 +434,7 @@ func (g *Graph) admitEdge(ref EdgeRef, admit func(NodeRef) (NodeID, bool), by Pr
 		return EdgeID{}, false
 	}
 
-	to, ok := admit(ref.To)
+	to, ok := admit(ref.To, g.depth[from]+rel.class.DepthCost())
 	if !ok {
 		return EdgeID{}, false
 	}
@@ -460,6 +472,15 @@ func (g *Graph) admitEdge(ref EdgeRef, admit func(NodeRef) (NodeID, bool), by Pr
 	if d := g.depth[from] + rel.class.DepthCost(); to != g.seed {
 		cur, seen := g.depth[to]
 		switch {
+		case seen && g.provis[to] && d > cur:
+			// The placeholder was too shallow, and anything already reached
+			// through this node took its depth from the placeholder. relax can
+			// only lower a depth, so those would keep a value too small -- and
+			// the answer would depend on whether this edge came before or after
+			// the edges out of the node. Re-derive them from their in-edges.
+			g.depth[to] = d
+			delete(g.provis, to)
+			g.rederiveDepth(to)
 		case !seen || g.provis[to]:
 			g.depth[to] = d
 			delete(g.provis, to)
@@ -477,10 +498,10 @@ func (g *Graph) admitEdge(ref EdgeRef, admit func(NodeRef) (NodeID, bool), by Pr
 	return id, true
 }
 
-func (g *Graph) applyProp(ps PropSet, admit func(NodeRef) (NodeID, bool), by Provenance, res *Result) {
+func (g *Graph) applyProp(ps PropSet, admit admitter, by Provenance, res *Result) {
 	switch {
 	case ps.Node != nil:
-		id, ok := admit(*ps.Node)
+		id, ok := admit(*ps.Node, subjectDepth)
 		if !ok {
 			return
 		}
@@ -751,6 +772,57 @@ func (g *Graph) relax(start NodeID, improve func(g *Graph, from, to NodeID, rel 
 		for _, e := range adj[queue[i]] {
 			if improve(g, e.From, e.To, e.Rel) {
 				queue = append(queue, e.To)
+			}
+		}
+	}
+}
+
+// rederiveDepth recomputes depth for everything reachable from start, after
+// start's own depth rose.
+//
+// Every node reachable from start by an edge has had an in-edge, so none of
+// them is provisional: each one's true depth is the shortest route over its
+// in-edges. Their current values may lean on start's old, smaller one, so they
+// are cleared and rebuilt from every edge entering the set -- including edges
+// from outside it, which may well be the shorter route. Edge costs are 0 or 1,
+// so plain iterative relaxation converges quickly; this runs only when a
+// placeholder depth is overridden upwards, which is rare.
+func (g *Graph) rederiveDepth(start NodeID) {
+	out := make(map[NodeID][]*Edge, len(g.eord))
+	for _, eid := range g.eord {
+		e := g.edges[eid]
+		out[e.From] = append(out[e.From], e)
+	}
+
+	affected := map[NodeID]bool{}
+	queue := []NodeID{start}
+	for i := 0; i < len(queue); i++ {
+		for _, e := range out[queue[i]] {
+			if e.To == g.seed || e.To == start || affected[e.To] {
+				continue
+			}
+			affected[e.To] = true
+			queue = append(queue, e.To)
+		}
+	}
+	if len(affected) == 0 {
+		return
+	}
+
+	const unset = int(^uint(0) >> 1)
+	for id := range affected {
+		g.depth[id] = unset
+	}
+	for changed := true; changed; {
+		changed = false
+		for _, eid := range g.eord {
+			e := g.edges[eid]
+			if !affected[e.To] || g.depth[e.From] == unset {
+				continue
+			}
+			if d := g.depth[e.From] + e.Rel.class.DepthCost(); d < g.depth[e.To] {
+				g.depth[e.To] = d
+				changed = true
 			}
 		}
 	}
