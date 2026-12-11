@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"text/tabwriter"
+	"unicode"
 
 	"github.com/rangertaha/urlinsane/internal/plugins/report"
 )
@@ -35,16 +36,16 @@ func Render(w io.Writer, r report.Report, o report.Options) error {
 	c := painter(o.Color)
 
 	if r.Target != "" {
-		head := r.Target
+		head := safe(r.Target)
 		if len(r.Scope) > 0 {
-			head += " · scope " + strings.Join(r.Scope, ",")
+			head += " · scope " + safe(strings.Join(r.Scope, ","))
 		}
 		fmt.Fprintf(w, "%s\n", c(bold, head))
 	}
 	if r.Partial {
 		// Loud, and above the data: a reader who scrolls to the table and stops
 		// must not mistake a prefix for the whole scan.
-		why := r.PartialWhy
+		why := safe(r.PartialWhy)
 		if why == "" {
 			why = "expansion stopped early"
 		}
@@ -76,9 +77,9 @@ func nodeTable(w io.Writer, r report.Report, o report.Options, c colorer) error 
 
 	for _, n := range r.Nodes {
 		fmt.Fprintf(t, "%s\t%s\t%d\t%s\t%s\t%s\n",
-			n.Type, n.Key, n.Depth,
-			c(existenceColor(n.Existence), n.Existence),
-			c(severityColor(n.Risk), n.Risk),
+			safe(n.Type), safe(n.Key), n.Depth,
+			c(existenceColor(n.Existence), safe(n.Existence)),
+			c(severityColor(n.Risk), safe(n.Risk)),
 			detail(n, o.Verbose))
 	}
 	if err := t.Flush(); err != nil {
@@ -106,7 +107,7 @@ func detail(n report.NodeRow, verbose bool) string {
 			parts = append(parts, fmt.Sprintf("belief=%.3f", *n.Belief))
 		}
 	}
-	return strings.Join(parts, " ")
+	return safe(strings.Join(parts, " "))
 }
 
 // oneLine flattens a value for a column-aligned table.
@@ -125,6 +126,35 @@ func oneLine(s string) string {
 	}), " ⏎ ")
 }
 
+// safe makes a string harmless to print on a terminal.
+//
+// Much of what the table shows was written by the party under investigation: a
+// TXT or CNAME record comes from the squatter's own DNS, a registrar name from
+// their whois. Printed raw, an ESC or BEL in one of those is not text but a
+// command to the analyst's terminal — clear the screen, retitle the window,
+// hide what follows, forge a hyperlink — and --no-color does nothing to stop
+// it. Every C0 and C1 control is replaced by its visible escape, so the bytes
+// stay readable and inspectable but never execute. Newline, CR and tab have
+// already been folded by oneLine where a value may legitimately hold them.
+//
+// The machine formats are untouched: JSON escapes controls itself, and a
+// program reading them should get the value as observed. This is the table's
+// counterpart of the CSV renderer's defuse.
+func safe(s string) string {
+	if !strings.ContainsFunc(s, unicode.IsControl) {
+		return s
+	}
+	var b strings.Builder
+	for _, r := range s {
+		if unicode.IsControl(r) {
+			fmt.Fprintf(&b, `\x%02x`, r)
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
 func findingTable(w io.Writer, r report.Report, c colorer) error {
 	if len(r.Findings) == 0 {
 		return nil
@@ -133,7 +163,7 @@ func findingTable(w io.Writer, r report.Report, c colorer) error {
 	t := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
 	for _, f := range r.Findings {
 		fmt.Fprintf(t, "  %s\t%s\t%s\n",
-			c(severityColor(f.Severity), strings.ToUpper(f.Severity)), f.Kind, f.Summary)
+			c(severityColor(f.Severity), safe(strings.ToUpper(f.Severity))), safe(f.Kind), safe(oneLine(f.Summary)))
 	}
 	if err := t.Flush(); err != nil {
 		return err
@@ -148,7 +178,7 @@ func ledgerTable(w io.Writer, r report.Report, c colorer) error {
 	}
 	fmt.Fprintf(w, "%s\n", c(bold, "DECLINED"))
 	for _, t := range r.Truncations {
-		fmt.Fprintf(w, "  %s\n", c(yellow, fmt.Sprintf("round %d: %s — %s", t.Round, t.Reason, t.Detail)))
+		fmt.Fprintf(w, "  %s\n", c(yellow, fmt.Sprintf("round %d: %s — %s", t.Round, safe(t.Reason), safe(oneLine(t.Detail)))))
 	}
 
 	// Candidates are summarised by reason rather than listed: a belief gate can
@@ -166,7 +196,7 @@ func ledgerTable(w io.Writer, r report.Report, c colorer) error {
 	sort.Strings(order)
 	for _, reason := range order {
 		fmt.Fprintf(w, "  %s\t%s\n",
-			c(dim, strconv.Itoa(byReason[reason])+" candidates"), reason)
+			c(dim, strconv.Itoa(byReason[reason])+" candidates"), safe(reason))
 	}
 	fmt.Fprintln(w)
 	return nil
