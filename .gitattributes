@@ -22,3 +22,7 @@
 # misspelling and homoglyph lists contain sequences that look like errors.
 *.lst        text eol=lf
 *.ipldsch    text eol=lf
+
+# Language stats: the .pb files are keyboard layout data (protobuf), not
+# PureBasic source.
+*.pb    linguist-detectable=false
