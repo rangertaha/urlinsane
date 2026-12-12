@@ -79,3 +79,8 @@ debhelper-build-stamp
 /domains
 /obj-x86_64-linux-gnu
 **/src
+
+# Local notes
+plans/
+PLAN.md
+*.plan.md
