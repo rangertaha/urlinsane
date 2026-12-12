@@ -26,3 +26,14 @@
 # Language stats: the .pb files are keyboard layout data (protobuf), not
 # PureBasic source.
 *.pb    linguist-detectable=false
+
+# Lines and language stats: vendored packages, word lists and the domain
+# suffix and TLD tables are data, not code of this project.
+vendor/** linguist-vendored
+datasets/** linguist-vendored
+*.lst linguist-vendored
+*.txt linguist-vendored
+pkg/publicsuffix.go linguist-vendored
+pkg/dns/publicsuffix/rules.go linguist-vendored
+**/datasets/tld.go linguist-vendored
+**/datasets/subdomains.go linguist-vendored
