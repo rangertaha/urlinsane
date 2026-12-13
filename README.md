@@ -19,18 +19,25 @@ Docs: https://rangertaha.github.io/urlinsane/
 
 This tool is primarily intended for Linux operating systems.
 
-* [urlinsane-0.8.2-darwin-amd64](https://github.com/rangertaha/urlinsane/releases/download/0.8.2/urlinsane-0.8.2-darwin-amd64)
-* [urlinsane-0.8.2-linux-amd64](https://github.com/rangertaha/urlinsane/releases/download/0.8.2/urlinsane-0.8.2-linux-amd64)
-* [urlinsane-0.8.2-windows-amd64.exe](https://github.com/rangertaha/urlinsane/releases/download/0.8.2/urlinsane-0.8.2-windows-amd64.exe)
+Download an archive for your platform from the [releases page](https://github.com/rangertaha/urlinsane/releases). There are builds for Linux, macOS, Windows, FreeBSD, OpenBSD and NetBSD.
 
 ### Linux
 
-Download the binary and install it in /usr/local/bin
+Download the archive, check it and install the binary in /usr/local/bin
 
 ```bash
-wget https://github.com/rangertaha/urlinsane/releases/download/0.8.2/urlinsane-0.8.2-linux-amd64
-chmod +x urlinsane-0.8.2-linux-amd64
-sudo mv urlinsane-0.8.2-linux-amd64 /usr/local/bin/urlinsane
+VER=0.9.0
+curl -LO https://github.com/rangertaha/urlinsane/releases/download/v$VER/urlinsane-$VER-linux-amd64.tar.gz
+curl -LO https://github.com/rangertaha/urlinsane/releases/download/v$VER/checksums.txt
+sha256sum -c --ignore-missing checksums.txt
+tar -xzf urlinsane-$VER-linux-amd64.tar.gz
+sudo mv urlinsane-$VER-linux-amd64/urlinsane /usr/local/bin/urlinsane
+```
+
+### Go
+
+```bash
+go install github.com/rangertaha/urlinsane/cmd/urlinsane@latest
 ```
 
 ### Docker

@@ -18,16 +18,17 @@ data — vocabulary, misspelling lists, keyboard layouts, the geolocation databa
 
 Releases are published for a wide set of platforms: macOS (amd64, arm64), Linux
 (amd64, arm64, 386, arm, riscv64), Windows (amd64, arm64, 386), FreeBSD, OpenBSD
-and NetBSD. Each is accompanied by a `.sha512`.
+and NetBSD. Each one is an archive (`.tar.gz`, or `.zip` for Windows) holding the
+binary, the license, README and changelog, and one `checksums.txt` covers them all.
 
 ```bash
 # Linux amd64, adjust the version and platform to taste
 VER=0.9.0
-curl -LO https://github.com/rangertaha/urlinsane/releases/download/$VER/urlinsane-$VER-linux-amd64
-curl -LO https://github.com/rangertaha/urlinsane/releases/download/$VER/urlinsane-$VER-linux-amd64.sha512
-sha512sum -c urlinsane-$VER-linux-amd64.sha512
-chmod +x urlinsane-$VER-linux-amd64
-sudo mv urlinsane-$VER-linux-amd64 /usr/local/bin/urlinsane
+curl -LO https://github.com/rangertaha/urlinsane/releases/download/v$VER/urlinsane-$VER-linux-amd64.tar.gz
+curl -LO https://github.com/rangertaha/urlinsane/releases/download/v$VER/checksums.txt
+sha256sum -c --ignore-missing checksums.txt
+tar -xzf urlinsane-$VER-linux-amd64.tar.gz
+sudo mv urlinsane-$VER-linux-amd64/urlinsane /usr/local/bin/urlinsane
 ```
 
 Check the [releases page](https://github.com/rangertaha/urlinsane/releases) for

@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-13
 
 The engine was rewritten from a linear plugin pipeline to a graph engine. Some
 entries below describe the pipeline as it was being generalized; where the
@@ -86,7 +86,6 @@ rewrite superseded that work, the newer entry says so.
 - Removed the mandatory per-collector delay and the double plugin
   initialization per variant.
 
-## [0.9.0] - 2025-01-07
 ### SQLite database backend
 - Load typosquatting and linguistic datasets from the database
 - Store results in the database for better analysis

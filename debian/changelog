@@ -1,3 +1,9 @@
+urlinsane (0.9.0) UNRELEASED; urgency=medium
+
+  * Rewrote the engine as a graph engine, see CHANGELOG.md
+
+ -- Rangertaha <rangertaha@gmail.com>  Sun, 13 Dec 2026 15:42:33 -0500
+
 urlinsane (0.8.2) UNRELEASED; urgency=medium
 
   * Fixed some issues with getting the total record count and setting the live flag
