@@ -33,6 +33,18 @@ chmod +x urlinsane-0.8.2-linux-amd64
 sudo mv urlinsane-0.8.2-linux-amd64 /usr/local/bin/urlinsane
 ```
 
+### Docker
+
+```bash
+docker run --rm rangertaha/urlinsane typo example.com
+```
+
+Keep the extracted dataset between runs with a volume
+
+```bash
+docker run --rm -v urlinsane:/home/nonroot/.config/urlinsane rangertaha/urlinsane typo example.com
+```
+
 ## Usage
 
 Generate variations of a target and gather information on them with the `typo` command
