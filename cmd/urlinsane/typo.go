@@ -102,6 +102,8 @@ func typoFlags() []cli.Flag {
 			Usage: "cap on candidates admitted per round"},
 		&cli.IntFlag{Name: "attempts", Hidden: true,
 			Usage: "per-pair attempts within a round"},
+		&cli.IntFlag{Name: "revisions", Hidden: true,
+			Usage: "per-pair re-runs"},
 		&cli.DurationFlag{Name: "timeout", Hidden: true,
 			Usage: "bound on a single operator call"},
 		&cli.BoolFlag{Name: "no-color", Hidden: true,
@@ -143,6 +145,7 @@ func runTypo(c *cli.Context) error {
 			NodeBudget: c.Int("budget"),
 			Frontier:   c.Int("frontier"),
 			Attempts:   c.Int("attempts"),
+			Revisions:  c.Int("revisions"),
 			OpTimeout:  c.Duration("timeout"),
 		},
 	}
@@ -519,7 +522,7 @@ func saveGraph(dir string, res *scan.Result) (string, error) {
 
 // limitFlags are the numeric bounds a scan is run under. Every one of them is
 // a count or a duration, so a negative is never meaningful.
-var limitFlags = []string{"depth", "rounds", "workers", "budget", "frontier", "attempts"}
+var limitFlags = []string{"depth", "rounds", "workers", "budget", "frontier", "attempts", "revisions"}
 
 // checkLimitFlags rejects a negative bound before the scan starts.
 //
