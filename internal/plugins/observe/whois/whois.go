@@ -49,12 +49,32 @@ func (whoisOp) Emits() graph.Effects {
 
 func (o whoisOp) Exec(ctx context.Context, v graph.View) (graph.Delta, graph.Outcome) {
 	// The whois client takes no context: its timeout is set on the client at
-	// construction. Deriving one here anyway keeps the cancellation path honest
-	// for the day the client grows a context-aware call.
+	// construction. Run the query in the background and return as soon as the
+	// caller's context is done instead of waiting out the client timeout.
 	ctx, cancel := o.Call(ctx)
 	defer cancel()
+	if err := ctx.Err(); err != nil {
+		return graph.Delta{}, graph.Timeout(err)
+	}
 
-	raw, err := o.client.Whois(v.Key())
+	type result struct {
+		raw string
+		err error
+	}
+	ch := make(chan result, 1)
+	go func() {
+		raw, err := o.client.Whois(v.Key())
+		ch <- result{raw: raw, err: err}
+	}()
+
+	var raw string
+	var err error
+	select {
+	case <-ctx.Done():
+		return graph.Delta{}, graph.Timeout(ctx.Err())
+	case res := <-ch:
+		raw, err = res.raw, res.err
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			return graph.Delta{}, graph.Timeout(err)

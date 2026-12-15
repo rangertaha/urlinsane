@@ -4,8 +4,10 @@
 package whois
 
 import (
+	"context"
 	"errors"
 	"testing"
+	"time"
 
 	parser "github.com/likexian/whois-parser"
 	"github.com/rangertaha/urlinsane/internal/graph"
@@ -160,5 +162,51 @@ func TestContactNameFallsThroughARedactedOrganization(t *testing.T) {
 	c := &parser.Contact{Organization: "REDACTED FOR PRIVACY", Name: "ACME Inc"}
 	if got := contactName(c); got != "ACME Inc" {
 		t.Errorf("contactName = %q, want the personal name", got)
+	}
+}
+
+type blockingWhois struct {
+	started chan struct{}
+	release chan struct{}
+}
+
+func (b blockingWhois) Whois(string, ...string) (string, error) {
+	close(b.started)
+	<-b.release
+	return "", errors.New("query finished")
+}
+
+// TestWhoisExecReturnsOnContextCancel: a lookup that outlives the caller's
+// context must not hold up the round.
+func TestWhoisExecReturnsOnContextCancel(t *testing.T) {
+	client := blockingWhois{started: make(chan struct{}), release: make(chan struct{})}
+	defer close(client.release)
+	op := newWhois(observe.Options{Timeout: time.Minute}, client)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	done := make(chan graph.Outcome, 1)
+	go func() {
+		_, out := op.Exec(ctx, observetest.StubView{NodeType: observe.TypeDomain, NodeKey: "example.com"})
+		done <- out
+	}()
+
+	select {
+	case <-client.started:
+	case <-time.After(time.Second):
+		t.Fatal("whois query did not start")
+	}
+	cancel()
+
+	select {
+	case out := <-done:
+		if out.Status != graph.StatusTimeout {
+			t.Errorf("outcome = %s, want timeout", out.Status)
+		}
+		if out.Err == nil {
+			t.Error("timeout outcome carried no error")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("Exec did not return after context cancellation")
 	}
 }
